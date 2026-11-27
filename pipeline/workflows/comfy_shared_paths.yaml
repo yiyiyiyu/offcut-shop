@@ -1,0 +1,3 @@
+offcut_desktop:
+  base_path: E:/Comfy-Desktop/ComfyUI-Shared
+  background_removal: models/background_removal

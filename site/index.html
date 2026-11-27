@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OFFCUT — Apparel wholesale &amp; one-off stock</title>
+  <meta name="description" content="OFFCUT — Apparel wholesale &amp; one-off stock.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/market.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/" aria-label="OFFCUT home">OFFCUT<span class="brand-reg">®</span></a>
+    <nav class="nav" id="nav">
+      <a href="#/" data-route="home" data-i18n="nav.home">HOME</a>
+      <a href="#/regular" data-route="regular" data-i18n="nav.collection">COLLECTION</a>
+      <a href="#/tail" data-route="tail" data-i18n="nav.deadstock">DEADSTOCK</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="lang" id="langWrap">
+        <button class="lang-trigger" id="langTrigger" data-action="lang-toggle" aria-haspopup="listbox">
+          <span id="langCurrent">EN</span><i>▾</i>
+        </button>
+        <div class="lang-menu" id="langMenu" role="listbox"></div>
+      </div>
+      <a class="account-link" href="#/account" id="accountLink">Account</a>
+      <a class="selection-btn" href="#/enquiry" id="selectionBtn">
+        <span data-i18n="nav.enquiry">Enquiry List</span><b>0</b>
+      </a>
+      <a class="selection-btn orders-nav-btn" href="#/orders" id="ordersNavBtn">
+        <span>Orders</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-mark">OFFCUT<span>®</span></div>
+      <div class="footer-cols">
+        <div>
+          <h4 data-i18n="footer.shop">SHOP</h4>
+          <a href="#/regular" data-i18n="footer.collection">Collection</a>
+          <a href="#/enquiry" data-i18n="nav.enquiry">Enquiry List</a>
+        </div>
+        <div>
+          <h4 data-i18n="footer.info">INFO</h4>
+          <a href="#" data-action="about" data-i18n="footer.about">About</a>
+        </div>
+        <div>
+          <h4 data-i18n="footer.contact">CONTACT</h4>
+          <span data-i18n="footer.whatsapp">WhatsApp / WeChat</span>
+          <a href="#/enquiry" data-i18n="nav.enquiry">Enquiry List</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span data-i18n="footer.copyright">© 2026 OFFCUT</span>
+      <a href="#/tail" class="footer-tail" data-i18n="footer.deadstock">Deadstock</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<div id="modalRoot"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/i18n.v4.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+{
+  "_comment": "款·颜色·图片 三层上款流水线配置。顶层文件夹决定区域，中间层是分类，款文件夹下是颜色文件夹。",
+  "paths": {
+    "inbox": "inbox",
+    "outbox": "outbox",
+    "processed": "processed",
+    "workflow": "workflows/product_packshot_api.json"
+  },
+  "assets": {
+    "stateFile": "styles.json",
+    "extensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp"
+    ],
+    "_note": "类型（品类/风格/场景/面料/颜色/尺码）在 server/taxonomy.json，可在工作台新增，无需改代码"
+  },
+  "comfyui": {
+    "enabled": true,
+    "listingWorkflow": "listing_api.json",
+    "listingOutputNode": "2",
+    "listingModel": "qwen-local",
+    "listingEndpoint": "http://127.0.0.1:8080/v1/chat/completions",
+    "host": "127.0.0.1",
+    "port": 8188,
+    "pollIntervalSec": 1,
+    "timeoutSec": 240,
+    "autoFallback": false,
+    "listingEnabled": false,
+    "packshotOutput": true,
+    "packshotTimeoutSec": 300
+  },
+  "image": {
+    "canvas": [
+      1200,
+      1600
+    ],
+    "background": "#FFFFFF",
+    "fitMode": "contain",
+    "outputFormat": "jpg",
+    "jpegQuality": 92,
+    "watermark": false,
+    "watermarkText": "OFFCUT",
+    "edgeThreshold": 28
+  },
+  "defaults": {
+    "zone": "regular",
+    "category": "",
+    "style": "",
+    "scene": "",
+    "fabric": "",
+    "color": "unknown",
+    "grade": "A",
+    "reason": "broken_sizes",
+    "price": 0,
+    "cost": 120,
+    "markup": 3.2,
+    "statusOnPublish": "on_sale",
+    "_note": "使用语言无关的分类标识。发布前须核对资料。"
+  },
+  "publish": {
+    "target": "local",
+    "localApi": "http://127.0.0.1:8787/api/admin/publish",
+    "woocommerce": {
+      "baseUrl": "https://your-store.example.com",
+      "consumerKey": "",
+      "consumerSecret": "",
+      "verifySsl": true
+    }
+  },
+  "watch": {
+    "extensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp"
+    ],
+    "stableSeconds": 1.5,
+    "pollSeconds": 3,
+    "dryRun": true
+  },
+  "ai": {
+    "baseUrl": "",
+    "model": ""
+  }
+}

@@ -1,0 +1,937 @@
+{
+  "_comment": "类型体系。内置项只写 key / order / aliases，显示名走 site/js/i18n.js；新增项带 labels 四语，前台优先使用 labels。aliases 用于匹配文件夹名（不区分大小写，支持中/西/法文）。",
+  "category": [
+    {
+      "key": "shirts",
+      "order": 1,
+      "labels": {
+        "en": "Shirts",
+        "zh": "衬衫",
+        "es": "Camisas",
+        "fr": "Chemises"
+      },
+      "aliases": [
+        "shirt",
+        "Shirts",
+        "shirts",
+        "衬衣",
+        "衬衫"
+      ]
+    },
+    {
+      "key": "tshirts",
+      "order": 2,
+      "labels": {
+        "en": "T-shirts",
+        "zh": "T恤",
+        "es": "Camisetas",
+        "fr": "T-shirts"
+      },
+      "aliases": [
+        "t-shirt",
+        "T-shirts",
+        "t-shirts",
+        "tee",
+        "tees",
+        "tshirts",
+        "T恤",
+        "t恤",
+        "短袖"
+      ]
+    },
+    {
+      "key": "tops",
+      "order": 3,
+      "labels": {
+        "en": "Tops & tanks",
+        "zh": "上衣／背心",
+        "es": "Tops",
+        "fr": "Tops et débardeurs"
+      },
+      "aliases": [
+        "tank",
+        "top",
+        "tops",
+        "Tops & tanks",
+        "上衣",
+        "上衣／背心",
+        "吊带",
+        "背心"
+      ]
+    },
+    {
+      "key": "knitwear",
+      "order": 4,
+      "labels": {
+        "en": "Knitwear",
+        "zh": "针织／毛衣",
+        "es": "Prendas de punto",
+        "fr": "Maille"
+      },
+      "aliases": [
+        "Knitwear",
+        "knitwear",
+        "sweater",
+        "毛衣",
+        "针织衫",
+        "针织／毛衣"
+      ]
+    },
+    {
+      "key": "hoodies",
+      "order": 5,
+      "labels": {
+        "en": "Hoodies & sweatshirts",
+        "zh": "卫衣",
+        "es": "Sudaderas",
+        "fr": "Sweats"
+      },
+      "aliases": [
+        "hoodie",
+        "hoodies",
+        "Hoodies & sweatshirts",
+        "sweatshirt",
+        "sweatshirts",
+        "卫衣"
+      ]
+    },
+    {
+      "key": "blazers",
+      "order": 6,
+      "labels": {
+        "en": "Blazers",
+        "zh": "西装",
+        "es": "Americanas",
+        "fr": "Blazers"
+      },
+      "aliases": [
+        "blazer",
+        "Blazers",
+        "blazers",
+        "西服",
+        "西装"
+      ]
+    },
+    {
+      "key": "outerwear",
+      "order": 7,
+      "labels": {
+        "en": "Coats & outerwear",
+        "zh": "外套／大衣",
+        "es": "Abrigos",
+        "fr": "Manteaux"
+      },
+      "aliases": [
+        "coat",
+        "coats",
+        "Coats & outerwear",
+        "outerwear",
+        "外套",
+        "外套／大衣",
+        "大衣"
+      ]
+    },
+    {
+      "key": "jackets",
+      "order": 8,
+      "labels": {
+        "en": "Jackets",
+        "zh": "夹克",
+        "es": "Chaquetas",
+        "fr": "Vestes"
+      },
+      "aliases": [
+        "jacket",
+        "Jackets",
+        "jackets",
+        "夹克",
+        "夹克衫"
+      ]
+    },
+    {
+      "key": "trenches",
+      "order": 9,
+      "labels": {
+        "en": "Trench coats",
+        "zh": "风衣",
+        "es": "Gabardinas",
+        "fr": "Trenchs"
+      },
+      "aliases": [
+        "trench",
+        "Trench coats",
+        "trenches",
+        "风衣"
+      ]
+    },
+    {
+      "key": "trousers",
+      "order": 10,
+      "labels": {
+        "en": "Trousers",
+        "zh": "长裤",
+        "es": "Pantalones",
+        "fr": "Pantalons"
+      },
+      "aliases": [
+        "pants",
+        "Trousers",
+        "trousers",
+        "裤装",
+        "长裤"
+      ]
+    },
+    {
+      "key": "jeans",
+      "order": 11,
+      "labels": {
+        "en": "Jeans",
+        "zh": "牛仔裤",
+        "es": "Vaqueros",
+        "fr": "Jeans"
+      },
+      "aliases": [
+        "denim",
+        "jean",
+        "Jeans",
+        "jeans",
+        "牛仔",
+        "牛仔裤"
+      ]
+    },
+    {
+      "key": "shorts",
+      "order": 12,
+      "labels": {
+        "en": "Shorts",
+        "zh": "短裤",
+        "es": "Pantalones cortos",
+        "fr": "Shorts"
+      },
+      "aliases": [
+        "short",
+        "Shorts",
+        "shorts",
+        "短裤"
+      ]
+    },
+    {
+      "key": "skirts",
+      "order": 13,
+      "labels": {
+        "en": "Skirts",
+        "zh": "半身裙",
+        "es": "Faldas",
+        "fr": "Jupes"
+      },
+      "aliases": [
+        "skirt",
+        "Skirts",
+        "skirts",
+        "半裙",
+        "半身裙"
+      ]
+    },
+    {
+      "key": "dresses",
+      "order": 14,
+      "labels": {
+        "en": "Dresses",
+        "zh": "连衣裙",
+        "es": "Vestidos",
+        "fr": "Robes"
+      },
+      "aliases": [
+        "dress",
+        "Dresses",
+        "dresses",
+        "连衣裙"
+      ]
+    },
+    {
+      "key": "sets",
+      "order": 15,
+      "labels": {
+        "en": "Matching sets",
+        "zh": "套装",
+        "es": "Conjuntos",
+        "fr": "Ensembles"
+      },
+      "aliases": [
+        "co-ords",
+        "Matching sets",
+        "set",
+        "sets",
+        "两件套",
+        "套装"
+      ]
+    },
+    {
+      "key": "jumpsuits",
+      "order": 16,
+      "labels": {
+        "en": "Jumpsuits",
+        "zh": "连体衣／裤",
+        "es": "Monos",
+        "fr": "Combinaisons"
+      },
+      "aliases": [
+        "jumpsuit",
+        "Jumpsuits",
+        "jumpsuits",
+        "romper",
+        "连体衣",
+        "连体衣／裤",
+        "连体裤"
+      ]
+    },
+    {
+      "key": "activewear",
+      "order": 17,
+      "labels": {
+        "en": "Activewear",
+        "zh": "运动服",
+        "es": "Ropa deportiva",
+        "fr": "Vêtements de sport"
+      },
+      "aliases": [
+        "Activewear",
+        "activewear",
+        "sportswear",
+        "瑜伽服",
+        "运动服"
+      ]
+    },
+    {
+      "key": "loungewear",
+      "order": 18,
+      "labels": {
+        "en": "Loungewear",
+        "zh": "家居服／睡衣",
+        "es": "Ropa de casa",
+        "fr": "Vêtements d'intérieur"
+      },
+      "aliases": [
+        "Loungewear",
+        "loungewear",
+        "pajamas",
+        "pyjamas",
+        "家居服",
+        "家居服／睡衣",
+        "睡衣"
+      ]
+    },
+    {
+      "key": "underwear",
+      "order": 19,
+      "labels": {
+        "en": "Underwear",
+        "zh": "内衣",
+        "es": "Ropa interior",
+        "fr": "Sous-vêtements"
+      },
+      "aliases": [
+        "lingerie",
+        "Underwear",
+        "underwear",
+        "内衣"
+      ]
+    },
+    {
+      "key": "swimwear",
+      "order": 20,
+      "labels": {
+        "en": "Swimwear",
+        "zh": "泳装",
+        "es": "Ropa de baño",
+        "fr": "Maillots de bain"
+      },
+      "aliases": [
+        "swimsuit",
+        "Swimwear",
+        "swimwear",
+        "泳衣",
+        "泳装"
+      ]
+    },
+    {
+      "key": "accessories",
+      "order": 21,
+      "labels": {
+        "en": "Accessories",
+        "zh": "配饰",
+        "es": "Accesorios",
+        "fr": "Accessoires"
+      },
+      "aliases": [
+        "Accessories",
+        "accessories",
+        "accessory",
+        "配饰"
+      ]
+    },
+    {
+      "key": "custom_37a68f",
+      "labels": {
+        "zh": "皮衣",
+        "en": "皮衣",
+        "es": "皮衣",
+        "fr": "皮衣"
+      },
+      "aliases": [
+        "custom_37a68f",
+        "皮衣"
+      ],
+      "order": 22,
+      "custom": true
+    }
+  ],
+  "style": [
+    {
+      "key": "minimal",
+      "order": 1,
+      "aliases": [
+        "minimal",
+        "极简"
+      ]
+    },
+    {
+      "key": "workwear",
+      "order": 2,
+      "aliases": [
+        "workwear",
+        "smart",
+        "通勤"
+      ]
+    },
+    {
+      "key": "street",
+      "order": 3,
+      "aliases": [
+        "street",
+        "街头"
+      ]
+    },
+    {
+      "key": "romantic",
+      "order": 4,
+      "aliases": [
+        "romantic",
+        "浪漫"
+      ]
+    },
+    {
+      "key": "vintage",
+      "order": 5,
+      "aliases": [
+        "vintage",
+        "retro",
+        "复古"
+      ]
+    },
+    {
+      "key": "utility",
+      "order": 6,
+      "aliases": [
+        "utility",
+        "工装"
+      ]
+    },
+    {
+      "key": "outdoor",
+      "order": 7,
+      "aliases": [
+        "outdoor",
+        "户外"
+      ]
+    }
+  ],
+  "scene": [
+    {
+      "key": "work",
+      "order": 1,
+      "aliases": [
+        "work",
+        "office",
+        "通勤"
+      ]
+    },
+    {
+      "key": "daily",
+      "order": 2,
+      "aliases": [
+        "daily",
+        "everyday",
+        "日常"
+      ]
+    },
+    {
+      "key": "resort",
+      "order": 3,
+      "aliases": [
+        "resort",
+        "holiday",
+        "度假"
+      ]
+    },
+    {
+      "key": "occasion",
+      "order": 4,
+      "aliases": [
+        "occasion",
+        "evening",
+        "宴会"
+      ]
+    },
+    {
+      "key": "home",
+      "order": 5,
+      "aliases": [
+        "home",
+        "lounge",
+        "居家"
+      ]
+    },
+    {
+      "key": "active",
+      "order": 6,
+      "aliases": [
+        "active",
+        "sport",
+        "运动"
+      ]
+    }
+  ],
+  "fabric": [
+    {
+      "key": "cotton",
+      "order": 1,
+      "aliases": [
+        "cotton",
+        "棉"
+      ]
+    },
+    {
+      "key": "linen_blend",
+      "order": 2,
+      "aliases": [
+        "linen",
+        "linen_blend",
+        "亚麻"
+      ]
+    },
+    {
+      "key": "wool_blend",
+      "order": 3,
+      "aliases": [
+        "wool",
+        "wool_blend",
+        "羊毛"
+      ]
+    },
+    {
+      "key": "twill",
+      "order": 4,
+      "aliases": [
+        "twill",
+        "denim",
+        "斜纹"
+      ]
+    },
+    {
+      "key": "knit_cotton",
+      "order": 5,
+      "aliases": [
+        "knit",
+        "jersey",
+        "针织棉"
+      ]
+    },
+    {
+      "key": "tencel",
+      "order": 6,
+      "aliases": [
+        "tencel",
+        "lyocell",
+        "天丝"
+      ]
+    },
+    {
+      "key": "tweed",
+      "order": 7,
+      "aliases": [
+        "tweed",
+        "粗花呢"
+      ]
+    },
+    {
+      "key": "corduroy",
+      "order": 8,
+      "aliases": [
+        "corduroy",
+        "灯芯绒"
+      ]
+    },
+    {
+      "key": "acetate",
+      "order": 9,
+      "aliases": [
+        "acetate",
+        "醋酸"
+      ]
+    },
+    {
+      "key": "silk_blend",
+      "order": 10,
+      "aliases": [
+        "silk",
+        "silk_blend",
+        "真丝"
+      ]
+    },
+    {
+      "key": "chiffon",
+      "order": 11,
+      "aliases": [
+        "chiffon",
+        "雪纺"
+      ]
+    },
+    {
+      "key": "brushed",
+      "order": 12,
+      "aliases": [
+        "brushed",
+        "flannel",
+        "磨毛"
+      ]
+    }
+  ],
+  "color": [
+    {
+      "key": "white",
+      "order": 1,
+      "aliases": [
+        "white",
+        "白色",
+        "blanco",
+        "blanc"
+      ]
+    },
+    {
+      "key": "ivory",
+      "order": 2,
+      "aliases": [
+        "ivory",
+        "cream",
+        "米白",
+        "marfil",
+        "ivoire"
+      ]
+    },
+    {
+      "key": "black",
+      "order": 3,
+      "aliases": [
+        "black",
+        "黑色",
+        "negro",
+        "noir"
+      ]
+    },
+    {
+      "key": "navy",
+      "order": 4,
+      "aliases": [
+        "navy",
+        "藏青",
+        "azul marino",
+        "bleu marine"
+      ]
+    },
+    {
+      "key": "indigo",
+      "order": 5,
+      "aliases": [
+        "indigo",
+        "靛蓝"
+      ]
+    },
+    {
+      "key": "light_grey",
+      "order": 6,
+      "aliases": [
+        "light grey",
+        "light_grey",
+        "浅灰",
+        "gris claro",
+        "gris clair"
+      ]
+    },
+    {
+      "key": "stone_grey",
+      "order": 7,
+      "aliases": [
+        "stone grey",
+        "stone_grey",
+        "岩灰"
+      ]
+    },
+    {
+      "key": "fog_grey",
+      "order": 8,
+      "aliases": [
+        "fog grey",
+        "fog_grey",
+        "雾灰"
+      ]
+    },
+    {
+      "key": "oat",
+      "order": 9,
+      "aliases": [
+        "oat",
+        "燕麦色",
+        "avena",
+        "avoine"
+      ]
+    },
+    {
+      "key": "sand",
+      "order": 10,
+      "aliases": [
+        "sand",
+        "浅棕",
+        "arena",
+        "sable"
+      ]
+    },
+    {
+      "key": "wheat",
+      "order": 11,
+      "aliases": [
+        "wheat",
+        "米杏",
+        "trigo",
+        "blé"
+      ]
+    },
+    {
+      "key": "caramel",
+      "order": 12,
+      "aliases": [
+        "caramel",
+        "焦糖棕"
+      ]
+    },
+    {
+      "key": "brick_red",
+      "order": 13,
+      "aliases": [
+        "brick red",
+        "brick_red",
+        "砖红",
+        "rojo ladrillo",
+        "rouge brique"
+      ]
+    },
+    {
+      "key": "deep_green",
+      "order": 14,
+      "aliases": [
+        "deep green",
+        "deep_green",
+        "墨绿",
+        "verde oscuro",
+        "vert profond"
+      ]
+    },
+    {
+      "key": "pale_apricot",
+      "order": 15,
+      "aliases": [
+        "pale apricot",
+        "pale_apricot",
+        "浅杏"
+      ]
+    },
+    {
+      "key": "red",
+      "labels": {
+        "zh": "红色",
+        "en": "Red",
+        "es": "Rojo",
+        "fr": "Rouge"
+      },
+      "aliases": [
+        "红色"
+      ],
+      "order": 16
+    },
+    {
+      "key": "blue",
+      "labels": {
+        "zh": "蓝色",
+        "en": "Blue",
+        "es": "Azul",
+        "fr": "Bleu"
+      },
+      "aliases": [
+        "蓝色"
+      ],
+      "order": 17
+    },
+    {
+      "key": "green",
+      "labels": {
+        "zh": "绿色",
+        "en": "Green",
+        "es": "Verde",
+        "fr": "Vert"
+      },
+      "aliases": [
+        "绿色"
+      ],
+      "order": 18
+    },
+    {
+      "key": "pink",
+      "labels": {
+        "zh": "粉色",
+        "en": "Pink",
+        "es": "Rosa",
+        "fr": "Rose"
+      },
+      "aliases": [
+        "粉色"
+      ],
+      "order": 19
+    },
+    {
+      "key": "yellow",
+      "labels": {
+        "zh": "黄色",
+        "en": "Yellow",
+        "es": "Amarillo",
+        "fr": "Jaune"
+      },
+      "aliases": [
+        "黄色"
+      ],
+      "order": 20
+    },
+    {
+      "key": "purple",
+      "labels": {
+        "zh": "紫色",
+        "en": "Purple",
+        "es": "Morado",
+        "fr": "Violet"
+      },
+      "aliases": [
+        "紫色"
+      ],
+      "order": 21
+    },
+    {
+      "key": "brown",
+      "labels": {
+        "zh": "棕色",
+        "en": "Brown",
+        "es": "Marrón",
+        "fr": "Marron"
+      },
+      "aliases": [
+        "棕色"
+      ],
+      "order": 22
+    },
+    {
+      "key": "beige",
+      "labels": {
+        "zh": "米色",
+        "en": "Beige",
+        "es": "Beige",
+        "fr": "Beige"
+      },
+      "aliases": [
+        "米色"
+      ],
+      "order": 23
+    },
+    {
+      "key": "grey",
+      "labels": {
+        "zh": "灰色",
+        "en": "Grey",
+        "es": "Gris",
+        "fr": "Gris"
+      },
+      "aliases": [
+        "灰色"
+      ],
+      "order": 24
+    },
+    {
+      "key": "multicolor",
+      "labels": {
+        "zh": "多色",
+        "en": "Multicolor",
+        "es": "Multicolor",
+        "fr": "Multicolore"
+      },
+      "aliases": [
+        "多色"
+      ],
+      "order": 25
+    }
+  ],
+  "size": [
+    {
+      "key": "S",
+      "order": 1,
+      "aliases": [
+        "s",
+        "small",
+        "小码"
+      ]
+    },
+    {
+      "key": "M",
+      "order": 2,
+      "aliases": [
+        "m",
+        "medium",
+        "中码"
+      ]
+    },
+    {
+      "key": "L",
+      "order": 3,
+      "aliases": [
+        "l",
+        "large",
+        "大码"
+      ]
+    },
+    {
+      "key": "XL",
+      "order": 4,
+      "aliases": [
+        "xl",
+        "x-large",
+        "加大"
+      ]
+    },
+    {
+      "key": "ONE",
+      "order": 5,
+      "aliases": [
+        "one",
+        "one size",
+        "均码",
+        "free"
+      ]
+    }
+  ]
+}

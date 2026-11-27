@@ -1,0 +1,34 @@
+# 运行时数据：数据库、订单、账号、草稿状态与上传的商品图片
+server/offcut.sqlite3
+server/offcut.sqlite3-*
+server/offcut.sqlite3-journal
+server/products.json
+server/enquiries.json
+server/logs.json
+pipeline/styles.json
+products/
+
+# 流水线输入输出目录（保留占位说明）
+pipeline/inbox/*
+pipeline/outbox/*
+pipeline/processed/*
+!pipeline/inbox/README.txt
+!pipeline/outbox/README.txt
+!pipeline/processed/README.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 本机环境与编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地智能体工作数据
+.workbuddy/

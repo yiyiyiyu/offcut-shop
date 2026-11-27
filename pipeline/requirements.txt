@@ -1,0 +1,4 @@
+# 若不用 conda，也可 pip 安装；conda 用户直接用 environment.yml 即可
+watchdog>=4.0
+requests>=2.31
+Pillow>=10.0

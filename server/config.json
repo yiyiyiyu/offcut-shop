@@ -1,0 +1,62 @@
+{
+  "site": {
+    "name": "OFFCUT",
+    "nameCn": "拾遗",
+    "tagline": "Apparel wholesale. Find your next collection.",
+    "currency": "CNY",
+    "currencySymbol": "¥"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "staticDir": "../site"
+  },
+  "payment": {
+    "lockMinutes": 15
+  },
+  "whitelistFields": [
+    "id",
+    "zone",
+    "slug",
+    "title",
+    "category",
+    "gender",
+    "style",
+    "scene",
+    "fabric",
+    "colors",
+    "sizeCode",
+    "sizes",
+    "totalStock",
+    "measurements",
+    "price",
+    "originalRetail",
+    "reason",
+    "grade",
+    "defectNote",
+    "stock",
+    "status",
+    "images",
+    "addedAt",
+    "tags",
+    "assetId",
+    "listing",
+    "audience",
+    "leadTime",
+    "materialNote",
+    "coverImage"
+  ],
+  "i18n": {
+    "defaultLang": "en",
+    "languages": [
+      "en",
+      "zh",
+      "es",
+      "fr"
+    ],
+    "_note": "整站只显示当前语言；所有文案在 site/js/i18n.js，枚举值在数据里是 key"
+  },
+  "order": {
+    "minPieces": 100
+  }
+}
