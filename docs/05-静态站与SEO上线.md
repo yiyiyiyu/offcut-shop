@@ -93,12 +93,15 @@ Open Graph 与 JSON-LD（`Product` + `BreadcrumbList`；尾货带 `offers` 价�
    | Build output directory | `dist` |
    | Root directory | 留空 |
 
-8. 同页 **Environment variables (advanced)**，加两条：
+8. 同页 **Environment variables (advanced)**，加一条：
 
    | 变量名 | 值 |
    |---|---|
-   | `SITE_BASE_URL` | `https://offcut-shop.pages.dev` |
    | `PYTHON_VERSION` | `3.11` |
+
+   站点自身地址不必配环境变量：写在 `server/config.json` 的 `site.publicUrl` 里（随仓库走，
+   换域名只改这一行）。优先级：`--base-url` → `SITE_BASE_URL` → `site.publicUrl` → `CF_PAGES_URL`。
+   若都不填，canonical 会退化成相对路径，搜索引擎会拒绝收录，构建日志里会有警告。
 
 9. 点 **Save and Deploy**，等 1–2 分钟，出现 *Success: Your site was deployed* 即完成。
 10. 自检：`https://offcut-shop.pages.dev/p/RG-A188A0/` 有图有描述；
