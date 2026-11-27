@@ -35,3 +35,4 @@ desktop.ini
 
 # 本地智能体工作数据
 .workbuddy/
+.wbapp_*.genie

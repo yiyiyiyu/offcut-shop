@@ -69,6 +69,45 @@ Open Graph 与 JSON-LD（`Product` + `BreadcrumbList`；尾货带 `offers` 价�
 
 4. **Save and Deploy**。首次构建约 1 分钟，完成后得到 `https://<项目名>.pages.dev`。
 
+### 照着点（Cloudflare 后台，界面是英文）
+
+1. 浏览器打开 <https://dash.cloudflare.com>，登录（没有账号就用邮箱注册，免费，不用买任何套餐）。
+2. 左侧 **Workers & Pages** → 右上角 **Create** → 切到 **Pages** 标签 → **Connect to Git**。
+3. 第一次会要求授权 GitHub：点 **Connect GitHub** → 弹窗里选 **Only select repositories** →
+   勾选 `offcut-shop` → **Install & Authorize**。
+4. 回到仓库列表，选中 `offcut-shop` → **Begin setup**。
+5. **Project name** 填 `offcut-shop`（这个名字决定 `offcut-shop.pages.dev`，填了就不能改）；
+   **Production branch** 选 `main`。
+6. 展开 **Build settings**，按下表填：
+
+   | 字段 | 填什么 |
+   |---|---|
+   | Framework preset | `None` |
+   | Build command | `python tools/build_static.py` |
+   | Build output directory | `dist` |
+   | Root directory | 留空 |
+
+7. 同一个页面往下 **Environment variables (advanced)**，加两条：
+
+   | 变量名 | 值 |
+   |---|---|
+   | `SITE_BASE_URL` | `https://offcut-shop.pages.dev` |
+   | `PYTHON_VERSION` | `3.11` |
+
+8. 点 **Save and Deploy**，等 1–2 分钟，出现 *Success: Your site was deployed* 即完成。
+9. 自检：打开 `https://offcut-shop.pages.dev/p/RG-A188A0/`，能看到图、描述和尺码表就对了；
+   再打开 `https://offcut-shop.pages.dev/sitemap.xml`，里面每个商品各两条（英文 + 中文）。
+
+### 常见报错怎么查
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 构建失败，日志 `python: command not found` | 镜像没选 Python 版本 | 加环境变量 `PYTHON_VERSION=3.11`，重新部署 |
+| 部署成功但打开是 404 | 输出目录填错 | Build output directory 必须是 `dist` |
+| 首页能开，商品页 404 | 仓库里没有 `data/catalog.json` | 本地 `--export` 后提交再推 |
+| 图片全是空白 | `products/` 没提交 | `git add products` |
+| 改了商品线上没变 | 忘了更新快照 | `--export` → 提交 → 推送（自动重建） |
+
 绑定自有域名：项目 → **Custom domains** → 添加域名，按提示在 DNS 加 CNAME；
 Cloudflare 会自动签发证书（HTTPS）。
 
