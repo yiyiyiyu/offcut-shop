@@ -797,7 +797,15 @@ def main():
     global I18N_LABELS
     I18N_LABELS = load_i18n_labels()
     products = read_products(args.source)
-    base = (args.base_url or os.environ.get("SITE_BASE_URL") or "").rstrip("/")
+    # 站点根地址优先级：命令行 → 环境变量 → server/config.json 的 site.publicUrl → Cloudflare 部署地址
+    base = (args.base_url
+            or os.environ.get("SITE_BASE_URL")
+            or (cfg.get("site", {}).get("publicUrl") or "")
+            or os.environ.get("CF_PAGES_URL")
+            or "").rstrip("/")
+    if not base:
+        print("警告：未提供站点根地址，canonical / sitemap 将是相对路径，搜索引擎会拒绝收录。")
+        print("      请在 server/config.json 的 site.publicUrl 填写正式域名，或设置环境变量 SITE_BASE_URL。")
 
     # 图片：整目录复制，路径与前端 mediaUrl 的约定一致
     if PRODUCTS_DIR.exists():

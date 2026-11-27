@@ -4,7 +4,8 @@
     "nameCn": "拾遗",
     "tagline": "Apparel wholesale. Find your next collection.",
     "currency": "CNY",
-    "currencySymbol": "¥"
+    "currencySymbol": "¥",
+    "publicUrl": "https://offcut-shop.pages.dev"
   },
   "server": {
     "host": "127.0.0.1",
