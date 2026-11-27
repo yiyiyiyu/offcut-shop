@@ -1,0 +1,855 @@
+# -*- coding: utf-8 -*-
+"""把店铺导出成可部署到静态托管（Cloudflare Pages / GitHub Pages）的纯静态站。
+
+特点：
+- 每款商品一个真实路径：/p/<SKU>/（英文）、/zh/p/<SKU>/（中文），带独立 title/description/OG/JSON-LD；
+- 列表页 /collection/、/deadstock/ 同样生成静态 HTML，方便爬虫顺着链接抓完；
+- 生成 sitemap.xml（含 hreflang 双语）、robots.txt、.nojekyll、_headers；
+- 顺便把商品写成 site/js/data.js，让原来的单页应用在纯静态环境下也能浏览、加询盘清单。
+
+只依赖标准库，便于在 CI 里直接跑：
+    python tools/build_static.py --base-url https://your-domain.com
+"""
+
+import argparse
+import html
+import json
+import os
+import re
+import shutil
+import sqlite3
+import sys
+from datetime import date, datetime
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+SITE_DIR = BASE_DIR / "site"
+PRODUCTS_DIR = BASE_DIR / "products"
+DB_PATH = BASE_DIR / "server" / "offcut.sqlite3"
+SEED_PATH = BASE_DIR / "server" / "products.seed.json"
+CONFIG_PATH = BASE_DIR / "server" / "config.json"
+TAXONOMY_PATH = BASE_DIR / "server" / "taxonomy.json"
+
+LANGS = ("en", "zh")
+HTML_LANG = {"en": "en", "zh": "zh-CN"}
+OTHER = {"en": "zh", "zh": "en"}
+
+UI = {
+    "en": {
+        "collection": "Collection",
+        "deadstock": "Deadstock",
+        "enquiry": "Enquiry list",
+        "home": "Home",
+        "all_styles": "All styles",
+        "wholesale": "Wholesale",
+        "one_off": "One-off stock",
+        "sku": "Style no.",
+        "category": "Category",
+        "style": "Style",
+        "scene": "Occasion",
+        "fabric": "Fabric",
+        "colours": "Colours",
+        "sizes": "Sizes & stock",
+        "total": "Total stock",
+        "stock": "Stock",
+        "desc": "Description",
+        "enquire": "Add to enquiry list",
+        "back": "Back to collection",
+        "more": "More styles",
+        "moq": "Minimum order",
+        "pieces": "pieces",
+        "exw": "All prices are EXW factory price.",
+        "empty": "No styles published yet.",
+        "switch": "中文",
+        "price": "Price",
+        "lead": "Wholesale apparel for boutiques and multi-brand stores.",
+    },
+    "zh": {
+        "collection": "批发款",
+        "deadstock": "尾货",
+        "enquiry": "询盘清单",
+        "home": "首页",
+        "all_styles": "全部款式",
+        "wholesale": "批发款",
+        "one_off": "尾货单件",
+        "sku": "款号",
+        "category": "类目",
+        "style": "风格",
+        "scene": "场景",
+        "fabric": "面料",
+        "colours": "颜色",
+        "sizes": "尺码与库存",
+        "total": "总库存",
+        "stock": "库存",
+        "desc": "商品描述",
+        "enquire": "加入询盘清单",
+        "back": "返回列表",
+        "more": "更多款式",
+        "moq": "起订量",
+        "pieces": "件",
+        "exw": "所有价格均为 EXW 出厂价。",
+        "empty": "暂无已上架款式。",
+        "switch": "EN",
+        "price": "价格",
+        "lead": "面向买手店与多品牌集合店的批发服饰。",
+    },
+}
+
+PAGE_CSS = """
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#fbfaf8;color:#222238;font-family:"DM Sans","PingFang SC","Microsoft YaHei",-apple-system,sans-serif;font-size:15px;line-height:1.7}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+header.site{position:sticky;top:0;z-index:10;background:rgba(251,250,248,.94);backdrop-filter:blur(12px);border-bottom:1px solid #e2dfeb}
+header.site .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{font-family:"Instrument Serif","Times New Roman",Georgia,serif;font-size:24px;letter-spacing:.02em;color:#222238}
+.brand span{font-size:10px;vertical-align:super;color:#656479}
+nav.main{display:flex;gap:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#504f67}
+nav.main a:hover{color:#5542a9}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#504f67}
+.head-right a:hover{color:#5542a9}
+.crumbs{font-size:12px;color:#656479;padding:22px 0 0}
+.crumbs a:hover{color:#5542a9}
+h1{font-family:"Instrument Serif","Times New Roman",Georgia,serif;font-weight:400;font-size:clamp(26px,3.4vw,40px);line-height:1.18;margin:8px 0 6px}
+.meta-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;letter-spacing:.08em;color:#656479;text-transform:uppercase}
+.tag{border:1px solid #ccc8da;border-radius:999px;padding:2px 10px;color:#504f67}
+.tag.tail{border-color:#9e3f36;color:#9e3f36}
+.gallery{display:grid;grid-template-columns:1fr;gap:12px}
+.gallery .lead-img{background:#f1f1f7;border-radius:4px;overflow:hidden;aspect-ratio:3/4}
+.gallery .lead-img img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.thumbs img{aspect-ratio:1;object-fit:cover;background:#f1f1f7;border-radius:3px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.85fr);gap:56px;padding:26px 0 60px;align-items:start}
+.desc p{margin:0 0 14px}
+.specs{width:100%;border-collapse:collapse;margin:18px 0 0;font-size:13.5px}
+.specs th{text-align:left;font-weight:500;color:#656479;width:112px;padding:9px 0;vertical-align:top;border-top:1px solid #e2dfeb;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.specs td{padding:9px 0;vertical-align:top;border-top:1px solid #e2dfeb}
+.size-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.size-table th,.size-table td{border-bottom:1px solid #e2dfeb;padding:7px 0;text-align:left}
+.size-table th{font-weight:500;color:#656479;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.size-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.cta{display:inline-flex;align-items:center;gap:8px;background:#5542a9;color:#fff;border-radius:3px;padding:13px 26px;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.cta:hover{background:#40318a}
+.note{font-size:12.5px;color:#656479;margin-top:14px}
+.price{font-size:22px;color:#9e3f36;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px;padding:22px 0 64px}
+.card{display:block}
+.card .ph{aspect-ratio:3/4;background:#f1f1f7;border-radius:3px;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.card:hover .ph img{transform:scale(1.03)}
+.card h2{font-family:"DM Sans","PingFang SC",sans-serif;font-size:14px;font-weight:500;margin:11px 0 2px;letter-spacing:.01em}
+.card .sub{font-size:11.5px;color:#656479;letter-spacing:.08em;text-transform:uppercase}
+.card .p{font-size:13px;color:#9e3f36;margin-top:3px}
+footer.site{border-top:1px solid #e2dfeb;padding:34px 0 44px;font-size:12px;color:#656479}
+footer.site .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+.empty{padding:70px 0;color:#656479}
+@media(max-width:860px){.grid{grid-template-columns:1fr;gap:28px}h1{font-size:27px}.wrap{padding:0 18px}}
+"""
+
+
+# ---------------------------------------------------------------- 数据读取
+
+def load_json(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_taxonomy():
+    try:
+        raw = load_json(TAXONOMY_PATH)
+    except FileNotFoundError:
+        return {}
+    return {k: v for k, v in raw.items() if not k.startswith("_") and isinstance(v, list)}
+
+
+I18N_LABELS = {}
+
+
+def load_i18n_labels():
+    """从 site/js/i18n.js 里取出分类/颜色等枚举的官方译名，避免静态页显示原始 key。"""
+    try:
+        text = (SITE_DIR / "js" / "i18n.js").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    out = {}
+    sections = [(m.start(), m.group(1)) for m in re.finditer(r"\n\s{4}(en|zh|es|fr):\s*\{", text)]
+    for idx, (pos, lang) in enumerate(sections):
+        end = sections[idx + 1][0] if idx + 1 < len(sections) else len(text)
+        block = text[pos:end]
+        entry = {}
+        for gm in re.finditer(r"\n\s{8}(category|style|scene|fabric|color):\s*\{", block):
+            start = gm.end()
+            stop = block.find("}", start)
+            if stop < 0:
+                continue
+            pairs = dict(re.findall(r"([A-Za-z_][A-Za-z0-9_]*):\s*'([^']*)'", block[start:stop]))
+            entry.setdefault(gm.group(1), pairs)
+        if entry:
+            out[lang] = entry
+    return out
+
+
+def label(taxonomy, group, key, lang):
+    if not key:
+        return ""
+    for item in taxonomy.get(group) or []:
+        if item.get("key") == key:
+            labels = item.get("labels") or {}
+            text = labels.get(lang) or labels.get("en")
+            if text:
+                return text
+            break
+    text = (I18N_LABELS.get(lang, {}).get(group) or {}).get(key)
+    if text:
+        return text
+    text = (I18N_LABELS.get("en", {}).get(group) or {}).get(key)
+    if text:
+        return text
+    return key.replace("_", " ").strip().title()
+
+
+def stock_of(product):
+    return sum(int(s.get("stock") or 0) for c in product.get("colors") or [] for s in c.get("sizes") or [])
+
+
+CATALOG_PATH = BASE_DIR / "data" / "catalog.json"
+
+
+def read_products(source):
+    """返回已上架且有库存的商品（与 server 的 visible() 判定一致）。
+
+    优先级：本地数据库 → 仓库内的 data/catalog.json → 空种子。
+    CI（Cloudflare Pages）拿不到本地数据库，读的就是提交进仓库的公开快照。
+    """
+    raw = []
+    if source == "seed":
+        raw = (load_json(SEED_PATH).get("products") or []) if SEED_PATH.exists() else []
+    elif source == "catalog" or not DB_PATH.exists():
+        raw = (load_json(CATALOG_PATH).get("products") or []) if CATALOG_PATH.exists() else []
+        if not raw and SEED_PATH.exists():
+            raw = load_json(SEED_PATH).get("products") or []
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            for (data,) in conn.execute("select data from products"):
+                try:
+                    raw.append(json.loads(data))
+                except ValueError:
+                    continue
+        finally:
+            conn.close()
+    out = [p for p in raw if p.get("status") == "on_sale" and stock_of(p) > 0]
+    out.sort(key=lambda p: (p.get("zone") != "regular", p.get("addedAt") or ""), reverse=False)
+    return out
+
+
+# ---------------------------------------------------------------- 工具函数
+
+def esc(value):
+    return html.escape(str(value or ""), quote=True)
+
+
+def strip_tags(text):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(text or ""))).strip()
+
+
+def clip(text, limit):
+    text = strip_tags(text)
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def desc_of(product, lang):
+    block = (product.get("listing") or {}).get("description") or {}
+    if isinstance(block, str):
+        return block
+    return block.get(lang) or block.get("en") or block.get("zh") or ""
+
+
+def title_of(product, lang):
+    t = product.get("title") or {}
+    if isinstance(t, str):
+        return t
+    return t.get(lang) or t.get("en") or t.get("zh") or product.get("id", "")
+
+
+def image_url(base, path):
+    path = str(path or "").lstrip("/")
+    if not path:
+        return ""
+    return base + "/" + "/".join(_quote(seg) for seg in path.split("/"))
+
+
+def _quote(seg):
+    from urllib.parse import quote
+    return quote(seg, safe="")
+
+
+def product_images(product):
+    """按颜色顺序列出全部图片，主图优先。"""
+    out = []
+    for color in product.get("colors") or []:
+        images = color.get("images") or {}
+        files = []
+        if images.get("main"):
+            files.append(images["main"])
+        for f in images.get("details") or []:
+            if f:
+                files.append(f)
+        if not files and images.get("outline"):
+            files.append(images["outline"])
+        for f in files:
+            out.append({"file": f, "color": color.get("code") or ""})
+    if not out and product.get("coverImage"):
+        out.append({"file": product["coverImage"], "color": ""})
+    return out
+
+
+def money(currency_symbol, value):
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if num <= 0:
+        return ""
+    return "{}{:,.0f}".format(currency_symbol, num)
+
+
+# ---------------------------------------------------------------- 页面骨架
+
+def head_block(cfg, lang, title, description, canonical, alternates, image_urls, extra_jsonld):
+    site = cfg["site"]
+    site_name = site.get("name") or "OFFCUT"
+    alts = "\n".join(
+        '<link rel="alternate" hreflang="{0}" href="{1}">'.format(
+            "zh-CN" if code == "zh" else "en", url) for code, url in alternates.items()
+    )
+    og_image = "\n".join('<meta property="og:image" content="{0}">'.format(u) for u in image_urls[:3])
+    jsonld = "\n".join(
+        '<script type="application/ld+json">{0}</script>'.format(
+            json.dumps(block, ensure_ascii=False).replace("</", "<\\/"))
+        for block in extra_jsonld if block
+    )
+    return """<!DOCTYPE html>
+<html lang="{html_lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="{canonical}">
+{alts}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{site_name}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{canonical}">
+{og_image}
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/css/style.css">
+<style>{css}</style>
+{jsonld}
+</head>""".format(
+        html_lang=HTML_LANG[lang], title=esc(title), description=esc(description),
+        canonical=esc(canonical), alts=alts, site_name=esc(site_name), og_image=og_image,
+        css=PAGE_CSS, jsonld=jsonld,
+    )
+
+
+def header_block(lang, switch_href):
+    t = UI[lang]
+    return """<header class="site"><div class="wrap">
+<a class="brand" href="{home}">OFFCUT<span>®</span></a>
+<nav class="main">
+<a href="{collection}">{c}</a>
+<a href="{deadstock}">{d}</a>
+</nav>
+<div class="head-right">
+<a href="{switch}">{sw}</a>
+<a href="/#/enquiry">{eq}</a>
+</div>
+</div></header>""".format(
+        home="/zh/" if lang == "zh" else "/",
+        collection="/zh/collection/" if lang == "zh" else "/collection/",
+        deadstock="/zh/deadstock/" if lang == "zh" else "/deadstock/",
+        switch=switch_href, sw=t["switch"], eq=t["enquiry"],
+        c=t["collection"], d=t["deadstock"],
+    )
+
+
+def footer_block(cfg, lang):
+    site = cfg["site"]
+    name = site.get("name") or "OFFCUT"
+    t = UI[lang]
+    year = date.today().year
+    return """<footer class="site"><div class="wrap">
+<span>© {year} {name} · {lead}</span>
+<span><a href="{collection}">{c}</a> · <a href="{deadstock}">{d}</a> · <a href="/#/enquiry">{eq}</a></span>
+</div></footer>""".format(
+        year=year, name=esc(name), lead=esc(t["lead"]),
+        collection="/zh/collection/" if lang == "zh" else "/collection/",
+        deadstock="/zh/deadstock/" if lang == "zh" else "/deadstock/",
+        eq=t["enquiry"], c=t["collection"], d=t["deadstock"],
+    )
+
+
+# ---------------------------------------------------------------- 商品页
+
+def build_product_page(cfg, taxonomy, product, lang, base):
+    pid = product.get("id", "")
+    title = title_of(product, lang)
+    description = desc_of(product, lang)
+    cat_label = label(taxonomy, "category", product.get("category"), lang)
+    zone = product.get("zone") or "regular"
+    zone_label = UI[lang]["one_off"] if zone == "tail" else UI[lang]["wholesale"]
+
+    en_path = "/p/{0}/".format(pid)
+    zh_path = "/zh/p/{0}/".format(pid)
+    canonical = base + (zh_path if lang == "zh" else en_path)
+    alternates = {"en": base + en_path, "zh": base + zh_path}
+
+    images = product_images(product)
+    lead_image = images[0]["file"] if images else product.get("coverImage") or ""
+    image_urls = [image_url(base, im["file"]) for im in images[:8]]
+    og_image = [image_url(base, lead_image)] if lead_image else []
+
+    meta_description = clip(description or "{0} — {1} {2}".format(title, cat_label, zone_label), 158)
+    page_title = "{0} — {1} {2}".format(title, cat_label, site_brand(cfg))
+
+    price = product.get("price") if zone == "tail" else None
+    price_text = money(cfg["site"].get("currencySymbol") or "¥", price)
+
+    # 图片区
+    gallery = '<div class="gallery"><div class="lead-img"><img src="{0}" alt="{1}" loading="eager" width="900" height="1200"></div>'.format(
+        esc(image_url(base, lead_image)), esc("{0} — {1}".format(title, cat_label)))
+    if len(images) > 1:
+        gallery += '<div class="thumbs">' + "".join(
+            '<img src="{0}" alt="{1}" loading="lazy">'.format(
+                esc(image_url(base, im["file"])),
+                esc("{0} — {1} {2}".format(title, label(taxonomy, "color", im["color"], lang), lang == "zh" and "细节图" or "detail")))
+            for im in images[1:9]) + "</div>"
+    gallery += "</div>"
+
+    # 规格
+    rows = [("sku", pid)]
+    if cat_label:
+        rows.append(("category", cat_label))
+    if product.get("style"):
+        rows.append(("style", label(taxonomy, "style", product["style"], lang)))
+    if product.get("scene"):
+        rows.append(("scene", label(taxonomy, "scene", product["scene"], lang)))
+    if product.get("fabric"):
+        rows.append(("fabric", label(taxonomy, "fabric", product["fabric"], lang)))
+    colour_names = [label(taxonomy, "color", c.get("code"), lang) for c in product.get("colors") or []]
+    if colour_names:
+        rows.append(("colours", " / ".join(colour_names)))
+    rows.append(("total", "{0} {1}".format(stock_of(product), UI[lang]["pieces"])))
+    rows.append(("moq", "{0} {1}".format(product.get("moq") or cfg.get("order", {}).get("minPieces", 100), UI[lang]["pieces"])))
+
+    specs = "".join('<tr><th>{0}</th><td>{1}</td></tr>'.format(esc(UI[lang][k]), esc(v))
+                    for k, v in rows if v)
+
+    # 尺码表
+    size_rows = []
+    for color in product.get("colors") or []:
+        for sz in color.get("sizes") or []:
+            size_rows.append((label(taxonomy, "color", color.get("code"), lang), sz.get("code", ""),
+                              int(sz.get("stock") or 0)))
+    size_table = ""
+    if size_rows:
+        size_table = ('<table class="size-table"><thead><tr><th>{0}</th><th>{1}</th><th style="text-align:right">'
+                      '{2}</th></tr></thead><tbody>').format(
+            esc(UI[lang]["colours"]), esc("Size" if lang == "en" else "尺码"), esc(UI[lang]["stock"]))
+        size_table += "".join('<tr><td>{0}</td><td>{1}</td><td class="num">{2}</td></tr>'.format(
+            esc(c), esc(s), n or 0) for c, s, n in size_rows)
+        size_table += "</tbody></table>"
+
+    body = """<div class="wrap">
+<div class="crumbs"><a href="{home}">{home_label}</a> / <a href="{list}">{list_label}</a> / <span>{pid}</span></div>
+<div class="grid">
+<div>{gallery}</div>
+<div>
+<div class="meta-line"><span class="tag{tail_class}">{zone}</span><span>{sku}: {pid}</span></div>
+<h1>{title}</h1>
+{price_html}
+<div class="desc"><p>{desc}</p></div>
+{size_table}
+<table class="specs">{specs}</table>
+<p class="note">{exw}</p>
+<p style="margin-top:26px"><a class="cta" href="/#/product/{pid}">{enquire} →</a></p>
+<p class="note"><a href="{list}">← {back}</a></p>
+</div>
+</div>
+</div>""".format(
+        home="/zh/" if lang == "zh" else "/", home_label=esc(UI[lang]["home"]),
+        list="/zh/collection/" if lang == "zh" else "/collection/",
+        list_label=esc(UI[lang]["collection"]), pid=esc(pid),
+        gallery=gallery, tail_class=" tail" if zone == "tail" else "", zone=esc(zone_label),
+        sku=esc(UI[lang]["sku"]), title=esc(title),
+        price_html='<p class="price">{0}</p>'.format(esc(price_text)) if price_text else "",
+        desc=esc(description), size_table=size_table, specs=specs,
+        exw=esc(UI[lang]["exw"]), enquire=esc(UI[lang]["enquire"]), back=esc(UI[lang]["back"]),
+    )
+
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": title,
+        "sku": pid,
+        "description": clip(description, 500),
+        "image": image_urls,
+        "category": cat_label,
+        "brand": {"@type": "Brand", "name": site_brand(cfg)},
+        "color": colour_names,
+        "size": sorted({row[1] for row in size_rows if row[1]}),
+        "itemCondition": "https://schema.org/NewCondition",
+    }]
+    if price_text:
+        jsonld[0]["offers"] = {
+            "@type": "Offer",
+            "url": canonical,
+            "price": "{:.2f}".format(float(price)),
+            "priceCurrency": cfg["site"].get("currency") or "CNY",
+            "availability": "https://schema.org/InStock",
+            "itemCondition": "https://schema.org/NewCondition",
+        }
+    jsonld.append({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": UI[lang]["home"],
+             "item": base + ("/zh/" if lang == "zh" else "/")},
+            {"@type": "ListItem", "position": 2, "name": UI[lang]["collection"],
+             "item": base + ("/zh/collection/" if lang == "zh" else "/collection/")},
+            {"@type": "ListItem", "position": 3, "name": title, "item": canonical},
+        ],
+    })
+
+    return "\n".join([
+        head_block(cfg, lang, page_title, meta_description, canonical, alternates, og_image, jsonld),
+        "<body>",
+        header_block(lang, base + (en_path if lang == "zh" else zh_path)),
+        '<main>' + body + '</main>',
+        footer_block(cfg, lang),
+        "</body></html>",
+    ])
+
+
+def site_brand(cfg):
+    return cfg["site"].get("name") or "OFFCUT"
+
+
+# ---------------------------------------------------------------- 列表页 / 首页
+
+def build_list_page(cfg, taxonomy, products, lang, base, zone=None):
+    t = UI[lang]
+    zone_name = None if zone is None else ("tail" if zone == "tail" else "regular")
+    if zone_name == "tail":
+        heading, sub = t["deadstock"], t["one_off"]
+        path = "/zh/deadstock/" if lang == "zh" else "/deadstock/"
+        other_path = "/zh/collection/" if lang == "zh" else "/collection/"
+    elif zone_name == "regular":
+        heading, sub = t["collection"], t["wholesale"]
+        path = "/zh/collection/" if lang == "zh" else "/collection/"
+        other_path = "/zh/deadstock/" if lang == "zh" else "/deadstock/"
+    else:
+        heading, sub = t["all_styles"], t["lead"]
+        path = "/zh/" if lang == "zh" else "/"
+        other_path = path
+
+    items = [p for p in products if zone is None or (p.get("zone") or "regular") == zone]
+    cards = "".join(card_html(cfg, taxonomy, p, lang, base) for p in items) or \
+        '<p class="empty">{0}</p>'.format(esc(t["empty"]))
+
+    canonical = base + path
+    alternates = {"en": base + (path if lang == "en" else "/zh" + path[len("/zh"):] if path.startswith("/zh/") else path),
+                  "zh": base + ("/zh" + path if not path.startswith("/zh/") else path)}
+    alternates = {
+        "en": base + (path.replace("/zh", "", 1) if lang == "zh" else path),
+        "zh": base + ("/zh" + (path if not path.startswith("/zh") else path[3:])),
+    }
+
+    meta_description = clip("{0} — {1} {2}".format(heading, sub, site_brand(cfg)), 158)
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": heading,
+        "numberOfItems": len(items),
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1,
+             "url": base + ("/zh/p/{0}/".format(p["id"]) if lang == "zh" else "/p/{0}/".format(p["id"])),
+             "name": title_of(p, lang)}
+            for i, p in enumerate(items[:60])
+        ],
+    }]
+
+    body = """<div class="wrap">
+<div class="crumbs"><a href="{home}">{home_label}</a> / <span>{heading}</span></div>
+<h1>{heading}</h1>
+<p class="note" style="max-width:620px">{sub}</p>
+<div class="cards">{cards}</div>
+</div>""".format(
+        home="/zh/" if lang == "zh" else "/", home_label=esc(t["home"]),
+        heading=esc(heading), sub=esc(sub), cards=cards,
+    )
+
+    return "\n".join([
+        head_block(cfg, lang, "{0} — {1}".format(heading, site_brand(cfg)),
+                   meta_description, canonical, alternates, [], jsonld),
+        "<body>",
+        header_block(lang, base + (path.replace("/zh", "", 1) if lang == "zh" else "/zh" + path)),
+        "<main>" + body + "</main>",
+        footer_block(cfg, lang),
+        "</body></html>",
+    ])
+
+
+def card_html(cfg, taxonomy, product, lang, base):
+    pid = product["id"]
+    images = product_images(product)
+    lead = images[0]["file"] if images else product.get("coverImage") or ""
+    href = "/zh/p/{0}/".format(pid) if lang == "zh" else "/p/{0}/".format(pid)
+    cat = label(taxonomy, "category", product.get("category"), lang)
+    zone = product.get("zone") or "regular"
+    price = product.get("price") if zone == "tail" else None
+    price_text = money(cfg["site"].get("currencySymbol") or "¥", price)
+    return """<a class="card" href="{href}">
+<div class="ph">{img}</div>
+<h2>{title}</h2>
+<div class="sub">{cat} · {zone}</div>
+{price}</a>""".format(
+        href=esc(href),
+        img='<img src="{0}" alt="{1}" loading="lazy" width="600" height="800">'.format(
+            esc(image_url(base, lead)), esc(title_of(product, lang))) if lead else "",
+        title=esc(title_of(product, lang)), cat=esc(cat),
+        zone=esc(UI[lang]["one_off"] if zone == "tail" else UI[lang]["wholesale"]),
+        price='<div class="p">{0}</div>'.format(esc(price_text)) if price_text else "",
+    )
+
+
+def patch_index(cfg, taxonomy, products, base, out_dir):
+    """给单页应用的 index.html 补 meta、canonical、结构化数据和可抓取的静态兜底内容。"""
+    index_path = out_dir / "index.html"
+    source = (SITE_DIR / "index.html").read_text(encoding="utf-8")
+    site_name = site_brand(cfg)
+    description = cfg["site"].get("tagline") or UI["en"]["lead"]
+    title = "{0} — {1}".format(site_name, description)
+
+    links = "".join(
+        '<li><a href="/p/{0}/">{1}</a> — {2}</li>'.format(
+            esc(p["id"]), esc(title_of(p, "en")), esc(label(taxonomy, "category", p.get("category"), "en")))
+        for p in products[:80])
+
+    fallback = """
+<div class="seo-fallback" id="seoFallback">
+  <h1>{title}</h1>
+  <p>{desc}</p>
+  <ul>{links}</ul>
+</div>
+<script>try{{var n=document.getElementById('seoFallback');if(n&&window.requestAnimationFrame){{n.style.display='none';}}}}catch(e){{}}</script>
+""".format(title=esc(title), desc=esc(description), links=links)
+
+    source = source.replace('<script src="js/app.js"></script>',
+                            '<script src="/js/data.js"></script>\n<script src="js/app.js"></script>')
+    source = source.replace('<link rel="stylesheet" href="css/style.css">',
+                            '<link rel="stylesheet" href="/css/style.css">')
+    source = source.replace('<link rel="stylesheet" href="css/market.css">',
+                            '<link rel="stylesheet" href="/css/market.css">')
+
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": site_name,
+        "url": base + "/",
+        "logo": base + "/img/editorial-rail.webp",
+    }, {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": site_name,
+        "url": base + "/",
+    }]
+    head_extra = """<link rel="canonical" href="{0}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{1}">
+<meta property="og:title" content="{2}">
+<meta property="og:description" content="{3}">
+<meta property="og:url" content="{0}/">
+<meta name="twitter:card" content="summary_large_image">
+{4}
+""".format(base, esc(site_name), esc(title), esc(description),
+           "\n".join('<script type="application/ld+json">{0}</script>'.format(
+               json.dumps(b, ensure_ascii=False).replace("</", "<\\/")) for b in jsonld))
+
+    source = re.sub(r"<title>.*?</title>", "<title>{0}</title>".format(esc(title)), source, count=1, flags=re.S)
+    source = re.sub(r'<meta name="description" content="[^"]*">',
+                    '<meta name="description" content="{0}">'.format(esc(clip(description, 158))),
+                    source, count=1)
+    source = source.replace("</head>", head_extra + "</head>", 1)
+    source = source.replace('<main id="app"></main>', '<main id="app">' + fallback + "</main>", 1)
+
+    (out_dir / "index.html").write_text(source, encoding="utf-8")
+
+
+def write_data_js(cfg, taxonomy, products, out_dir):
+    payload = {
+        "site": cfg["site"],
+        "minPieces": int(cfg.get("order", {}).get("minPieces") or 100),
+        "filters": {
+            group: [item.get("key") for item in items if item.get("key")][:80]
+            for group, items in taxonomy.items() if group in ("category", "style", "scene", "fabric", "color")
+        },
+        "products": [public_view(p) for p in products],
+    }
+    target = out_dir / "js" / "data.js"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("/* 由 tools/build_static.py 生成的静态商品数据 */\nwindow.DEMO_DATA = " +
+                      json.dumps(payload, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+
+
+def public_view(product):
+    fields = ("id", "zone", "slug", "title", "category", "gender", "style", "scene", "fabric",
+              "colors", "sizeCode", "sizes", "totalStock", "measurements", "price", "originalRetail",
+              "status", "images", "addedAt", "tags", "assetId", "listing", "audience", "leadTime",
+              "materialNote", "coverImage")
+    data = {k: product[k] for k in fields if k in product}
+    if product.get("zone") == "regular":
+        data.pop("price", None)
+        data.pop("originalRetail", None)
+    return data
+
+
+def write_sitemap(base, products, out_dir):
+    today = date.today().isoformat()
+    urls = []
+
+    def entry(path, alternates=None, priority="0.6", changefreq="weekly"):
+        alts = ""
+        if alternates:
+            alts = "".join('<xhtml:link rel="alternate" hreflang="{0}" href="{1}"/>'.format(h, u)
+                           for h, u in alternates.items())
+        urls.append(
+            "<url><loc>{0}{1}</loc>{2}<lastmod>{3}</lastmod><changefreq>{4}</changefreq>"
+            "<priority>{5}</priority></url>".format(base, path, alts, today, changefreq, priority))
+
+    entry("/", {"en": base + "/", "zh-CN": base + "/zh/"}, "1.0", "daily")
+    entry("/zh/", {"en": base + "/", "zh-CN": base + "/zh/"}, "1.0", "daily")
+    entry("/collection/", {"en": base + "/collection/", "zh-CN": base + "/zh/collection/"}, "0.9", "daily")
+    entry("/zh/collection/", {"en": base + "/collection/", "zh-CN": base + "/zh/collection/"}, "0.9", "daily")
+    entry("/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
+    entry("/zh/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
+    for p in products:
+        pid = p["id"]
+        entry("/p/{0}/".format(pid), {"en": base + "/p/{0}/".format(pid),
+                                      "zh-CN": base + "/zh/p/{0}/".format(pid)}, "0.8")
+        entry("/zh/p/{0}/".format(pid), {"en": base + "/p/{0}/".format(pid),
+                                         "zh-CN": base + "/zh/p/{0}/".format(pid)}, "0.8")
+
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+           'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(urls) + "\n</urlset>\n")
+    (out_dir / "sitemap.xml").write_text(xml, encoding="utf-8")
+    (out_dir / "robots.txt").write_text(
+        "User-agent: *\nAllow: /\n\nSitemap: {0}/sitemap.xml\n".format(base), encoding="utf-8")
+
+
+def write_headers(out_dir):
+    (out_dir / "_headers").write_text(
+        "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
+        "/css/*\n  Cache-Control: public, max-age=604800\n"
+        "/js/*\n  Cache-Control: public, max-age=604800\n"
+        "/products/*\n  Cache-Control: public, max-age=2592000\n"
+        "/p/*\n  Cache-Control: public, max-age=600\n", encoding="utf-8")
+
+
+def write_404(cfg, out_dir):
+    body = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 — {0}</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/css/style.css"><style>{1}</style></head><body>
+<div class="wrap" style="padding:90px 0"><h1>404</h1>
+<p class="note">页面不存在或已下架。<a href="/">返回首页</a> · <a href="/collection/">批发款</a> · <a href="/deadstock/">尾货</a></p>
+</div></body></html>""".format(esc(site_brand(cfg)), PAGE_CSS)
+    (out_dir / "404.html").write_text(body, encoding="utf-8")
+
+
+# ---------------------------------------------------------------- 主流程
+
+def main():
+    parser = argparse.ArgumentParser(description="导出静态店铺站点")
+    parser.add_argument("--out", default="dist", help="输出目录（默认 dist）")
+    parser.add_argument("--base-url", default="", help="站点根地址，如 https://shop.example.com")
+    parser.add_argument("--source", choices=["db", "catalog", "seed"], default="db", help="数据来源")
+    parser.add_argument("--export", action="store_true",
+                        help="把当前数据库里的公开商品写成 data/catalog.json（提交进仓库后 CI 才能构建）")
+    args = parser.parse_args()
+
+    out_dir = (BASE_DIR / args.out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # 增量构建：覆盖同名文件，避免整目录删除
+    shutil.copytree(SITE_DIR, out_dir, dirs_exist_ok=True)
+    # 后台没有后端可连，不随静态站发布
+    shutil.rmtree(out_dir / "admin", ignore_errors=True)
+    for junk in ("_smoke.html",):
+        (out_dir / junk).unlink(missing_ok=True)
+
+    cfg = load_json(CONFIG_PATH)
+    taxonomy = load_taxonomy()
+    global I18N_LABELS
+    I18N_LABELS = load_i18n_labels()
+    products = read_products(args.source)
+    base = (args.base_url or os.environ.get("SITE_BASE_URL") or "").rstrip("/")
+
+    # 图片：整目录复制，路径与前端 mediaUrl 的约定一致
+    if PRODUCTS_DIR.exists():
+        shutil.copytree(PRODUCTS_DIR, out_dir / "products", dirs_exist_ok=True)
+
+    for product in products:
+        pid = product["id"]
+        for lang in LANGS:
+            target = out_dir / ("zh/p/{0}".format(pid) if lang == "zh" else "p/{0}".format(pid))
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "index.html").write_text(
+                build_product_page(cfg, taxonomy, product, lang, base), encoding="utf-8")
+
+    # 清掉已下架/已删除商品的旧页面
+    keep = {p["id"] for p in products}
+    for prefix in ("p", "zh/p"):
+        folder = out_dir / prefix
+        if not folder.is_dir():
+            continue
+        for child in folder.iterdir():
+            if child.is_dir() and child.name not in keep:
+                shutil.rmtree(child, ignore_errors=True)
+
+    for lang in LANGS:
+        for zone, slug in (("regular", "collection"), ("tail", "deadstock"), (None, "")):
+            folder = ("zh/" if lang == "zh" else "") + (slug + "/" if slug else "")
+            target = out_dir / folder
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "index.html").write_text(
+                build_list_page(cfg, taxonomy, products, lang, base, zone), encoding="utf-8")
+
+    patch_index(cfg, taxonomy, products, base, out_dir)
+    if args.export:
+        CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CATALOG_PATH.write_text(json.dumps(
+            {"generatedAt": datetime.now().isoformat(timespec="seconds"),
+             "products": [public_view(p) for p in products]},
+            ensure_ascii=False, indent=1), encoding="utf-8")
+        print("  已导出公开商品快照：{0}".format(CATALOG_PATH))
+
+    write_data_js(cfg, taxonomy, products, out_dir)
+    write_sitemap(base, products, out_dir)
+    write_headers(out_dir)
+    write_404(cfg, out_dir)
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
+
+    pages = 2 + 4 * 2 + len(products) * 2
+    print("静态站已生成：{0}".format(out_dir))
+    print("  商品 {0} 款 / 页面约 {1} 个 / 根地址 {2}".format(len(products), pages, base or "（未设置 --base-url）"))
+    if not base:
+        print("  提示：canonical 与 sitemap 需要正式域名，部署前请用 --base-url https://你的域名 重新生成。")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

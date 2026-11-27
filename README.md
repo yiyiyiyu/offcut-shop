@@ -35,6 +35,20 @@ Set environment variables on the host or in its service configuration. Keep real
 - **Currency and shipping.** Current catalogue values are CNY. The PayPal interface is enabled only for the currencies allowed by this implementation and supported by the merchant account. It can be used on eligible foreign-currency quotes. Changing the catalogue currency is a data migration; changing its label does not convert prices. Shipping is quoted together with the enquiry; no automatic duties, tax, destination restrictions or carrier rates are calculated.
 - **Operations.** Refunds and payment disputes are managed in the provider dashboards. Email verification, email notifications and account recovery for customers are not connected. Legacy demo-payment and data-reset endpoints have been removed.
 
+## Static catalogue (hosting, SEO)
+
+`tools/build_static.py` exports the catalogue as a static site for Cloudflare Pages, so product pages get real URLs
+(`/p/<SKU>/`), per-page titles, hreflang, Open Graph and Product JSON-LD, plus `sitemap.xml` and `robots.txt`.
+
+```bash
+python tools/build_static.py --base-url https://shop.example.com --export
+python -m http.server 8830 -d dist
+```
+
+`--export` writes the public snapshot `data/catalog.json`; commit it together with `products/` so the CI build
+(which has no local database) can render the same catalogue. Step-by-step hosting and Search Console setup:
+[docs/05-静态站与SEO上线.md](docs/05-静态站与SEO上线.md).
+
 ## Product media
 
 In **上架商品**, the listing editor creates a style directly: choose wholesale or one-off stock, pick category, style and scene, add colour groups and upload (or drag/paste) their images, set per-size stock, generate the title and description with the configured vision model, then save a draft or publish. Images are stored under `products/<category>/<SKU>/<colour>/`. Re-opening a style from **商品管理 → 编辑** loads it back into the same editor.

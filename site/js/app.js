@@ -296,7 +296,7 @@
     var imgs = c.images || {};
     var useCover = !outline && !state.pdColor[p.id] && p.coverImage;
     var file = outline ? imgs.outline : (useCover ? p.coverImage : imgs.main);
-    if (file && state.mode === 'api') {
+    if (file && (state.mode === 'api' || location.protocol !== 'file:')) {
       return '<img src="' + mediaUrl(file) + '" alt="' + esc(titleOf(p)) + '" loading="lazy">';
     }
     return garmentSVG(p, outline, c.code);
@@ -400,6 +400,10 @@
       return refreshSession().then(loadAll).then(loadLocal);
     }).catch(function () {
       state.mode = 'local';
+      // 纯静态托管（无后端）时，用构建脚本写入的 data.js 渲染目录
+      state.products = Array.isArray(DEMO.products) ? DEMO.products : [];
+      if (DEMO.minPieces) state.minPieces = Number(DEMO.minPieces) || 100;
+      if (DEMO.site && DEMO.site.currency) state.checkout = { currency: DEMO.site.currency };
     }).then(function () {
       applyChrome();
       render();
