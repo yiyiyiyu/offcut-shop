@@ -71,32 +71,38 @@ Open Graph 与 JSON-LD（`Product` + `BreadcrumbList`；尾货带 `offers` 价�
 
 ### 照着点（Cloudflare 后台，界面是英文）
 
-1. 浏览器打开 <https://dash.cloudflare.com>，登录（没有账号就用邮箱注册，免费，不用买任何套餐）。
-2. 左侧 **Workers & Pages** → 右上角 **Create** → 切到 **Pages** 标签 → **Connect to Git**。
-3. 第一次会要求授权 GitHub：点 **Connect GitHub** → 弹窗里选 **Only select repositories** →
-   勾选 `offcut-shop` → **Install & Authorize**。
-4. 回到仓库列表，选中 `offcut-shop` → **Begin setup**。
-5. **Project name** 填 `offcut-shop`（这个名字决定 `offcut-shop.pages.dev`，填了就不能改）；
+> 2026-11 起 Cloudflare 把 Pages 合并进了 Workers：`Create application` 弹窗默认是 Workers 流程，
+> **Pages 在弹窗底部的小链接 `Continue to Pages` 里**。本仓库的构建方式（自定义命令 + 输出目录）走 Pages 最省事。
+
+1. 打开 <https://dash.cloudflare.com>，登录（没有账号用邮箱注册，免费，不用买套餐）。
+2. 左侧 **Workers & Pages** → 右上角 **Create application**。
+3. 弹窗 **Make something new** 里，点最底部那行小字 **Continue to Pages**。
+   （若只想先看一眼效果，可以点 **Upload your static files**，直接把本地 `dist` 文件夹拖进去，
+   30 秒出链接；但以后每次改商品都要手动重传，不做自动更新。）
+4. 进入 Pages 后点 **Connect to Git**；首次会要求授权 GitHub：**Connect GitHub** →
+   弹窗选 **Only select repositories** → 勾 `offcut-shop` → **Install & Authorize**。
+5. 选中 `offcut-shop` → **Begin setup**。
+6. **Project name** 填 `offcut-shop`（决定 `offcut-shop.pages.dev`，填了不能改）；
    **Production branch** 选 `main`。
-6. 展开 **Build settings**，按下表填：
+7. 展开 **Build settings**：
 
    | 字段 | 填什么 |
-   |---|---|
+   |---|---|---|
    | Framework preset | `None` |
    | Build command | `python tools/build_static.py` |
    | Build output directory | `dist` |
    | Root directory | 留空 |
 
-7. 同一个页面往下 **Environment variables (advanced)**，加两条：
+8. 同页 **Environment variables (advanced)**，加两条：
 
    | 变量名 | 值 |
    |---|---|
    | `SITE_BASE_URL` | `https://offcut-shop.pages.dev` |
    | `PYTHON_VERSION` | `3.11` |
 
-8. 点 **Save and Deploy**，等 1–2 分钟，出现 *Success: Your site was deployed* 即完成。
-9. 自检：打开 `https://offcut-shop.pages.dev/p/RG-A188A0/`，能看到图、描述和尺码表就对了；
-   再打开 `https://offcut-shop.pages.dev/sitemap.xml`，里面每个商品各两条（英文 + 中文）。
+9. 点 **Save and Deploy**，等 1–2 分钟，出现 *Success: Your site was deployed* 即完成。
+10. 自检：`https://offcut-shop.pages.dev/p/RG-A188A0/` 有图有描述；
+    `https://offcut-shop.pages.dev/sitemap.xml` 里每个商品两条（英文 + 中文）。
 
 ### 常见报错怎么查
 
