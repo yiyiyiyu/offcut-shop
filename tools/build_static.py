@@ -698,6 +698,10 @@ def write_data_js(cfg, taxonomy, products, out_dir):
             group: [item.get("key") for item in items if item.get("key")][:80]
             for group, items in taxonomy.items() if group in ("category", "style", "scene", "fabric", "color")
         },
+        "taxonomy": {
+            group: items for group, items in taxonomy.items()
+            if group in ("category", "category_groups", "style", "scene", "fabric", "color", "size")
+        },
         "products": [public_view(p) for p in products],
     }
     target = out_dir / "js" / "data.js"
@@ -709,7 +713,7 @@ def write_data_js(cfg, taxonomy, products, out_dir):
 def public_view(product):
     fields = ("id", "zone", "slug", "title", "category", "gender", "style", "scene", "fabric",
               "colors", "sizeCode", "sizes", "totalStock", "measurements", "price", "originalRetail",
-              "status", "images", "addedAt", "tags", "assetId", "listing", "audience", "leadTime",
+              "status", "reason", "grade", "defectNote", "images", "addedAt", "tags", "assetId", "listing", "audience", "leadTime",
               "materialNote", "coverImage")
     data = {k: product[k] for k in fields if k in product}
     if product.get("zone") == "regular":

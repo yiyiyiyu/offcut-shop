@@ -16,7 +16,9 @@
         "shirts",
         "衬衣",
         "衬衫"
-      ]
+      ],
+      "group": "tops",
+      "groupOrder": 1
     },
     {
       "key": "tshirts",
@@ -37,7 +39,9 @@
         "T恤",
         "t恤",
         "短袖"
-      ]
+      ],
+      "group": "tops",
+      "groupOrder": 1
     },
     {
       "key": "tops",
@@ -57,7 +61,9 @@
         "上衣／背心",
         "吊带",
         "背心"
-      ]
+      ],
+      "group": "tops",
+      "groupOrder": 1
     },
     {
       "key": "knitwear",
@@ -75,7 +81,9 @@
         "毛衣",
         "针织衫",
         "针织／毛衣"
-      ]
+      ],
+      "group": "tops",
+      "groupOrder": 1
     },
     {
       "key": "hoodies",
@@ -93,11 +101,32 @@
         "sweatshirt",
         "sweatshirts",
         "卫衣"
-      ]
+      ],
+      "group": "tops",
+      "groupOrder": 1
+    },
+    {
+      "key": "jackets",
+      "order": 6,
+      "labels": {
+        "en": "Jackets",
+        "zh": "夹克",
+        "es": "Chaquetas",
+        "fr": "Vestes"
+      },
+      "aliases": [
+        "jacket",
+        "Jackets",
+        "jackets",
+        "夹克",
+        "夹克衫"
+      ],
+      "group": "outer",
+      "groupOrder": 2
     },
     {
       "key": "blazers",
-      "order": 6,
+      "order": 7,
       "labels": {
         "en": "Blazers",
         "zh": "西装",
@@ -110,11 +139,31 @@
         "blazers",
         "西服",
         "西装"
-      ]
+      ],
+      "group": "outer",
+      "groupOrder": 2
+    },
+    {
+      "key": "trenches",
+      "order": 8,
+      "labels": {
+        "en": "Trench coats",
+        "zh": "风衣",
+        "es": "Gabardinas",
+        "fr": "Trenchs"
+      },
+      "aliases": [
+        "trench",
+        "Trench coats",
+        "trenches",
+        "风衣"
+      ],
+      "group": "outer",
+      "groupOrder": 2
     },
     {
       "key": "outerwear",
-      "order": 7,
+      "order": 9,
       "labels": {
         "en": "Coats & outerwear",
         "zh": "外套／大衣",
@@ -129,44 +178,32 @@
         "外套",
         "外套／大衣",
         "大衣"
-      ]
+      ],
+      "group": "outer",
+      "groupOrder": 2
     },
     {
-      "key": "jackets",
-      "order": 8,
+      "key": "leather_jackets",
       "labels": {
-        "en": "Jackets",
-        "zh": "夹克",
-        "es": "Chaquetas",
-        "fr": "Vestes"
+        "en": "Leather jackets",
+        "zh": "皮衣",
+        "es": "Chaquetas de cuero",
+        "fr": "Vestes en cuir"
       },
       "aliases": [
-        "jacket",
-        "Jackets",
-        "jackets",
-        "夹克",
-        "夹克衫"
-      ]
-    },
-    {
-      "key": "trenches",
-      "order": 9,
-      "labels": {
-        "en": "Trench coats",
-        "zh": "风衣",
-        "es": "Gabardinas",
-        "fr": "Trenchs"
-      },
-      "aliases": [
-        "trench",
-        "Trench coats",
-        "trenches",
-        "风衣"
-      ]
+        "leather jacket",
+        "leather jackets",
+        "leather_jackets",
+        "皮衣",
+        "custom_37a68f"
+      ],
+      "group": "outer",
+      "groupOrder": 2,
+      "order": 10
     },
     {
       "key": "trousers",
-      "order": 10,
+      "order": 11,
       "labels": {
         "en": "Trousers",
         "zh": "长裤",
@@ -179,11 +216,13 @@
         "trousers",
         "裤装",
         "长裤"
-      ]
+      ],
+      "group": "bottoms",
+      "groupOrder": 3
     },
     {
       "key": "jeans",
-      "order": 11,
+      "order": 12,
       "labels": {
         "en": "Jeans",
         "zh": "牛仔裤",
@@ -197,11 +236,13 @@
         "jeans",
         "牛仔",
         "牛仔裤"
-      ]
+      ],
+      "group": "bottoms",
+      "groupOrder": 3
     },
     {
       "key": "shorts",
-      "order": 12,
+      "order": 13,
       "labels": {
         "en": "Shorts",
         "zh": "短裤",
@@ -213,11 +254,13 @@
         "Shorts",
         "shorts",
         "短裤"
-      ]
+      ],
+      "group": "bottoms",
+      "groupOrder": 3
     },
     {
       "key": "skirts",
-      "order": 13,
+      "order": 14,
       "labels": {
         "en": "Skirts",
         "zh": "半身裙",
@@ -230,11 +273,13 @@
         "skirts",
         "半裙",
         "半身裙"
-      ]
+      ],
+      "group": "bottoms",
+      "groupOrder": 3
     },
     {
       "key": "dresses",
-      "order": 14,
+      "order": 15,
       "labels": {
         "en": "Dresses",
         "zh": "连衣裙",
@@ -246,11 +291,13 @@
         "Dresses",
         "dresses",
         "连衣裙"
-      ]
+      ],
+      "group": "dresses_sets",
+      "groupOrder": 4
     },
     {
       "key": "sets",
-      "order": 15,
+      "order": 16,
       "labels": {
         "en": "Matching sets",
         "zh": "套装",
@@ -264,11 +311,13 @@
         "sets",
         "两件套",
         "套装"
-      ]
+      ],
+      "group": "dresses_sets",
+      "groupOrder": 4
     },
     {
       "key": "jumpsuits",
-      "order": 16,
+      "order": 17,
       "labels": {
         "en": "Jumpsuits",
         "zh": "连体衣／裤",
@@ -283,11 +332,13 @@
         "连体衣",
         "连体衣／裤",
         "连体裤"
-      ]
+      ],
+      "group": "dresses_sets",
+      "groupOrder": 4
     },
     {
       "key": "activewear",
-      "order": 17,
+      "order": 18,
       "labels": {
         "en": "Activewear",
         "zh": "运动服",
@@ -300,11 +351,13 @@
         "sportswear",
         "瑜伽服",
         "运动服"
-      ]
+      ],
+      "group": "functional",
+      "groupOrder": 5
     },
     {
       "key": "loungewear",
-      "order": 18,
+      "order": 19,
       "labels": {
         "en": "Loungewear",
         "zh": "家居服／睡衣",
@@ -319,11 +372,13 @@
         "家居服",
         "家居服／睡衣",
         "睡衣"
-      ]
+      ],
+      "group": "functional",
+      "groupOrder": 5
     },
     {
       "key": "underwear",
-      "order": 19,
+      "order": 20,
       "labels": {
         "en": "Underwear",
         "zh": "内衣",
@@ -335,11 +390,13 @@
         "Underwear",
         "underwear",
         "内衣"
-      ]
+      ],
+      "group": "functional",
+      "groupOrder": 5
     },
     {
       "key": "swimwear",
-      "order": 20,
+      "order": 21,
       "labels": {
         "en": "Swimwear",
         "zh": "泳装",
@@ -352,11 +409,13 @@
         "swimwear",
         "泳衣",
         "泳装"
-      ]
+      ],
+      "group": "functional",
+      "groupOrder": 5
     },
     {
       "key": "accessories",
-      "order": 21,
+      "order": 22,
       "labels": {
         "en": "Accessories",
         "zh": "配饰",
@@ -368,22 +427,9 @@
         "accessories",
         "accessory",
         "配饰"
-      ]
-    },
-    {
-      "key": "custom_37a68f",
-      "labels": {
-        "zh": "皮衣",
-        "en": "皮衣",
-        "es": "皮衣",
-        "fr": "皮衣"
-      },
-      "aliases": [
-        "custom_37a68f",
-        "皮衣"
       ],
-      "order": 22,
-      "custom": true
+      "group": "accessories",
+      "groupOrder": 6
     }
   ],
   "style": [
@@ -401,7 +447,7 @@
       "aliases": [
         "workwear",
         "smart",
-        "通勤"
+        "通勤风"
       ]
     },
     {
@@ -509,7 +555,13 @@
       "aliases": [
         "cotton",
         "棉"
-      ]
+      ],
+      "labels": {
+        "en": "Cotton",
+        "zh": "棉",
+        "es": "Algodón",
+        "fr": "Coton"
+      }
     },
     {
       "key": "linen_blend",
@@ -518,7 +570,13 @@
         "linen",
         "linen_blend",
         "亚麻"
-      ]
+      ],
+      "labels": {
+        "en": "Linen blend",
+        "zh": "亚麻混纺",
+        "es": "Lino",
+        "fr": "Lin mélangé"
+      }
     },
     {
       "key": "wool_blend",
@@ -527,16 +585,27 @@
         "wool",
         "wool_blend",
         "羊毛"
-      ]
+      ],
+      "labels": {
+        "en": "Wool blend",
+        "zh": "羊毛混纺",
+        "es": "Lana",
+        "fr": "Laine mélangée"
+      }
     },
     {
       "key": "twill",
       "order": 4,
       "aliases": [
         "twill",
-        "denim",
         "斜纹"
-      ]
+      ],
+      "labels": {
+        "en": "Twill",
+        "zh": "斜纹",
+        "es": "Sarga",
+        "fr": "Serge"
+      }
     },
     {
       "key": "knit_cotton",
@@ -545,7 +614,13 @@
         "knit",
         "jersey",
         "针织棉"
-      ]
+      ],
+      "labels": {
+        "en": "Knit cotton",
+        "zh": "针织棉",
+        "es": "Punto de algodón",
+        "fr": "Jersey coton"
+      }
     },
     {
       "key": "tencel",
@@ -554,7 +629,13 @@
         "tencel",
         "lyocell",
         "天丝"
-      ]
+      ],
+      "labels": {
+        "en": "Tencel",
+        "zh": "天丝",
+        "es": "Tencel",
+        "fr": "Tencel"
+      }
     },
     {
       "key": "tweed",
@@ -562,7 +643,13 @@
       "aliases": [
         "tweed",
         "粗花呢"
-      ]
+      ],
+      "labels": {
+        "en": "Tweed",
+        "zh": "粗花呢",
+        "es": "Tweed",
+        "fr": "Tweed"
+      }
     },
     {
       "key": "corduroy",
@@ -570,7 +657,13 @@
       "aliases": [
         "corduroy",
         "灯芯绒"
-      ]
+      ],
+      "labels": {
+        "en": "Corduroy",
+        "zh": "灯芯绒",
+        "es": "Pana",
+        "fr": "Velours côtelé"
+      }
     },
     {
       "key": "acetate",
@@ -578,7 +671,13 @@
       "aliases": [
         "acetate",
         "醋酸"
-      ]
+      ],
+      "labels": {
+        "en": "Acetate",
+        "zh": "醋酸",
+        "es": "Acetato",
+        "fr": "Acétate"
+      }
     },
     {
       "key": "silk_blend",
@@ -587,7 +686,13 @@
         "silk",
         "silk_blend",
         "真丝"
-      ]
+      ],
+      "labels": {
+        "en": "Silk blend",
+        "zh": "真丝混纺",
+        "es": "Seda",
+        "fr": "Soie mélangée"
+      }
     },
     {
       "key": "chiffon",
@@ -595,7 +700,13 @@
       "aliases": [
         "chiffon",
         "雪纺"
-      ]
+      ],
+      "labels": {
+        "en": "Chiffon",
+        "zh": "雪纺",
+        "es": "Gasa",
+        "fr": "Mousseline"
+      }
     },
     {
       "key": "brushed",
@@ -604,6 +715,68 @@
         "brushed",
         "flannel",
         "磨毛"
+      ],
+      "labels": {
+        "en": "Brushed",
+        "zh": "磨毛",
+        "es": "Cepillado",
+        "fr": "Gratte"
+      }
+    },
+    {
+      "key": "denim",
+      "order": 13,
+      "labels": {
+        "en": "Denim",
+        "zh": "牛仔布",
+        "es": "Denim",
+        "fr": "Denim"
+      },
+      "aliases": [
+        "denim",
+        "牛仔布"
+      ]
+    },
+    {
+      "key": "fleece",
+      "order": 14,
+      "labels": {
+        "en": "Fleece",
+        "zh": "加绒",
+        "es": "Polar",
+        "fr": "Polaire"
+      },
+      "aliases": [
+        "fleece",
+        "加绒"
+      ]
+    },
+    {
+      "key": "leather",
+      "order": 15,
+      "labels": {
+        "en": "Leather",
+        "zh": "真皮",
+        "es": "Cuero",
+        "fr": "Cuir"
+      },
+      "aliases": [
+        "leather",
+        "真皮"
+      ]
+    },
+    {
+      "key": "faux_leather",
+      "order": 16,
+      "labels": {
+        "en": "Faux leather",
+        "zh": "仿皮",
+        "es": "Cuero sintético",
+        "fr": "Similicuir"
+      },
+      "aliases": [
+        "faux_leather",
+        "仿皮"
       ]
     }
   ],
@@ -616,7 +789,13 @@
         "白色",
         "blanco",
         "blanc"
-      ]
+      ],
+      "labels": {
+        "en": "White",
+        "zh": "白色",
+        "es": "Blanco",
+        "fr": "Blanc"
+      }
     },
     {
       "key": "ivory",
@@ -627,7 +806,13 @@
         "米白",
         "marfil",
         "ivoire"
-      ]
+      ],
+      "labels": {
+        "en": "Ivory",
+        "zh": "米白",
+        "es": "Marfil",
+        "fr": "Ivoire"
+      }
     },
     {
       "key": "black",
@@ -637,7 +822,13 @@
         "黑色",
         "negro",
         "noir"
-      ]
+      ],
+      "labels": {
+        "en": "Black",
+        "zh": "黑色",
+        "es": "Negro",
+        "fr": "Noir"
+      }
     },
     {
       "key": "navy",
@@ -647,7 +838,13 @@
         "藏青",
         "azul marino",
         "bleu marine"
-      ]
+      ],
+      "labels": {
+        "en": "Navy",
+        "zh": "藏青",
+        "es": "Azul marino",
+        "fr": "Bleu marine"
+      }
     },
     {
       "key": "indigo",
@@ -655,7 +852,13 @@
       "aliases": [
         "indigo",
         "靛蓝"
-      ]
+      ],
+      "labels": {
+        "en": "Indigo",
+        "zh": "靛蓝",
+        "es": "Índigo",
+        "fr": "Indigo"
+      }
     },
     {
       "key": "light_grey",
@@ -666,7 +869,13 @@
         "浅灰",
         "gris claro",
         "gris clair"
-      ]
+      ],
+      "labels": {
+        "en": "Light Grey",
+        "zh": "浅灰",
+        "es": "Gris claro",
+        "fr": "Gris clair"
+      }
     },
     {
       "key": "stone_grey",
@@ -675,7 +884,13 @@
         "stone grey",
         "stone_grey",
         "岩灰"
-      ]
+      ],
+      "labels": {
+        "en": "Stone Grey",
+        "zh": "岩灰",
+        "es": "Gris piedra",
+        "fr": "Gris pierre"
+      }
     },
     {
       "key": "fog_grey",
@@ -684,7 +899,13 @@
         "fog grey",
         "fog_grey",
         "雾灰"
-      ]
+      ],
+      "labels": {
+        "en": "Fog Grey",
+        "zh": "雾灰",
+        "es": "Gris niebla",
+        "fr": "Gris brume"
+      }
     },
     {
       "key": "oat",
@@ -694,7 +915,13 @@
         "燕麦色",
         "avena",
         "avoine"
-      ]
+      ],
+      "labels": {
+        "en": "Oat",
+        "zh": "燕麦色",
+        "es": "Avena",
+        "fr": "Avoine"
+      }
     },
     {
       "key": "sand",
@@ -704,7 +931,13 @@
         "浅棕",
         "arena",
         "sable"
-      ]
+      ],
+      "labels": {
+        "en": "Sand",
+        "zh": "浅棕",
+        "es": "Arena",
+        "fr": "Sable"
+      }
     },
     {
       "key": "wheat",
@@ -714,7 +947,13 @@
         "米杏",
         "trigo",
         "blé"
-      ]
+      ],
+      "labels": {
+        "en": "Wheat",
+        "zh": "米杏",
+        "es": "Trigo",
+        "fr": "Blé"
+      }
     },
     {
       "key": "caramel",
@@ -722,7 +961,13 @@
       "aliases": [
         "caramel",
         "焦糖棕"
-      ]
+      ],
+      "labels": {
+        "en": "Caramel",
+        "zh": "焦糖棕",
+        "es": "Caramelo",
+        "fr": "Caramel"
+      }
     },
     {
       "key": "brick_red",
@@ -733,7 +978,13 @@
         "砖红",
         "rojo ladrillo",
         "rouge brique"
-      ]
+      ],
+      "labels": {
+        "en": "Brick Red",
+        "zh": "砖红",
+        "es": "Rojo ladrillo",
+        "fr": "Rouge brique"
+      }
     },
     {
       "key": "deep_green",
@@ -744,7 +995,13 @@
         "墨绿",
         "verde oscuro",
         "vert profond"
-      ]
+      ],
+      "labels": {
+        "en": "Deep Green",
+        "zh": "墨绿",
+        "es": "Verde oscuro",
+        "fr": "Vert profond"
+      }
     },
     {
       "key": "pale_apricot",
@@ -753,7 +1010,13 @@
         "pale apricot",
         "pale_apricot",
         "浅杏"
-      ]
+      ],
+      "labels": {
+        "en": "Pale Apricot",
+        "zh": "浅杏",
+        "es": "Albaricoque pálido",
+        "fr": "Abricot pâle"
+      }
     },
     {
       "key": "red",
@@ -932,6 +1195,68 @@
         "均码",
         "free"
       ]
+    }
+  ],
+  "category_groups": [
+    {
+      "key": "tops",
+      "order": 1,
+      "labels": {
+        "en": "Tops",
+        "zh": "上装",
+        "es": "Partes superiores",
+        "fr": "Hauts"
+      }
+    },
+    {
+      "key": "outer",
+      "order": 2,
+      "labels": {
+        "en": "Outerwear",
+        "zh": "外套",
+        "es": "Abrigos y chaquetas",
+        "fr": "Manteaux et vestes"
+      }
+    },
+    {
+      "key": "bottoms",
+      "order": 3,
+      "labels": {
+        "en": "Bottoms",
+        "zh": "下装",
+        "es": "Partes inferiores",
+        "fr": "Bas"
+      }
+    },
+    {
+      "key": "dresses_sets",
+      "order": 4,
+      "labels": {
+        "en": "Dresses & sets",
+        "zh": "裙装／套装",
+        "es": "Vestidos y conjuntos",
+        "fr": "Robes et ensembles"
+      }
+    },
+    {
+      "key": "functional",
+      "order": 5,
+      "labels": {
+        "en": "Functional",
+        "zh": "功能类",
+        "es": "Funcional",
+        "fr": "Fonctionnel"
+      }
+    },
+    {
+      "key": "accessories",
+      "order": 6,
+      "labels": {
+        "en": "Accessories",
+        "zh": "配饰",
+        "es": "Accesorios",
+        "fr": "Accessoires"
+      }
     }
   ]
 }
