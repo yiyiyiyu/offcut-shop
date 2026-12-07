@@ -1,0 +1,15 @@
+name = "offcut-api"
+main = "fallback-api.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "offcut-fallback"
+database_id = "d91291d6-41d7-4a78-827f-70a31a175593"
+
+routes = [
+  { pattern = "offcutwholesale.com/api/*", zone_name = "offcutwholesale.com" },
+  { pattern = "www.offcutwholesale.com/api/*", zone_name = "offcutwholesale.com" },
+  { pattern = "offcutwholesale.com/media/*", zone_name = "offcutwholesale.com" },
+  { pattern = "www.offcutwholesale.com/media/*", zone_name = "offcutwholesale.com" },
+]

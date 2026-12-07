@@ -904,3 +904,12 @@ body:has(.sel-bar) { padding-bottom: 72px; }
 
 .wa-float{position:fixed;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;text-decoration:none}
 .wa-float:hover{background:#1ebe5b}
+
+.terms-bar{background:#1d2b23;color:#e8f0ea;text-align:center;font-size:12.5px;letter-spacing:.04em;padding:8px 16px}
+.guest-banner{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;background:#f4efe6;border:1px solid #e2d8c4;border-radius:14px;padding:18px 22px;margin:22px 0}
+.guest-banner b{font-size:17px}
+.guest-banner p{margin:4px 0 0;color:#5b665e;font-size:13.5px}
+.guest-banner-actions{display:flex;gap:10px}
+.pd-tiers{margin:10px 0 4px;border:1px solid #e5e0d5;border-radius:10px;padding:12px 14px;max-width:340px}
+.pd-tiers h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em}
+.pd-tier-row{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}

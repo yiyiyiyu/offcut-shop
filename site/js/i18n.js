@@ -8,6 +8,7 @@
 
   var D = {
     en: {
+      guest: { bannerTitle: 'Showing {shown} of {total} styles', bannerSub: 'Register a free buyer account to see the full range, wholesale prices and tier pricing.', ctaRegister: 'Register free', ctaLogin: 'Sign in' },
       langName: 'English',
       nav: { home: 'HOME', collection: 'COLLECTION', deadstock: 'DEADSTOCK', workbench: 'WORKBENCH' },
       announce: ['CURATED DEADSTOCK', 'MINIMUM ORDER 50 PIECES', 'ONE OF EACH', 'EST. 2026'],
@@ -25,7 +26,7 @@
         note: 'Every piece is listed with its reason, condition grade and flat measurements. We do not sell unauthorised branded goods.',
         copyright: '© 2026 OFFCUT', moq: 'MINIMUM ORDER {n} PIECES'
       },
-      home: {
+      home: { terms: 'Mixed small-batch wholesale · 100 pcs minimum across styles · EXW factory pricing · Quote within 48 hours',
         eyebrow: 'Curated deadstock · Est. 2026',
         scroll: 'SCROLL',
         titleA: 'The pieces', titleB: 'nobody', titleC: 'kept.',
@@ -49,9 +50,9 @@
         sort: { newest: 'LATEST', priceAsc: 'PRICE · LOW TO HIGH', priceDesc: 'PRICE · HIGH TO LOW' },
         emptyTitle: 'Nothing matches', emptyText: 'Clear the filters or try another combination.'
       },
-      card: { add: '+ ADD', added: '✓ ADDED', enquire: 'ENQUIRE', onePiece: 'ONE PIECE',
+      card: { loginPrice: 'WHOLESALE PRICE AFTER SIGN-IN', add: '+ ADD', added: '✓ ADDED', enquire: 'ENQUIRE', onePiece: 'ONE PIECE',
         collection: 'COLLECTION', priceOnRequest: 'PRICE ON REQUEST', originalRetail: 'ORIGINAL RETAIL' },
-      product: {
+      product: { loginPrice: 'Wholesale price after sign-in', loginPriceHint: 'Register a buyer account to see wholesale pricing and the full range.', tierTitle: 'Tier pricing (EXW)', pcs: 'pcs', freePackHint: 'Mixed wholesale: pick any colours and sizes, at least {n} pcs per size. Order minimum 100 pcs across styles.',
         home: 'HOME', back: 'BACK TO DEADSTOCK', photo: 'PHOTO', outline: 'OUTLINE',
         condition: 'Condition note', details: 'Piece details', info: 'Product information',
         priceOnRequest: 'PRICE ON REQUEST', originalRetail: 'ORIGINAL RETAIL', originalUnknown: 'ORIGINAL RETAIL UNKNOWN',
@@ -147,6 +148,7 @@
     },
 
     zh: {
+      guest: { bannerTitle: '当前展示 {shown} 款，共 {total} 款在售', bannerSub: '免费注册买家账号，即可查看全部款式、批发价与阶梯价。', ctaRegister: '免费注册', ctaLogin: '登录' },
       langName: '简体中文',
       nav: { home: '首页', collection: '正价系列', deadstock: '尾货选货', workbench: '工作台' },
       announce: ['精选尾货', '50 件起订', '每件仅一件', '创立于 2026'],
@@ -164,7 +166,7 @@
         note: '每件商品均标注尾货成因、瑕疵等级与平铺实测尺寸；不销售未授权品牌商品。',
         copyright: '© 2026 OFFCUT', moq: '尾货 {n} 件起订'
       },
-      home: {
+      home: { terms: '服装散批 · 多款混批 100 件起 · EXW 出厂价 · 48 小时内报价',
         eyebrow: '精选尾货 · 创立于 2026',
         scroll: '向下滚动',
         titleA: '那些', titleB: '没人留下', titleC: '的衣服。',
@@ -188,9 +190,9 @@
         sort: { newest: '最新上架', priceAsc: '价格 · 从低到高', priceDesc: '价格 · 从高到低' },
         emptyTitle: '没有匹配的商品', emptyText: '清空筛选，或换一个维度组合试试。'
       },
-      card: { add: '+ 加入', added: '✓ 已加入', enquire: '询盘', onePiece: '仅此一件',
+      card: { loginPrice: '登录查看批发价', add: '+ 加入', added: '✓ 已加入', enquire: '询盘', onePiece: '仅此一件',
         collection: '正价系列', priceOnRequest: '价格面议', originalRetail: '原零售价' },
-      product: {
+      product: { loginPrice: '登录后查看批发价', loginPriceHint: '注册买家账号后可查看批发价、阶梯价与全部款式。', tierTitle: '阶梯价（EXW）', pcs: '件', freePackHint: '散批自由选码：颜色尺码任意搭配，每码至少 {n} 件；整单 100 件起，可多款混批。',
         home: '首页', back: '返回尾货区', photo: '实拍', outline: '轮廓图',
         condition: '瑕疵说明', details: '商品信息', info: '商品信息',
         priceOnRequest: '价格面议', originalRetail: '原零售价', originalUnknown: '原零售价不详',
@@ -285,6 +287,7 @@
     },
 
     es: {
+      guest: { bannerTitle: 'Mostrando {shown} de {total} modelos', bannerSub: 'Crea una cuenta gratuita para ver todo el catálogo, precios mayoristas y precios por volumen.', ctaRegister: 'Registro gratuito', ctaLogin: 'Iniciar sesión' },
       langName: 'Español',
       nav: { home: 'INICIO', collection: 'COLECCIÓN', deadstock: 'STOCK FINAL', workbench: 'TALLER' },
       announce: ['STOCK FINAL SELECCIONADO', 'PEDIDO MÍNIMO 50 PRENDAS', 'UNA SOLA UNIDAD', 'DESDE 2026'],
@@ -302,7 +305,7 @@
         note: 'Cada prenda se publica con su motivo, grado de estado y medidas tomadas en plano. No vendemos artículos de marca no autorizados.',
         copyright: '© 2026 OFFCUT', moq: 'PEDIDO MÍNIMO {n} PRENDAS'
       },
-      home: {
+      home: { terms: 'Venta mayorista mixta · Mínimo 100 uds entre modelos · Precio EXW de fábrica · Presupuesto en 48 horas',
         eyebrow: 'Stock final seleccionado · Desde 2026',
         scroll: 'DESLIZA',
         titleA: 'Las prendas', titleB: 'que nadie', titleC: 'guardó.',
@@ -326,9 +329,9 @@
         sort: { newest: 'NOVEDADES', priceAsc: 'PRECIO · MENOR A MAYOR', priceDesc: 'PRECIO · MAYOR A MENOR' },
         emptyTitle: 'Sin resultados', emptyText: 'Limpia los filtros o prueba otra combinación.'
       },
-      card: { add: '+ AÑADIR', added: '✓ AÑADIDA', enquire: 'CONSULTAR', onePiece: 'PIEZA ÚNICA',
+      card: { loginPrice: 'PRECIO MAYORISTA TRAS REGISTRO', add: '+ AÑADIR', added: '✓ AÑADIDA', enquire: 'CONSULTAR', onePiece: 'PIEZA ÚNICA',
         collection: 'COLECCIÓN', priceOnRequest: 'PRECIO BAJO CONSULTA', originalRetail: 'PVP ORIGINAL' },
-      product: {
+      product: { loginPrice: 'Precio mayorista tras registro', loginPriceHint: 'Crea una cuenta de comprador para ver precios mayoristas y todo el catálogo.', tierTitle: 'Precios por volumen (EXW)', pcs: 'uds', freePackHint: 'Venta mixta: elige colores y tallas libremente, mínimo {n} uds por talla. Pedido mínimo 100 uds entre modelos.',
         home: 'INICIO', back: 'VOLVER AL STOCK FINAL', photo: 'FOTO', outline: 'CONTORNO',
         condition: 'Estado de la prenda', details: 'Ficha de la prenda', info: 'Información del producto',
         priceOnRequest: 'PRECIO BAJO CONSULTA', originalRetail: 'PVP ORIGINAL', originalUnknown: 'PVP ORIGINAL DESCONOCIDO',
@@ -423,6 +426,7 @@
     },
 
     fr: {
+      guest: { bannerTitle: '{shown} modèles affichés sur {total}', bannerSub: 'Créez un compte gratuit pour voir tout le catalogue, les prix de gros et les prix dégressifs.', ctaRegister: 'Inscription gratuite', ctaLogin: 'Se connecter' },
       langName: 'Français',
       nav: { home: 'ACCUEIL', collection: 'COLLECTION', deadstock: 'FINS DE SÉRIE', workbench: 'ATELIER' },
       announce: ['FINS DE SÉRIE CHOISIS', 'COMMANDE MINIMALE 50 PIÈCES', 'UN SEUL EXEMPLAIRE', 'DEPUIS 2026'],
@@ -440,7 +444,7 @@
         note: 'Chaque pièce est publiée avec son motif, son grade d’état et ses mesures à plat. Nous ne vendons aucun article de marque non autorisé.',
         copyright: '© 2026 OFFCUT', moq: 'COMMANDE MINIMALE {n} PIÈCES'
       },
-      home: {
+      home: { terms: 'Vente en gros mixte · Minimum 100 pcs tous modèles · Prix EXW usine · Devis sous 48 heures',
         eyebrow: 'Fins de série choisis · Depuis 2026',
         scroll: 'DÉFILER',
         titleA: 'Les pièces', titleB: 'que personne', titleC: 'n’a gardées.',
@@ -464,9 +468,9 @@
         sort: { newest: 'NOUVEAUTÉS', priceAsc: 'PRIX · CROISSANT', priceDesc: 'PRIX · DÉCROISSANT' },
         emptyTitle: 'Aucun résultat', emptyText: 'Effacez les filtres ou essayez une autre combinaison.'
       },
-      card: { add: '+ AJOUTER', added: '✓ AJOUTÉE', enquire: 'DEMANDER', onePiece: 'PIÈCE UNIQUE',
+      card: { loginPrice: 'PRIX DE GROS APRÈS INSCRIPTION', add: '+ AJOUTER', added: '✓ AJOUTÉE', enquire: 'DEMANDER', onePiece: 'PIÈCE UNIQUE',
         collection: 'COLLECTION', priceOnRequest: 'PRIX SUR DEMANDE', originalRetail: 'PRIX D’ORIGINE' },
-      product: {
+      product: { loginPrice: 'Prix de gros après inscription', loginPriceHint: 'Créez un compte acheteur pour voir les prix de gros et tout le catalogue.', tierTitle: 'Prix dégressifs (EXW)', pcs: 'pcs', freePackHint: 'Vente mixte : couleurs et tailles au choix, minimum {n} pcs par taille. Commande minimum 100 pcs tous modèles confondus.',
         home: 'ACCUEIL', back: 'RETOUR AUX FINS DE SÉRIE', photo: 'PHOTO', outline: 'CONTOUR',
         condition: 'État de la pièce', details: 'Fiche de la pièce', info: 'Informations produit',
         priceOnRequest: 'PRIX SUR DEMANDE', originalRetail: 'PRIX D’ORIGINE', originalUnknown: 'PRIX D’ORIGINE INCONNU',

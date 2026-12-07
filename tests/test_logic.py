@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""OFFCUT 核心逻辑回归测试：齐码整手、尾货凑单、尾货预留防超卖。
+"""OFFCUT 核心逻辑回归测试：散批配货规则、齐码整手、尾货凑单、尾货预留防超卖、访客/注册分级。
 
 运行：python tests/test_logic.py
 """
@@ -25,7 +25,9 @@ def prod(pid, zone, stock=10):
     }
 
 
-app._products = app.hydrate([prod("RG-T", "regular"), prod("TW-T", "tail", stock=1), prod("TW-BIG", "tail", stock=60)])
+_rg_full = prod("RG-FULL", "regular"); _rg_full["packRule"] = "full_run"
+_rg_member = prod("RG-MEMBER", "regular"); _rg_member["visibility"] = "member"; _rg_member["priceVisibility"] = "member"; _rg_member["price"] = 88
+app._products = app.hydrate([prod("RG-T", "regular"), _rg_full, _rg_member, prod("TW-T", "tail", stock=1), prod("TW-BIG", "tail", stock=60)])
 app.save_products()
 
 FAILS = []
@@ -37,16 +39,37 @@ def check(name, cond):
         FAILS.append(name)
 
 
-# 齐码整手：只下 M 码 100 件应被拒
-_, err = app._clean_enquiry_items([{"styleId": "RG-T", "color": "black", "size": "M", "qty": 100}])
+# 散批自由选码：只下 M 码 100 件通过（默认 packRule=free）
+cleaned, err = app._clean_enquiry_items([{"styleId": "RG-T", "color": "black", "size": "M", "qty": 100}])
+check("sanpi single size ok", err is None and cleaned["totalQty"] == 100)
+
+# 散批每码下限：M 3 件被拒
+_, err = app._clean_enquiry_items([
+    {"styleId": "RG-T", "color": "black", "size": "M", "qty": 3},
+    {"styleId": "RG-T", "color": "black", "size": "L", "qty": 97},
+])
+check("sanpi min per variant", bool(err) and err[1].get("error") == "min_per_variant")
+
+# 齐码整手款：只下 M 码 100 件应被拒
+_, err = app._clean_enquiry_items([{"styleId": "RG-FULL", "color": "black", "size": "M", "qty": 100}])
 check("full-run reject single size", bool(err) and err[1].get("error") == "full_run")
 
-# 齐码整手：M50+L50 通过
+# 齐码整手款：M50+L50 通过
 cleaned, err = app._clean_enquiry_items([
-    {"styleId": "RG-T", "color": "black", "size": "M", "qty": 50},
-    {"styleId": "RG-T", "color": "black", "size": "L", "qty": 50},
+    {"styleId": "RG-FULL", "color": "black", "size": "M", "qty": 50},
+    {"styleId": "RG-FULL", "color": "black", "size": "L", "qty": 50},
 ])
 check("full-run ok", err is None and cleaned["totalQty"] == 100)
+
+# 访客/注册分级：访客看不到 member 款与注册价；注册用户可见
+guest = app.list_products({})
+member = app.list_products({}, is_member=True)
+check("guest hides member styles", all(p["id"] != "RG-MEMBER" for p in guest["products"]) and guest["totalAll"] > guest["total"])
+check("member sees member styles", any(p["id"] == "RG-MEMBER" and p.get("price") == 88 for p in member["products"]))
+code, _ = app.get_product("RG-MEMBER")
+check("guest detail blocked", code == 404)
+code, payload = app.get_product("RG-MEMBER", is_member=True)
+check("member detail ok", code == 200 and payload.get("priceState") == "public")
 
 # 尾货须与批发凑单（尾货单凑满 120 件但无批发款）
 _, err = app._clean_enquiry_items([

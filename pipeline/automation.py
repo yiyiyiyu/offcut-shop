@@ -351,12 +351,53 @@ def _post_vlm(s, local, content, max_tokens=380):
     return parsed
 
 
+def _tx_label(tx, group, key, lang):
+    for item in (tx or {}).get(group, []) or []:
+        if item.get("key") == key:
+            labels = item.get("labels") or {}
+            return labels.get(lang) or labels.get("en") or labels.get("zh") or key
+    return key or ""
+
+
+def template_listing(tx, hint_category="", hint_zone="regular"):
+    """大模型不可用时的模板文案兜底：按类目拼四语标题与描述，保证上架流程不断。"""
+    cat = hint_category or "jackets"
+    style, scene = "minimal", "daily"
+    L = lambda g, k, lang: _tx_label(tx, g, k, lang)
+    tail_zh = "尾货现货，售完不补。" if hint_zone == "tail" else "支持多色多码散批混批，可按整单凑量。"
+    tail_en = "Deadstock on hand; once sold out it will not be restocked." if hint_zone == "tail" else "Available for mixed small-batch wholesale across colours and sizes."
+    return {
+        "gender": "unisex",
+        "category": cat,
+        "style": style,
+        "scene": scene,
+        "fabric": "",
+        "colors": [],
+        "title": {
+            "zh": (L("style", style, "zh") + L("category", cat, "zh"))[:60],
+            "en": (L("style", style, "en") + " " + L("category", cat, "en")).strip()[:60],
+            "es": (L("category", cat, "es") + " " + L("style", style, "es")).strip()[:60],
+            "fr": (L("category", cat, "fr") + " " + L("style", style, "fr")).strip()[:60],
+        },
+        "description": {
+            "zh": f"这款{L('category', cat, 'zh')}走{L('style', style, 'zh')}路线，版型利落，适合{L('scene', scene, 'zh')}场景穿搭。细节做工扎实，内里与走线处理干净，适合精品店与买手店组货。搭配牛仔裤、半裙或休闲裤都成立，一年多季可穿。{tail_zh}EXW 出厂价，提交询盘后 48 小时内给出阶梯报价与交期。",
+            "en": f"A {L('style', style, 'en')} {L('category', cat, 'en')} with a clean, easy silhouette made for {L('scene', scene, 'en')} dressing. Tidy finishing inside and out, ready for boutique and concept-store rails. Style it with denim, skirts or relaxed trousers across seasons. {tail_en} EXW pricing; send an enquiry and receive a tiered quote with lead time within 48 hours.",
+            "es": f"Un/a {L('category', cat, 'es')} de estilo {L('style', style, 'es')} con silueta limpia, pensado para uso {L('scene', scene, 'es')}. Confección cuidada por dentro y por fuera, ideal para boutiques. Precio EXW; envía tu consulta y recibe cotización por volumen en 48 horas.",
+            "fr": f"Un(e) {L('category', cat, 'fr')} au style {L('style', style, 'fr')}, à la silhouette nette, pensé pour le {L('scene', scene, 'fr')}. Finitions soignées, parfait pour les boutiques. Prix EXW ; envoyez votre demande et recevez un devis dégressif sous 48 heures.",
+        },
+        "notes": "模板生成（大模型未配置或调用失败），建议人工润色后再上架。",
+    }
+
+
 def generate_listing_from_images(cfg, images_b64, hint_category="", hint_zone="regular", mode="full"):
     """调用视觉大模型识别颜色与商品属性并生成多语言描述。mode: full | fast | colors"""
     s = settings(cfg)
     local = local_model(s)
     if not s.get("model") or not (s.get("apiKey") or local):
-        raise ValueError("尚未配置视觉大模型或 API 密钥")
+        tx0 = assets.load_taxonomy()
+        if mode == "colors":
+            return {"colors": [], "notes": "大模型未配置，颜色需手动选择。"}
+        return template_listing(tx0, hint_category, hint_zone)
     valid_imgs = [img for img in (images_b64 or []) if isinstance(img, str) and img]
     if not valid_imgs:
         raise ValueError("请先上传至少一张商品图片")
@@ -413,7 +454,12 @@ def generate_listing_from_images(cfg, images_b64, hint_category="", hint_zone="r
     for img_str in valid_imgs[:4]:
         content.append({"type": "image_url", "image_url": {"url": _compress_image_b64(img_str, 336, 70)}})
 
-    parsed = _post_vlm(s, local, content, max_tokens=420 if fast else 1200)
+    try:
+        parsed = _post_vlm(s, local, content, max_tokens=420 if fast else 1200)
+    except Exception as exc:
+        out = template_listing(tx, hint_category, hint_zone)
+        out["notes"] = f"大模型调用失败（{exc}），已降级为模板生成。"
+        return out
 
     def _loc(obj, limit=3000):
         if not isinstance(obj, dict):
