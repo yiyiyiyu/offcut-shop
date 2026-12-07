@@ -40,7 +40,6 @@
     wb: {
       archived: [], ai: null, typeGroup: 'category', typeMsg: '', typeOpen: false,
       creator: {
-        visibility: 'public', priceVisibility: 'hidden', packRule: 'free', minPerVariant: 5, priceTiersText: '', measurements: '', materialNote: '', leadTime: '', defectNote: '',
         open: true,
         zone: 'regular',
         gender: 'unisex',
@@ -444,7 +443,6 @@
     var jobs = [api('GET', '/api/products').then(function (r) {
       if (r.status !== 200) return;
       var list = r.data.products || [];
-      state.totalAll = r.data.totalAll || list.length; state.guest = !!r.data.guest;
       var sig = JSON.stringify(list);
       if (sig === pollState.products) return;
       pollState.products = sig;
@@ -507,7 +505,7 @@
     if (state.mode !== 'api') return Promise.resolve();
     return Promise.all([
       api('GET', '/api/products').then(function (r) {
-        if (r.status === 200) { state.products = r.data.products || []; state.totalAll = r.data.totalAll || state.products.length; state.guest = !!r.data.guest; }
+        if (r.status === 200) state.products = r.data.products || [];
       }),
       api('GET', '/api/taxonomy').then(function (r) {
         if (r.status === 200) state.taxonomy = r.data.taxonomy || null;
@@ -561,6 +559,18 @@
       });
     });
     if (!added) { toast(t('product.matrixHint'), 'warn'); return; }
+    if (p.zone !== 'tail' && (p.packRule || 'free') === 'free') {
+      var minPer = p.minPerVariant || 5;
+      var badFree = state.enquiry.filter(function (it) { return it.styleId === p.id && int(it.qty, 0) < minPer; })[0];
+      if (badFree) {
+        toast(state.lang === 'zh'
+          ? ('散批每码至少 ' + minPer + ' 件（' + badFree.color + '/' + badFree.size + ' 当前 ' + badFree.qty + ' 件），请调高数量后再提交')
+          : ('Mixed wholesale needs at least ' + minPer + ' pcs per size (' + badFree.color + '/' + badFree.size + ' now ' + badFree.qty + ')'), 'warn');
+      }
+    }
+    if (p.zone !== 'tail' && (p.packRule || 'free') === 'full_run') {
+      toast(state.lang === 'zh' ? '该款为齐码整手：同一颜色各尺码数量须一致且齐码' : 'This style needs full size runs: equal quantities across sizes per colour', 'warn');
+    }
     saveEnquiry();
     toast((state.lang === 'zh' ? '已加入询盘清单 · ' : 'Added to Enquiry List · ') + added, 'ok');
     render(true);
@@ -620,40 +630,31 @@
       toast(state.lang === 'zh' ? '尾货须与批发款一起下单，请先加入批发款' : 'Deadstock must be ordered together with wholesale styles', 'warn');
       return;
     }
-    var packBad = '';
+    var byRun = {};
     state.enquiry.forEach(function (it) {
-      if (packBad || it.zone === 'tail') return;
-      var p = state.products.filter(function (x) { return x.id === it.styleId; })[0];
-      if (!p) return;
-      if ((p.packRule || 'free') === 'free' && int(it.qty, 0) < (p.minPerVariant || 5))
-        packBad = state.lang === 'zh'
-          ? (it.styleId + ' 散批每码至少 ' + (p.minPerVariant || 5) + ' 件（' + it.color + '/' + it.size + '）')
-          : (it.styleId + ' needs at least ' + (p.minPerVariant || 5) + ' pcs per size for mixed wholesale (' + it.color + '/' + it.size + ')');
+      if (it.zone !== 'tail') {
+        var k = it.styleId + ':' + it.color;
+        (byRun[k] = byRun[k] || {})[it.size] = int(it.qty, 0);
+      }
     });
-    if (!packBad) {
-      var byRun = {};
-      state.enquiry.forEach(function (it) {
-        if (it.zone !== 'tail') {
-          var k = it.styleId + ':' + it.color;
-          (byRun[k] = byRun[k] || {})[it.size] = int(it.qty, 0);
-        }
-      });
-      Object.keys(byRun).forEach(function (k) {
-        if (packBad) return;
-        var parts = k.split(':');
-        var p = state.products.filter(function (x) { return x.id === parts[0]; })[0];
-        if (!p || (p.packRule || 'free') !== 'full_run') return;
-        var col = (p.colors || []).filter(function (c) { return c.code === parts[1]; })[0];
-        if (!col) return;
-        var qtys = (col.sizes || []).filter(function (s) { return int(s.stock, 0) > 0; })
-          .map(function (s) { return byRun[k][s.code] || 0; });
-        if (qtys.length && qtys.some(function (q) { return q !== qtys[0] || q <= 0; }))
-          packBad = state.lang === 'zh'
-            ? ('该款为齐码整手：同一颜色各尺码数量须一致且齐码（' + k + '）')
-            : ('This style needs full size runs: equal quantities across sizes per colour (' + k + ')');
-      });
+    var runBad = '';
+    Object.keys(byRun).forEach(function (k) {
+      if (runBad) return;
+      var parts = k.split(':');
+      var p = state.products.filter(function (x) { return x.id === parts[0]; })[0];
+      if (!p) return;
+      var col = (p.colors || []).filter(function (c) { return c.code === parts[1]; })[0];
+      if (!col) return;
+      var qtys = (col.sizes || []).filter(function (s) { return int(s.stock, 0) > 0; })
+        .map(function (s) { return byRun[k][s.code] || 0; });
+      if (qtys.length && qtys.some(function (q) { return q !== qtys[0] || q <= 0; })) runBad = k;
+    });
+    if (runBad) {
+      toast(state.lang === 'zh'
+        ? ('批发款须齐码整手：同一颜色各尺码数量须一致且齐码（' + runBad + '）')
+        : ('Wholesale styles need full size runs: equal quantities across sizes per colour (' + runBad + ')'), 'warn');
+      return;
     }
-    if (packBad) { toast(packBad, 'warn'); return; }
     var contact = {
       name: ($('#enqName') || {}).value || '',
       company: ($('#enqCompany') || {}).value || '',
@@ -793,13 +794,10 @@
     var isReg = p.zone === 'regular';
     var c = colourOf(p);
     var colours = p.colors || [];
-    var ps = p.priceState || (isReg ? 'quote' : 'public');
-    var priceBlock = ps === 'public'
-      ? '<span class="price">EXW ' + money(p.price) + '</span>' +
-        (p.originalRetail > 0 ? '<span class="price-old">' + money(p.originalRetail) + '</span>' : '')
-      : (ps === 'login'
-        ? '<span class="poa">' + esc(t('card.loginPrice')) + '</span>'
-        : '<span class="poa">EXW · ' + esc(t('card.priceOnRequest')) + '</span>');
+    var priceBlock = isReg
+      ? '<span class="poa">EXW · ' + esc(t('card.priceOnRequest')) + '</span>'
+      : '<span class="price">EXW ' + money(p.price) + '</span>' +
+        (p.originalRetail > 0 ? '<span class="price-old">' + money(p.originalRetail) + '</span>' : '');
     var dots = colours.length > 1
       ? '<div class="cdot-row">' + colours.map(function (x) { return colourDot(x.code, x.code === c, p.id); }).join('') + '</div>'
       : '';
@@ -917,20 +915,12 @@
 
   /* ---------------- views ---------------- */
 
-  function guestBanner() {
-    if (!state.guest || !state.totalAll || state.totalAll <= state.products.length) return '';
-    return '<div class="guest-banner"><div><b>' + esc(t('guest.bannerTitle', { total: state.totalAll, shown: state.products.length })) + '</b>' +
-      '<p>' + esc(t('guest.bannerSub')) + '</p></div>' +
-      '<div class="guest-banner-actions"><a class="btn btn-accent" href="#/account">' + esc(t('guest.ctaRegister')) + '</a>' +
-      '<a class="btn btn-ghost" href="#/account">' + esc(t('guest.ctaLogin')) + '</a></div></div>';
-  }
-
   function viewHome() {
     var copy = {
       en: {
         kicker: 'SS26 SHOWROOM · DIRECT FACTORY SUPPLY',
         h1: 'Wholesale apparel, curated for modern retail.',
-        lead: 'Mixed small-batch wholesale with transparent stock. Pick any colours and sizes, build your selection, and receive a formal quote within 48 hours.',
+        lead: 'Full size runs, multi-colourways, and transparent stock. Build your selection and receive a formal quote within 48 hours.',
         catTitle: 'Shop by category',
         catSub: 'Explore ready-to-order wholesale lines',
         latestTitle: 'Latest wholesale arrivals',
@@ -948,7 +938,7 @@
       zh: {
         kicker: 'SS26 服装陈列室 · 工厂直供',
         h1: '面向全球买手的服装批发与尾货精选。',
-        lead: '散批混批、现货库存透明可见。颜色尺码自由搭配加入采购清单，整单 100 件起，48 小时内提供正式阶梯报价与交期。',
+        lead: '齐码多色、现货库存透明可见。按色码矩阵加入采购清单，48 小时内为您提供正式阶梯报价与交期。',
         catTitle: '按品类探索',
         catSub: '快速筛选常青现货与季节主力款',
         latestTitle: '批发上新精选',
@@ -1048,7 +1038,7 @@
         '</div></section>' : '') +
 
       '<section class="market-section">' +
-        guestBanner() + '<div class="market-heading"><div><h2>' + esc(copy.latestTitle) + '</h2><p class="muted">' + esc(copy.latestSub) + '</p></div>' +
+        '<div class="market-heading"><div><h2>' + esc(copy.latestTitle) + '</h2><p class="muted">' + esc(copy.latestSub) + '</p></div>' +
         '<a class="link-btn" href="#/regular">' + esc(t('common.viewAll')) + ' →</a></div>' +
         (regStyles.length ? '<div class="grid">' + regStyles.slice(0, 8).map(card).join('') + '</div>' :
           '<p class="muted">' + esc(t('list.emptyTitle')) + '</p>') +
@@ -1071,7 +1061,7 @@
         '<p class="lead">' + esc(t('list.tail.lead')) + '</p>'
       : '<p class="zone-flag regular">' + esc(t('list.regular.flag')) + '</p><h1 class="display">' + esc(t('list.regular.title')) + '</h1>' +
         '<p class="lead">' + esc(t('list.regular.lead')) + '</p>';
-    return guestBanner() + '<div class="wrap">' +
+    return '<div class="wrap">' +
       '<div class="page-head">' + head + '</div>' +
       '<form class="catalog-search" data-search-zone="' + zone + '"><input type="search" name="query" aria-label="Search by style or SKU" placeholder="' +
       (state.lang === 'zh' ? '搜索款式或款号' : 'Search by style or SKU') + '" value="' +
@@ -1124,16 +1114,16 @@
         '<div>' +
           '<div class="pd-badges"><span class="tag">' + esc(t('card.collection')) + '</span>' +
             '<span class="tag">' + esc(txLabel('category', p.category)) + '</span>' +
-            '<span class="tag">' + esc(txLabel('fabric', p.fabric)) + '</span></div>' +
+            (p.fabric ? '<span class="tag">' + esc(txLabel('fabric', p.fabric)) + '</span>' : '') + '</div>' +
           '<div class="pd-en">' + esc(p.id) + ' · ' + esc(t('product.coloursCount', { n: colours.length })) + '</div>' +
           '<h1 class="pd-title">' + esc(titleOf(p)) + '</h1>' +
           productDescription(p) +
-          pdPriceHtml(p) +
+          '<div class="pd-price poa">' + esc(t('product.priceOnRequest')) + '</div>' +
           '<p class="pd-sub">' + esc(txLabel('style', p.style)) + ' · ' + esc(txLabel('scene', p.scene)) +
             '</p>' +
           '<div class="pd-block"><h3>' + esc(t('product.colourLabel')) + '</h3><div class="swatches">' + dots + '</div></div>' +
           '<div class="pd-block"><h3>' + esc(t('product.sizeRunTitle')) + '</h3>' +
-            '<p class="small muted" style="margin-bottom:12px">' + esc(p.packRule === 'full_run' ? t('product.matrixHint') : t('product.freePackHint', { n: p.minPerVariant || 5 })) + '</p>' +
+            '<p class="small muted" style="margin-bottom:12px">' + esc(t('product.matrixHint')) + '</p>' +
             '<table class="mx"><thead><tr><th></th>' + sizes.map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') +
             '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
           '<div class="buy-area">' +
@@ -1144,19 +1134,6 @@
           '<div class="buy-note">' + esc(t('product.enquiryNote')) + '</div>' +
         '</div>' +
       '</div></div>';
-  }
-
-  function pdPriceHtml(p) {
-    var ps = p.priceState || (p.zone === 'tail' ? 'public' : 'quote');
-    if (ps === 'public') {
-      var tiers = (p.priceTiers || []).slice().sort(function (a, b) { return a.minQty - b.minQty; });
-      var tierHtml = tiers.length ? '<div class="pd-tiers"><h3>' + esc(t('product.tierTitle')) + '</h3>' +
-        tiers.map(function (x) { return '<div class="pd-tier-row"><span>≥ ' + esc(x.minQty) + ' ' + esc(t('product.pcs')) + '</span><b>EXW ' + money(x.price) + '</b></div>'; }).join('') + '</div>' : '';
-      return '<div class="pd-price">EXW ' + money(p.price) + '</div>' + tierHtml;
-    }
-    if (ps === 'login') return '<div class="pd-price poa">' + esc(t('product.loginPrice')) + '</div>' +
-      '<p class="small muted"><a href="#/account">' + esc(t('guest.ctaRegister')) + '</a> · ' + esc(t('product.loginPriceHint')) + '</p>';
-    return '<div class="pd-price poa">' + esc(t('product.priceOnRequest')) + '</div>';
   }
 
   function productDescription(p) {
@@ -1443,15 +1420,6 @@
       scene: product.scene || 'daily',
       fabric: product.fabric || '',
       price: product.price || '',
-      visibility: product.visibility || 'public',
-      priceVisibility: product.priceVisibility || 'hidden',
-      packRule: product.packRule || 'free',
-      minPerVariant: product.minPerVariant || 5,
-      priceTiersText: (product.priceTiers || []).map(function (x) { return x.minQty + ':' + x.price; }).join('\n'),
-      measurements: typeof product.measurements === 'string' ? product.measurements : '',
-      materialNote: product.materialNote || '',
-      leadTime: product.leadTime || '',
-      defectNote: product.defectNote || '',
       grade: product.grade || 'A',
       reason: product.reason || 'sample',
       title: Object.assign({ zh: '', en: '', es: '', fr: '' }, product.title || {}),
@@ -2029,7 +1997,7 @@
   function managedProducts() {
     var query = (state.wb.query || '').trim().toLowerCase();
     var status = state.wb.productStatus || '';
-    var labels = { on_sale: '在售', off_sale: '已下架', draft: '草稿', locked: '已锁定', sold: '已售罄', archived: '已删除' };
+    var labels = { on_sale: '在售', off_sale: '已下架', locked: '已锁定', sold: '已售罄', archived: '已删除' };
     var zone = state.wb.productZone || '';
     var gender = state.wb.productGender || '';
     var products = (state.admin.records.products || []).filter(function (p) {
@@ -2039,15 +2007,13 @@
     products.sort(function (a, b) { return Number(a.zone === 'tail') - Number(b.zone === 'tail'); });
     return products.map(function (p) {
       var target = p.status === 'on_sale' ? 'off_sale' : 'on_sale';
-      var adjustable = ['on_sale', 'off_sale', 'draft'].indexOf(p.status) >= 0 && p.totalStock > 0;
+      var adjustable = (p.status === 'on_sale' || p.status === 'off_sale') && p.totalStock > 0;
       return '<div class="manage-row"><div>' +
         (p.status !== 'locked' ? '<input type="checkbox" data-admin-product aria-label="选择 ' + esc(p.id) +
           '" value="' + esc(p.id) + '"' + (adjustable ? ' data-statusable' : '') + '> ' : '') +
         '<b>' + esc(p.id) + '</b> ' + esc(titleOf(p)) +
         ' <span class="muted">' + esc(labels[p.status] || p.status) + ' · ' + esc(p.totalStock) + ' 件' +
-        (p.zone === 'tail' ? ' · 尾货' : '') + ' · ' + (p.visibility === 'member' ? '仅注册可见' : '访客可见') + ' · ' +
-        ({ public: '公开价', member: '注册价', hidden: '询价' }[p.priceVisibility] || '询价') + ' · ' +
-        (p.packRule === 'full_run' ? '整手' : '散批') + '</span></div><div>' +
+        (p.zone === 'tail' ? ' · 尾货' : '') + '</span></div><div>' +
         '<a class="wb-tool" href="#/admin/preview/' + encodeURIComponent(p.id) + '">预览</a> ' +
         (p.status !== 'locked' && p.status !== 'sold' && p.status !== 'archived'
           ? '<button class="wb-tool" data-action="admin-edit" data-id="' + esc(p.id) + '">编辑</button> ' : '') +
@@ -2057,7 +2023,7 @@
         (p.status === 'archived' ? '<button class="wb-tool danger" data-action="product-purge" data-id="' + esc(p.id) + '">彻底删除</button> ' : '') +
         (adjustable
           ? '<button class="wb-tool" data-action="product-status" data-id="' + esc(p.id) + '" data-status="' +
-            target + '">' + (target === 'on_sale' ? '上架' : '下架') + '</button>' : '') + '</div></div>';
+            target + '">' + (target === 'on_sale' ? '恢复上架' : '下架') + '</button>' : '') + '</div></div>';
     }).join('') || '<p class="muted">没有符合条件的商品</p>';
   }
 
@@ -2068,7 +2034,7 @@
   }
 
   function productManagement() {
-    var statuses = [['', '未删除商品'], ['on_sale', '在售'], ['draft', '草稿'], ['off_sale', '已下架'], ['locked', '已锁定'], ['sold', '已售罄'], ['archived', '已删除']];
+    var statuses = [['', '未删除商品'], ['on_sale', '在售'], ['off_sale', '已下架'], ['locked', '已锁定'], ['sold', '已售罄'], ['archived', '已删除']];
     return '<section class="wb-card"><div class="wb-toolbar">' +
       '<input id="wbSearch" aria-label="搜索商品" placeholder="搜索款号或标题" value="' + esc(state.wb.query || '') + '">' +
       '<select id="wbStatus" aria-label="商品状态">' + statuses.map(function (item) {
@@ -2183,24 +2149,6 @@
                 return '<option value="' + r[0] + '"' + (c.reason === r[0] ? ' selected' : '') + '>' + r[1] + '</option>';
               }).join('') +
             '</select></label>' : '') +
-        '</div>' +
-        '<div class="form-grid" style="margin-top:14px">' +
-          '<label><span>可见性（谁能看到这款）</span><select id="crVisibility">' +
-            [['public','访客可见（引流款）'],['member','仅注册用户可见']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.visibility || 'public') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-          '</select></label>' +
-          '<label><span>价格公开方式</span><select id="crPriceVisibility">' +
-            [['public','公开标价（所有人可见）'],['member','注册用户可见批发价'],['hidden','询价（不显示价格）']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.priceVisibility || 'hidden') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-          '</select></label>' +
-          '<label><span>批发价 CNY（价格公开/注册可见时填）</span><input id="crPriceReg" type="number" min="0" step="0.01" value="' + esc(c.price) + '" placeholder="例如：85"></label>' +
-          '<label><span>配货规则</span><select id="crPackRule">' +
-            [['free','散批自由选码（可混批）'],['full_run','齐码整手（各码等量）']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.packRule || 'free') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-          '</select></label>' +
-          '<label><span>散批每码最少件数</span><input id="crMinPerVariant" type="number" min="1" value="' + esc(c.minPerVariant || 5) + '"></label>' +
-          '<label><span>阶梯价（每行 起订量:单价，如 100:85）</span><textarea id="crPriceTiers" rows="2" placeholder="100:85\n300:78">' + esc(c.priceTiersText || '') + '</textarea></label>' +
-          '<label><span>面料成分说明</span><input id="crMaterialNote" value="' + esc(c.materialNote || '') + '" placeholder="例如：65%棉 35%涤纶"></label>' +
-          '<label><span>交期说明</span><input id="crLeadTime" value="' + esc(c.leadTime || '') + '" placeholder="例如：现货3天 / 订货15天"></label>' +
-          '<label class="full"><span>实测尺寸（每行 尺码:胸围/衣长/肩宽/袖长）</span><textarea id="crMeasurements" rows="2" placeholder="M:104/68/44/60\nL:108/70/46/62">' + esc(typeof c.measurements === 'string' ? c.measurements : '') + '</textarea></label>' +
-          (isTail ? '<label class="full"><span>尾货瑕疵/成色说明</span><textarea id="crDefectNote" rows="2">' + esc(c.defectNote || '') + '</textarea></label>' : '') +
         '</div>' +
       '</section>' +
 
@@ -2365,16 +2313,6 @@
     if ($('#crDescEn')) c.description.en = $('#crDescEn').value;
     if ($('#crDescEs')) c.description.es = $('#crDescEs').value;
     if ($('#crDescFr')) c.description.fr = $('#crDescFr').value;
-    if ($('#crVisibility')) c.visibility = $('#crVisibility').value;
-    if ($('#crPriceVisibility')) c.priceVisibility = $('#crPriceVisibility').value;
-    if ($('#crPriceReg')) c.price = $('#crPriceReg').value;
-    if ($('#crPackRule')) c.packRule = $('#crPackRule').value;
-    if ($('#crMinPerVariant')) c.minPerVariant = $('#crMinPerVariant').value;
-    if ($('#crPriceTiers')) c.priceTiersText = $('#crPriceTiers').value;
-    if ($('#crMaterialNote')) c.materialNote = $('#crMaterialNote').value;
-    if ($('#crLeadTime')) c.leadTime = $('#crLeadTime').value;
-    if ($('#crMeasurements')) c.measurements = $('#crMeasurements').value;
-    if ($('#crDefectNote')) c.defectNote = $('#crDefectNote').value;
   }
 
   function shrinkDataUrlForAi(dataUrl, maxSide, quality) {
@@ -2938,18 +2876,6 @@
           price: cr.price,
           grade: cr.grade,
           reason: cr.reason,
-          visibility: cr.visibility || 'public',
-          priceVisibility: cr.priceVisibility || 'hidden',
-          packRule: cr.packRule || 'free',
-          minPerVariant: int(cr.minPerVariant, 5),
-          priceTiers: String(cr.priceTiersText || '').split(/\n+/).map(function (line) {
-            var parts = line.split(/[:：]/);
-            return { minQty: int(parts[0], 0), price: parseFloat(parts[1]) || 0 };
-          }).filter(function (x) { return x.minQty > 0 && x.price > 0; }),
-          measurements: cr.measurements || '',
-          materialNote: cr.materialNote || '',
-          leadTime: cr.leadTime || '',
-          defectNote: cr.defectNote || '',
           title: cr.title,
           description: cr.description,
           coverImage: cr.cover ? (cr.cover.url ? { url: cr.cover.url } : (cr.cover.colorIndex != null ? { colorIndex: cr.cover.colorIndex, imageIndex: cr.cover.imageIndex } : { data: cr.cover.data })) : null,
@@ -2972,7 +2898,6 @@
             state.wb.creator = {
               open: true, zone: 'regular', gender: 'unisex', id: '', category: '', style: 'minimal', scene: 'daily', fabric: '',
               price: '', grade: 'A', reason: 'sample',
-              visibility: 'public', priceVisibility: 'hidden', packRule: 'free', minPerVariant: 5, priceTiersText: '', measurements: '', materialNote: '', leadTime: '', defectNote: '',
               title: { zh: '', en: '', es: '', fr: '' }, description: { zh: '', en: '', es: '', fr: '' },
               cover: null,
         colors: [{ code: 'black', images: [], mainIndex: 0, sizes: { S: 0, M: 10, L: 10, XL: 0 } }],
