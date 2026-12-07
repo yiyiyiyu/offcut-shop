@@ -698,10 +698,6 @@ def write_data_js(cfg, taxonomy, products, out_dir):
             group: [item.get("key") for item in items if item.get("key")][:80]
             for group, items in taxonomy.items() if group in ("category", "style", "scene", "fabric", "color")
         },
-        "taxonomy": {
-            group: items for group, items in taxonomy.items()
-            if group in ("category", "category_groups", "style", "scene", "fabric", "color", "size")
-        },
         "products": [public_view(p) for p in products],
     }
     target = out_dir / "js" / "data.js"
@@ -713,7 +709,7 @@ def write_data_js(cfg, taxonomy, products, out_dir):
 def public_view(product):
     fields = ("id", "zone", "slug", "title", "category", "gender", "style", "scene", "fabric",
               "colors", "sizeCode", "sizes", "totalStock", "measurements", "price", "originalRetail",
-              "status", "reason", "grade", "defectNote", "images", "addedAt", "tags", "assetId", "listing", "audience", "leadTime",
+              "status", "images", "addedAt", "tags", "assetId", "listing", "audience", "leadTime",
               "materialNote", "coverImage")
     data = {k: product[k] for k in fields if k in product}
     if product.get("zone") == "regular":
@@ -791,8 +787,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     # 增量构建：覆盖同名文件，避免整目录删除
     shutil.copytree(SITE_DIR, out_dir, dirs_exist_ok=True)
-    # 后台没有后端可连，不随静态站发布
-    shutil.rmtree(out_dir / "admin", ignore_errors=True)
+    # 后台随站发布：/admin/ 连接同域名 /api（Cloudflare 兜底或店铺服务）
     for junk in ("_smoke.html",):
         (out_dir / junk).unlink(missing_ok=True)
 

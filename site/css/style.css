@@ -901,3 +901,6 @@ body:has(.sel-bar) { padding-bottom: 72px; }
 .admin-preview .wrap { padding-inline: 0; }
 .admin-preview .buy-area, .admin-preview .buy-note, .admin-preview .crumb { display: none; }
 .admin-preview .pd-grid { margin-top: 14px; }
+
+.wa-float{position:fixed;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;text-decoration:none}
+.wa-float:hover{background:#1ebe5b}
