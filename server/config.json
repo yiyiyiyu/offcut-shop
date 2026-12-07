@@ -5,7 +5,7 @@
     "tagline": "Apparel wholesale. Find your next collection.",
     "currency": "CNY",
     "currencySymbol": "¥",
-    "publicUrl": "https://offcut-shop.pages.dev"
+    "publicUrl": "https://offcutwholesale.com"
   },
   "server": {
     "host": "127.0.0.1",
@@ -58,7 +58,6 @@
     "_note": "整站只显示当前语言；所有文案在 site/js/i18n.js，枚举值在数据里是 key"
   },
   "order": {
-    "minPieces": 100,
-    "fullRun": true
+    "minPieces": 100
   }
 }
