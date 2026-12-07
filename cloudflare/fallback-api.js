@@ -1,0 +1,855 @@
+// OFFCUT fallback API v3 (Cloudflare Worker + D1)
+// B2B 散批独立站动态后端：访客/注册分级可见、价格公开开关、散批配货规则、
+// 询盘→报价→订单→银行汇款闭环、后台上下款/图片上传/AI 文案生成。
+// Bindings: DB (D1). Secret: ADMIN_PASSWORD. Optional vars: AI_API_KEY/AI_BASE_URL/AI_MODEL.
+
+const MIN_PIECES_DEFAULT = 100;
+const CUSTOMER_TTL = 14 * 24 * 3600;
+const ADMIN_TTL = 8 * 3600;
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'HKD'];
+
+function json(status, obj, cookie) {
+  const h = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+  if (cookie) h['set-cookie'] = cookie;
+  return new Response(JSON.stringify(obj), { status, headers: h });
+}
+function nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'); }
+function hex(bytes) { return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+async function sha256hex(s) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
+async function pbkdf2(password, saltHex) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(saltHex.match(/.{2}/g).map((h) => parseInt(h, 16)));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256);
+  return hex(bits);
+}
+function parseCookies(req) {
+  const out = {};
+  for (const part of (req.headers.get('cookie') || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+  }
+  return out;
+}
+function cookieHeader(role, token, ttl) {
+  return `offcut_${role}=${token}; Path=/; Max-Age=${token ? ttl : 0}; HttpOnly; SameSite=Strict; Secure`;
+}
+async function kvGet(db, key, fallback) {
+  const row = await db.prepare('SELECT value FROM kv WHERE key = ?').bind(key).first();
+  if (!row) return fallback;
+  try { return JSON.parse(row.value); } catch { return fallback; }
+}
+async function kvSet(db, key, value) {
+  await db.prepare('INSERT INTO kv(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .bind(key, JSON.stringify(value)).run();
+}
+async function getSettings(db) {
+  const s = await kvGet(db, 'settings', {});
+  return { minPieces: Number(s.minPieces) || MIN_PIECES_DEFAULT, bankInstructions: s.bankInstructions || '', ai: s.ai || {} };
+}
+async function minPieces(db) { return (await getSettings(db)).minPieces; }
+function stockOf(p) {
+  if (!p.colors) return Number(p.stock || 0);
+  let t = 0;
+  for (const c of p.colors) for (const s of c.sizes || []) t += Number(s.stock || 0);
+  return t;
+}
+function visible(p) { return p.status === 'on_sale' && stockOf(p) > 0; }
+function sizeCodes(p) {
+  const out = [];
+  for (const c of p.colors || []) for (const s of c.sizes || []) {
+    const code = String(s.code || '').toUpperCase();
+    if (code && Number(s.stock || 0) > 0 && !out.includes(code)) out.push(code);
+  }
+  return out;
+}
+// 商品字段归一：给旧数据补默认值（访客可见性/价格公开/配货规则）
+function normalize(p) {
+  const zone = p.zone || 'regular';
+  return {
+    ...p,
+    zone,
+    visibility: p.visibility === 'member' ? 'member' : 'public',
+    priceVisibility: ['public', 'member', 'hidden'].includes(p.priceVisibility)
+      ? p.priceVisibility : (zone === 'tail' ? 'public' : 'hidden'),
+    packRule: p.packRule === 'full_run' ? 'full_run' : 'free',
+    minPerVariant: Math.max(1, Number(p.minPerVariant) || 5),
+    priceTiers: Array.isArray(p.priceTiers) ? p.priceTiers : [],
+    totalStock: stockOf(p),
+  };
+}
+function publicView(p0, isMember) {
+  const p = normalize(p0);
+  const pv = p.priceVisibility;
+  const showPrice = pv === 'public' || (pv === 'member' && isMember);
+  const out = { ...p };
+  out.priceState = showPrice ? 'public' : (pv === 'member' ? 'login' : 'quote');
+  if (!showPrice) { delete out.price; out.priceTiers = []; }
+  return out;
+}
+async function sessionUser(db, req, role) {
+  const token = parseCookies(req)[`offcut_${role}`];
+  if (!token) return null;
+  const th = await sha256hex(token);
+  const row = await db.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ? AND role = ?').bind(th, role).first();
+  if (!row || row.expires_at < Math.floor(Date.now() / 1000)) return null;
+  return row.email;
+}
+async function startSession(db, role, email, ttl) {
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const th = await sha256hex(token);
+  await db.prepare('INSERT INTO sessions(token_hash, role, email, expires_at) VALUES (?,?,?,?)')
+    .bind(th, role, email, Math.floor(Date.now() / 1000) + ttl).run();
+  return cookieHeader(role, token, ttl);
+}
+async function endSession(db, req, role) {
+  const token = parseCookies(req)[`offcut_${role}`];
+  if (token) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256hex(token)).run();
+}
+function cleanItems(products0, items, minimum) {
+  const products = products0.map(normalize);
+  if (!Array.isArray(items) || !items.length) return { err: [400, { error: 'empty_enquiry', message: '请填写有效的询盘资料' }] };
+  const cleaned = []; const seen = new Set();
+  let total = 0, wholesale = 0, tail = 0, tailSubtotal = 0;
+  const runs = new Map();
+  for (const it of items) {
+    if (!it || typeof it.styleId !== 'string') return { err: [400, { message: '询盘包含无效商品，请检查后再提交。' }] };
+    const prod = products.find((p) => p.id === it.styleId);
+    if (!prod || !visible(prod)) return { err: [409, { message: '有商品已下架或无库存，请移除后再提交询盘。' }] };
+    const zone = prod.zone;
+    const color = String(it.color || '');
+    const size = String(it.size || '').toUpperCase();
+    const qty = it.qty;
+    const key = `${prod.id}|${color}|${size}`;
+    if (!Number.isInteger(qty) || qty <= 0 || seen.has(key)) return { err: [400, { message: '请检查询盘数量和重复规格。' }] };
+    seen.add(key);
+    let matched = 0;
+    for (const c of prod.colors || []) if (c.code === color) for (const s of c.sizes || []) if (s.code === size) matched = Number(s.stock || 0);
+    if (matched <= 0) return { err: [409, { message: `${prod.id} (${color}/${size}) 暂无库存，请更新后再提交。` }] };
+    if (zone === 'tail' && qty > matched) return { err: [409, { message: `尾货 ${prod.id} (${color}/${size}) 当前库存仅 ${matched} 件。` }] };
+    if (zone === 'regular' && prod.packRule === 'free' && qty < prod.minPerVariant)
+      return { err: [400, { message: `${prod.id} (${color}/${size}) 散批每码至少 ${prod.minPerVariant} 件。` }] };
+    const unitPrice = zone === 'tail' ? Number(prod.price || 0) : 0;
+    cleaned.push({ styleId: prod.id, zone, title: prod.title || {}, color, size, qty, unitPrice });
+    total += qty;
+    if (zone === 'tail') { tail += qty; tailSubtotal += unitPrice * qty; } else wholesale += qty;
+    if (zone === 'regular' && prod.packRule === 'full_run') {
+      const rk = `${prod.id}|${color}`;
+      if (!runs.has(rk)) runs.set(rk, { prod, color, qtys: new Map() });
+      runs.get(rk).qtys.set(size, qty);
+    }
+  }
+  if (total < minimum) return { err: [400, { error: 'moq', message: `每笔订单至少 ${minimum} 件（可多款混批），当前 ${total} 件。` }] };
+  if (tail > 0 && wholesale === 0) return { err: [400, { message: '尾货须与批发款凑单，请至少加入一款批发商品。' }] };
+  for (const run of runs.values()) {
+    const sizes = [];
+    for (const c of run.prod.colors || []) if (c.code === run.color) for (const s of c.sizes || []) if (Number(s.stock || 0) > 0) sizes.push(s.code);
+    const qtys = sizes.map((s) => run.qtys.get(s) || 0);
+    if (qtys.some((q) => q !== qtys[0]) || qtys[0] === 0)
+      return { err: [400, { message: `${run.prod.id} (${run.color}) 为齐码整手款（每个尺码数量一致）。` }] };
+  }
+  return { cleaned, totalQty: total, wholesaleQty: wholesale, tailQty: tail, tailSubtotal };
+}
+async function getEnquiry(db, id) {
+  const row = await db.prepare('SELECT payload FROM enquiries WHERE id = ?').bind(id).first();
+  return row ? JSON.parse(row.payload) : null;
+}
+async function saveEnquiry(db, enq) {
+  await db.prepare('INSERT INTO enquiries(id, customer, status, payload, created_at, updated_at, archived) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status, payload=excluded.payload, updated_at=excluded.updated_at, archived=excluded.archived')
+    .bind(enq.id, enq.customer || '', enq.status, JSON.stringify(enq), enq.createdAt, nowIso(), enq.archivedAt ? 1 : 0).run();
+}
+async function getOrder(db, id) {
+  const row = await db.prepare('SELECT payload FROM orders WHERE id = ?').bind(id).first();
+  return row ? JSON.parse(row.payload) : null;
+}
+async function saveOrder(db, order) {
+  await db.prepare('INSERT INTO orders(id, customer, status, payload, created_at) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status, payload=excluded.payload')
+    .bind(order.id, order.customer || '', order.status, JSON.stringify(order), order.createdAt).run();
+}
+function tailStockOf(products, pid, color, size) {
+  const p = products.find((x) => x.id === pid);
+  if (!p) return 0;
+  for (const c of p.colors || []) if (c.code === color) for (const s of c.sizes || []) if (s.code === size) return Number(s.stock || 0);
+  return 0;
+}
+async function adjustTailStock(db, order, delta) {
+  const products = await kvGet(db, 'products', []);
+  let changed = false;
+  for (const d of order.itemDetails || []) {
+    if (d.zone !== 'tail') continue;
+    const p = products.find((x) => x.id === d.id);
+    if (!p) continue;
+    for (const c of p.colors || []) if (c.code === d.color) for (const s of c.sizes || []) if (s.code === d.size) {
+      s.stock = Math.max(0, Number(s.stock || 0) + delta * d.qty); changed = true;
+    }
+  }
+  if (changed) await kvSet(db, 'products', products);
+}
+async function expireOrders(db) {
+  const rows = await db.prepare("SELECT payload FROM orders WHERE status = 'pending'").all();
+  const now = Date.now();
+  for (const r of rows.results) {
+    const o = JSON.parse(r.payload);
+    if (o.lockUntil && Date.parse(o.lockUntil) < now) {
+      if (o.reserved) { await adjustTailStock(db, o, +1); o.reserved = false; }
+      o.status = 'expired';
+      await saveOrder(db, o);
+    }
+  }
+}
+function orderView(o) { const { reserved, ...rest } = o; return rest; }
+async function storeAsset(db, dataUrl, name) {
+  const m = /^data:([^;]+);base64,(.*)$/.exec(String(dataUrl || ''));
+  if (!m) return '';
+  const id = 'A' + hex(crypto.getRandomValues(new Uint8Array(8))).toUpperCase();
+  await db.prepare('INSERT INTO assets(id, name, mime, data, created_at) VALUES (?,?,?,?,?)')
+    .bind(id, String(name || '').slice(0, 120), m[1], m[2], nowIso()).run();
+  return '/media/' + id;
+}
+function aiConfig(env, settings) {
+  const ai = settings.ai || {};
+  return {
+    baseUrl: (env.AI_BASE_URL || ai.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, ''),
+    model: env.AI_MODEL || ai.model || '',
+    apiKey: env.AI_API_KEY || ai.apiKey || '',
+  };
+}
+function aiPublic(env, settings) {
+  const c = aiConfig(env, settings);
+  return { baseUrl: c.baseUrl, model: c.model, apiKeySet: !!c.apiKey, engine: c.apiKey && c.model ? 'api' : 'template' };
+}
+function labelOf(tx, group, key, lang) {
+  const item = ((tx || {})[group] || []).find((x) => x.key === key);
+  if (!item) return key || '';
+  const labels = item.labels || {};
+  return labels[lang] || labels.en || labels.zh || key;
+}
+function templateListing(tx, hint) {
+  const cat = hint.category || 'jackets';
+  const style = hint.style || 'minimal';
+  const scene = hint.scene || 'daily';
+  const fabric = hint.fabric || '';
+  const zone = hint.zone || 'regular';
+  const L = (g, k, lang) => labelOf(tx, g, k, lang);
+  const title = {
+    zh: `${L('style', style, 'zh')}${L('category', cat, 'zh')}`.slice(0, 60),
+    en: `${L('style', style, 'en')} ${L('category', cat, 'en')}`.trim().slice(0, 60),
+    es: `${L('category', cat, 'es')} ${L('style', style, 'es')}`.trim().slice(0, 60),
+    fr: `${L('category', cat, 'fr')} ${L('style', style, 'fr')}`.trim().slice(0, 60),
+  };
+  const fabZh = fabric ? `面料为${L('fabric', fabric, 'zh')}，` : '';
+  const fabEn = fabric ? `Made in ${L('fabric', fabric, 'en')}, it ` : 'It ';
+  const tailZh = zone === 'tail' ? '尾货现货，售完不补。' : '支持多色多码散批混批，可按整单凑量。';
+  const tailEn = zone === 'tail' ? 'Deadstock on hand; once sold out it will not be restocked.' : 'Available for mixed small-batch wholesale across colours and sizes.';
+  const description = {
+    zh: `这款${L('category', cat, 'zh')}走${L('style', style, 'zh')}路线，版型利落，适合${L('scene', scene, 'zh')}场景穿搭。${fabZh}细节做工扎实，内里与走线处理干净，适合精品店与买手店组货。搭配牛仔裤、半裙或休闲裤都成立，一年多季可穿。${tailZh}EXW 出厂价，提交询盘后 48 小时内给出阶梯报价与交期。`,
+    en: `A ${L('style', style, 'en')} ${L('category', cat, 'en')} with a clean, easy silhouette made for ${L('scene', scene, 'en')} dressing. ${fabEn}offers tidy finishing inside and out, ready for boutique and concept-store rails. Style it with denim, skirts or relaxed trousers across seasons. ${tailEn} EXW pricing; send an enquiry and receive a tiered quote with lead time within 48 hours.`,
+    es: `Un/a ${L('category', cat, 'es')} de estilo ${L('style', style, 'es')} con silueta limpia, pensado para uso ${L('scene', scene, 'es')}. Confección cuidada por dentro y por fuera, ideal para boutiques. Combina con denim, faldas o pantalones relajados durante varias temporadas. Precio EXW; envía tu consulta y recibe cotización por volumen en 48 horas.`,
+    fr: `Un(e) ${L('category', cat, 'fr')} au style ${L('style', style, 'fr')}, à la silhouette nette, pensé pour le ${L('scene', scene, 'fr')}. Finitions soignées, parfait pour les boutiques. À porter avec du denim, des jupes ou des pantalons souples, en toute saison. Prix EXW ; envoyez votre demande et recevez un devis dégressif sous 48 heures.`,
+  };
+  return { gender: hint.gender || 'unisex', category: cat, style, scene, fabric, colors: hint.colors || [], title, description, notes: '模板生成（未调用视觉模型），建议人工润色后再上架。', engine: 'template' };
+}
+async function aiListing(env, settings, tx, body) {
+  const hint = { category: body.category || '', zone: body.zone || 'regular', style: body.style || '', scene: body.scene || '', fabric: body.fabric || '', gender: body.gender || '', colors: body.colors || [] };
+  if (body.mode === 'colors') {
+    return { colors: hint.colors || [], notes: '云端兜底无视觉识别，请手动选择颜色或在本地完整版使用大模型识别。', engine: 'template' };
+  }
+  const cfg = aiConfig(env, settings);
+  if (cfg.apiKey && cfg.model) {
+    try {
+      const vocab = {};
+      for (const g of ['category', 'style', 'scene', 'fabric', 'color']) vocab[g] = ((tx || {})[g] || []).map((x) => x.key);
+      const prompt = 'You are a senior apparel merchandiser writing a wholesale listing. Look at the garment photo(s) and return ONLY compact JSON (no markdown): {"gender":"women|men|unisex","category":one_key,"style":one_key,"scene":one_key,"fabric":one_key_or_empty,"colors":["key_for_each_photo"],"title":{"zh":"","en":"","es":"","fr":""},"description":{"zh":"","en":"","es":"","fr":""},"notes":"brief Chinese note"}. Keys must come from: ' + JSON.stringify(vocab) + '. Description: 4-6 sentences per language covering silhouette, collar, sleeves, closure, pockets, styling; only describe what is visible; never invent fabric percentages, brand, price, MOQ or lead time.';
+      const content = [{ type: 'text', text: prompt }];
+      for (const img of (body.images || []).slice(0, 4)) if (typeof img === 'string' && img) content.push({ type: 'image_url', image_url: { url: img } });
+      const resp = await fetch(cfg.baseUrl + '/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.apiKey },
+        body: JSON.stringify({ model: cfg.model, messages: [{ role: 'user', content }], max_tokens: body.mode === 'fast' ? 500 : 1200, temperature: 0.4 }),
+      });
+      if (!resp.ok) throw new Error('AI 接口返回 ' + resp.status);
+      const data = await resp.json();
+      const raw = (((data.choices || [])[0] || {}).message || {}).content || '';
+      const start = raw.indexOf('{'); const end = raw.lastIndexOf('}');
+      const parsed = JSON.parse(raw.slice(start, end + 1));
+      const valid = (g, v) => (vocab[g] || []).includes(v) ? v : '';
+      return {
+        gender: ['women', 'men', 'unisex'].includes(parsed.gender) ? parsed.gender : 'unisex',
+        category: valid('category', parsed.category) || hint.category || 'jackets',
+        style: valid('style', parsed.style) || 'minimal',
+        scene: valid('scene', parsed.scene) || 'daily',
+        fabric: valid('fabric', parsed.fabric),
+        colors: (parsed.colors || []).filter((c) => (vocab.color || []).includes(c)),
+        title: parsed.title || {}, description: parsed.description || {}, notes: parsed.notes || '', engine: 'api',
+      };
+    } catch (e) {
+      const t = templateListing(tx, hint);
+      t.notes = '大模型调用失败（' + String((e && e.message) || e) + '），已降级为模板生成。';
+      return t;
+    }
+  }
+  return templateListing(tx, hint);
+}
+
+export default {
+  async fetch(req, env) {
+    const db = env.DB;
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const method = req.method;
+    try {
+      if (method === 'GET' && path.startsWith('/media/')) {
+        const id = decodeURIComponent(path.slice('/media/'.length));
+        const row = await db.prepare('SELECT mime, data FROM assets WHERE id = ?').bind(id).first();
+        if (!row) return new Response('not found', { status: 404 });
+        const bytes = Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0));
+        return new Response(bytes, { headers: { 'content-type': row.mime || 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+      }
+      if (method === 'POST' && req.headers.get('sec-fetch-site') === 'cross-site')
+        return json(403, { message: '请在店铺页面内操作' });
+      const body = method === 'POST' ? await req.json().catch(() => ({})) : {};
+
+      if (method === 'GET' && path === '/api/health')
+        return json(200, { ok: true, mode: 'api', service: 'offcut-fallback', languages: ['en', 'zh', 'es', 'fr'], defaultLang: 'en', assets: true, minPieces: await minPieces(db), currency: 'CNY', time: nowIso() });
+
+      if (method === 'GET' && path === '/api/products') {
+        const isMember = !!(await sessionUser(db, req, 'customer'));
+        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
+        let items = isMember ? all : all.filter((p) => p.visibility === 'public');
+        const q = url.searchParams;
+        const zone = q.get('zone'); if (zone) items = items.filter((p) => p.zone === zone);
+        const kw = (q.get('q') || '').trim().toLowerCase();
+        if (kw) items = items.filter((p) => JSON.stringify([p.id, p.title, p.category, p.style, p.scene, p.fabric]).toLowerCase().includes(kw));
+        const gender = q.get('gender'); if (gender) items = items.filter((p) => (p.gender || 'unisex') === gender);
+        for (const k of ['category', 'style', 'scene', 'fabric', 'grade', 'reason']) {
+          const v = q.get(k); if (v) items = items.filter((p) => p[k] === v);
+        }
+        const color = q.get('color');
+        if (color) items = items.filter((p) => (p.colors || []).some((c) => c.code === color && (c.sizes || []).some((s) => Number(s.stock || 0) > 0)));
+        const size = q.get('size'); if (size) items = items.filter((p) => sizeCodes(p).includes(size));
+        const sort = q.get('sort') || 'newest';
+        if (sort === 'price_asc') items.sort((a, b) => (a.price || 0) - (b.price || 0));
+        else if (sort === 'price_desc') items.sort((a, b) => (b.price || 0) - (a.price || 0));
+        else items.sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
+        return json(200, { total: items.length, totalAll: all.length, guest: !isMember, products: items.map((p) => publicView(p, isMember)) });
+      }
+      if (method === 'GET' && path.startsWith('/api/products/')) {
+        const id = decodeURIComponent(path.slice('/api/products/'.length));
+        const products = (await kvGet(db, 'products', [])).map(normalize);
+        const p = products.find((x) => x.id === id);
+        if (!p) return json(404, { error: 'not_found', message: '商品不存在' });
+        if (!visible(p)) return json(410, { error: 'gone', message: '这一款已经下架' });
+        const isMember = !!(await sessionUser(db, req, 'customer'));
+        if (!isMember && p.visibility === 'member') return json(404, { error: 'member_only', message: '该款式注册后可见' });
+        return json(200, publicView(p, isMember));
+      }
+      if (method === 'GET' && path === '/api/taxonomy')
+        return json(200, { taxonomy: await kvGet(db, 'taxonomy', {}) });
+
+      // --- customer auth ---
+      if (method === 'GET' && path === '/api/auth/session') {
+        const cust = await sessionUser(db, req, 'customer');
+        let name = '';
+        if (cust) {
+          const row = await db.prepare('SELECT payload FROM enquiries WHERE customer = ? ORDER BY created_at DESC LIMIT 5').bind(cust).all();
+          for (const r of row.results) { const e = JSON.parse(r.payload); if (e.contact && e.contact.name) { name = e.contact.name; break; } }
+          if (!name) name = cust.split('@')[0];
+        }
+        return json(200, { customer: cust, customerName: name });
+      }
+      if (method === 'POST' && path.startsWith('/api/auth/')) {
+        const action = path.slice('/api/auth/'.length);
+        if (action === 'logout') { await endSession(db, req, 'customer'); return json(200, { ok: true }, cookieHeader('customer', '', 0)); }
+        if (action === 'password') {
+          const cust = await sessionUser(db, req, 'customer');
+          if (!cust) return json(401, { message: '请先登录' });
+          const u = await db.prepare('SELECT pass_salt, pass_hash FROM users WHERE email = ?').bind(cust).first();
+          if (!u || (await pbkdf2(String(body.currentPassword || ''), u.pass_salt)) !== u.pass_hash) return json(400, { message: '当前密码不正确' });
+          if (String(body.password || '').length < 8) return json(400, { message: '新密码至少 8 位' });
+          const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+          await db.prepare('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE email = ?').bind(salt, await pbkdf2(String(body.password), salt), cust).run();
+          await endSession(db, req, 'customer');
+          return json(200, { ok: true }, cookieHeader('customer', '', 0));
+        }
+        if (action === 'register' || action === 'login') {
+          const email = String(body.email || '').trim().toLowerCase();
+          const password = String(body.password || '');
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(400, { message: '请输入有效邮箱' });
+          if (password.length < 8) return json(400, { message: '密码至少 8 位' });
+          if (action === 'register') {
+            const exists = await db.prepare('SELECT email FROM users WHERE email = ?').bind(email).first();
+            if (exists) return json(400, { message: '该邮箱已注册，请直接登录' });
+            const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+            await db.prepare('INSERT INTO users(email, pass_salt, pass_hash, created_at, disabled) VALUES (?,?,?,?,0)')
+              .bind(email, salt, await pbkdf2(password, salt), nowIso()).run();
+          } else {
+            const u = await db.prepare('SELECT pass_salt, pass_hash, disabled FROM users WHERE email = ?').bind(email).first();
+            if (!u || u.disabled || (await pbkdf2(password, u.pass_salt)) !== u.pass_hash) return json(401, { message: '账号或密码不正确' });
+          }
+          await endSession(db, req, 'customer');
+          return json(200, { role: 'customer', identifier: email }, await startSession(db, 'customer', email, CUSTOMER_TTL));
+        }
+        return json(404, { message: '接口不存在' });
+      }
+
+      // --- admin auth ---
+      if (method === 'GET' && path === '/api/admin/auth/session')
+        return json(200, { admin: await sessionUser(db, req, 'admin'), setup: false, adminConfigured: true });
+      if (method === 'POST' && path.startsWith('/api/admin/auth/')) {
+        const action = path.slice('/api/admin/auth/'.length);
+        if (action === 'logout') { await endSession(db, req, 'admin'); return json(200, { ok: true }, cookieHeader('admin', '', 0)); }
+        if (action === 'login') {
+          const ok = env.ADMIN_PASSWORD && String(body.password || '') === env.ADMIN_PASSWORD;
+          if (!ok) return json(401, { message: '账号或密码不正确' });
+          await endSession(db, req, 'admin');
+          return json(200, { role: 'admin', identifier: 'admin' }, await startSession(db, 'admin', 'admin', ADMIN_TTL));
+        }
+        return json(404, { message: '接口不存在' });
+      }
+
+      // --- customer enquiry + commerce ---
+      if (method === 'POST' && path === '/api/enquiries') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const products = await kvGet(db, 'products', []);
+        const r = cleanItems(products, body.items || [], await minPieces(db));
+        if (r.err) return json(r.err[0], r.err[1]);
+        const contact = {};
+        for (const k of ['name', 'company', 'email', 'whatsapp', 'country', 'destination', 'timeline', 'note'])
+          contact[k] = String((body.contact || {})[k] || '').trim().slice(0, 2000);
+        if (!contact.email && !contact.whatsapp) contact.email = cust;
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        const enq = {
+          id: 'ENQ' + stamp + hex(crypto.getRandomValues(new Uint8Array(2))).toUpperCase(),
+          items: r.cleaned, totalQty: r.totalQty, wholesaleQty: r.wholesaleQty, tailQty: r.tailQty, tailSubtotal: r.tailSubtotal,
+          priceType: 'EXW', contact, status: 'new', createdAt: nowIso(), customer: cust, messages: [],
+        };
+        await saveEnquiry(db, enq);
+        return json(201, { enquiryId: enq.id, itemCount: r.cleaned.length, totalQty: r.totalQty, wholesaleQty: r.wholesaleQty, tailQty: r.tailQty, message: '询盘单已提交' });
+      }
+      if (method === 'POST' && path === '/api/customer/enquiry/items') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const enq = await getEnquiry(db, String(body.id || ''));
+        if (!enq || enq.archivedAt || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
+        if (!['new', 'contacted', 'quoted', 'negotiating'].includes(enq.status)) return json(409, { message: '该询盘已转订单或已关闭，不能修改。' });
+        const r = cleanItems(await kvGet(db, 'products', []), body.items || [], await minPieces(db));
+        if (r.err) return json(r.err[0], r.err[1]);
+        Object.assign(enq, { items: r.cleaned, totalQty: r.totalQty, wholesaleQty: r.wholesaleQty, tailQty: r.tailQty, tailSubtotal: r.tailSubtotal, status: 'negotiating' });
+        delete enq.quote;
+        enq.messages.push({ sender: 'customer', text: '客户更新了询盘清单。', time: nowIso() });
+        await saveEnquiry(db, enq);
+        return json(200, { id: enq.id, status: enq.status, totalQty: enq.totalQty, wholesaleQty: enq.wholesaleQty, tailQty: enq.tailQty, itemCount: enq.items.length, message: '清单已更新，等待商家重新报价' });
+      }
+      if (method === 'POST' && path === '/api/customer/enquiry/message') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const enq = await getEnquiry(db, String(body.id || ''));
+        if (!enq || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
+        const text = String(body.text || '').trim().slice(0, 2000);
+        if (!text) return json(400, { message: '请输入消息内容' });
+        enq.messages.push({ sender: 'customer', text, time: nowIso() });
+        await saveEnquiry(db, enq);
+        return json(200, { ok: true });
+      }
+      if (method === 'POST' && path === '/api/customer/quote') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const enq = await getEnquiry(db, String(body.id || ''));
+        if (!enq || enq.archivedAt || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
+        const existing = await db.prepare("SELECT payload FROM orders WHERE customer = ? AND status NOT IN ('expired','cancelled','refunded')").bind(cust).all();
+        const linked = existing.results.map((r) => JSON.parse(r.payload)).find((o) => o.enquiryId === enq.id);
+        if (linked) return json(200, { orderId: linked.id });
+        const details = enq.quote;
+        if (!['quoted', 'negotiating', 'accepted'].includes(enq.status) || !details || Date.parse(details.expiresAt) < Date.now())
+          return json(409, { message: '报价缺失或已过期。' });
+        if ((body.provider || 'bank') !== 'bank') return json(409, { message: '该收款方式未启用。' });
+        const products = (await kvGet(db, 'products', [])).map(normalize);
+        const short = [];
+        for (const r of enq.items) if (r.zone === 'tail') {
+          const have = tailStockOf(products, r.styleId, r.color, r.size);
+          if (r.qty > have) short.push(`${r.styleId} (${r.color}/${r.size}) 库存 ${have} 件`);
+        }
+        if (short.length) return json(409, { message: '尾货库存不足：' + short.join('；') + '。请联系商家调整后再接受报价。' });
+        const qItems = details.items || [];
+        const zones = new Set(qItems.map((it) => it.zone || 'regular'));
+        const kind = zones.size > 1 ? 'mixed' : (zones.has('tail') ? 'tail' : 'wholesale');
+        const oid = (kind === 'mixed' ? 'ORD' : kind === 'tail' ? 'TW' : 'B2B') + hex(crypto.getRandomValues(new Uint8Array(7))).toUpperCase();
+        const qMap = new Map(qItems.map((qi) => [`${qi.styleId}|${qi.color}|${qi.size}`, qi]));
+        const itemDetails = enq.items.map((r) => {
+          const prod = products.find((p) => p.id === r.styleId) || {};
+          const qi = qMap.get(`${r.styleId}|${r.color}|${r.size}`) || {};
+          let image = prod.coverImage || '';
+          for (const c of prod.colors || []) if (c.code === r.color && c.images && c.images.main) image = c.images.main;
+          return { id: r.styleId, zone: r.zone, title: prod.title || r.title || {}, color: r.color, size: r.size, qty: r.qty, unitPriceMinor: qi.unitPriceMinor || 0, lineTotalMinor: qi.lineTotalMinor || 0, image };
+        });
+        const contact = enq.contact || {};
+        const order = {
+          id: oid, kind, priceType: 'EXW', provider: 'bank', customer: cust, status: 'awaiting_confirm',
+          createdAt: nowIso(), items: enq.items.map((r) => r.styleId), itemDetails, enquiryId: enq.id,
+          currency: details.currency, wholesaleTotalMinor: details.wholesaleTotalMinor || 0, tailTotalMinor: details.tailTotalMinor || 0,
+          amountMinor: details.amountMinor, amount: details.amountMinor / 100, terms: details.terms,
+          shipping: { name: contact.name || '', phone: contact.whatsapp || '', line1: contact.destination || '', country: contact.country || '' },
+          reserved: false,
+        };
+        await saveOrder(db, order);
+        enq.status = 'accepted';
+        await saveEnquiry(db, enq);
+        return json(200, { orderId: oid, status: 'awaiting_confirm', message: '订单已提交，等待商家确定' });
+      }
+      if (method === 'POST' && path === '/api/checkout/cancel') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const order = await getOrder(db, String(body.orderId || body.id || ''));
+        if (!order || order.customer !== cust) return json(404, { message: '订单不存在。' });
+        if (!['awaiting_confirm', 'pending'].includes(order.status)) return json(409, { message: '该订单状态不可取消。' });
+        if (order.reserved) { await adjustTailStock(db, order, +1); order.reserved = false; }
+        order.status = 'cancelled';
+        await saveOrder(db, order);
+        return json(200, { ok: true, status: 'cancelled' });
+      }
+      if (method === 'GET' && path === '/api/customer/activity') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        await expireOrders(db);
+        const rows = await db.prepare('SELECT payload FROM enquiries WHERE customer = ? AND archived = 0 ORDER BY created_at DESC').bind(cust).all();
+        const orows = await db.prepare('SELECT payload FROM orders WHERE customer = ? ORDER BY created_at DESC').bind(cust).all();
+        const settings = await getSettings(db);
+        return json(200, {
+          orders: orows.results.map((r) => orderView(JSON.parse(r.payload))),
+          enquiries: rows.results.map((r) => { const e = JSON.parse(r.payload); return { ...e, paymentMethods: e.quote ? ['bank'] : [] }; }),
+          bankInstructions: settings.bankInstructions,
+        });
+      }
+      if (path.startsWith('/api/checkout/'))
+        return json(400, { message: '在线支付（Stripe/PayPal）随完整后台上线，当前订单请用银行汇款' });
+
+      // --- admin ---
+      if (path.startsWith('/api/admin/') || path.startsWith('/api/assets') || (path.startsWith('/api/taxonomy') && method === 'POST')) {
+        const admin = await sessionUser(db, req, 'admin');
+        if (!admin) return json(401, { message: '请先登录管理后台' });
+        const settings = await getSettings(db);
+
+        if (method === 'GET' && path === '/api/admin/overview') {
+          await expireOrders(db);
+          const products = (await kvGet(db, 'products', [])).map(normalize);
+          const rows = await db.prepare("SELECT COUNT(*) AS n FROM enquiries WHERE archived = 0 AND status IN ('new','contacted','quoted','negotiating')").first();
+          const users = await db.prepare('SELECT COUNT(*) AS n FROM users').first();
+          const orows = await db.prepare('SELECT status, COUNT(*) AS n FROM orders GROUP BY status').all();
+          const oc = Object.fromEntries(orows.results.map((r) => [r.status, r.n]));
+          return json(200, { overview: {
+            wholesale: products.filter((p) => p.zone === 'regular' && visible(p)).length,
+            tail: products.filter((p) => p.zone === 'tail' && visible(p)).length,
+            offSale: products.filter((p) => p.status === 'off_sale').length,
+            drafts: products.filter((p) => p.status === 'draft').length,
+            enquiries: rows.n, awaitingConfirm: oc.awaiting_confirm || 0, pending: oc.pending || 0,
+            paid: oc.paid || 0, shipped: oc.shipped || 0,
+            users: users.n, minPieces: settings.minPieces, stripe: false, paypal: false, bank: true } });
+        }
+        if (method === 'GET' && path === '/api/admin/enquiries') {
+          const rows = await db.prepare('SELECT payload FROM enquiries ORDER BY created_at DESC').all();
+          return json(200, { total: rows.results.length, enquiries: rows.results.map((r) => JSON.parse(r.payload)) });
+        }
+        if (method === 'GET' && path === '/api/admin/products') {
+          const products = (await kvGet(db, 'products', [])).map(normalize);
+          return json(200, { total: products.length, products });
+        }
+        if (method === 'GET' && path.startsWith('/api/admin/products/')) {
+          const id = decodeURIComponent(path.slice('/api/admin/products/'.length));
+          const p = (await kvGet(db, 'products', [])).map(normalize).find((x) => x.id === id);
+          if (!p) return json(404, { message: '商品不存在' });
+          return json(200, { product: p });
+        }
+        if (method === 'GET' && path === '/api/admin/orders') {
+          await expireOrders(db);
+          const rows = await db.prepare('SELECT payload FROM orders ORDER BY created_at DESC').all();
+          const orders = rows.results.map((r) => orderView(JSON.parse(r.payload)));
+          const summary = {};
+          for (const o of orders) summary[o.status] = (summary[o.status] || 0) + 1;
+          return json(200, { total: orders.length, orders, summary });
+        }
+        if (method === 'GET' && path === '/api/admin/logs') return json(200, { logs: [] });
+        if (method === 'GET' && path === '/api/admin/users') {
+          const rows = await db.prepare('SELECT email, created_at, disabled FROM users ORDER BY created_at DESC').all();
+          const counts = await db.prepare('SELECT customer, COUNT(*) AS n FROM enquiries GROUP BY customer').all();
+          const cmap = Object.fromEntries(counts.results.map((r) => [r.customer, r.n]));
+          const users = rows.results.map((u) => ({ email: u.email, createdAt: u.created_at, disabled: !!u.disabled, enquiries: cmap[u.email] || 0 }));
+          return json(200, { users, summary: { total: users.length, disabled: users.filter((u) => u.disabled).length } });
+        }
+        if (method === 'GET' && path === '/api/admin/settings')
+          return json(200, { minPieces: settings.minPieces, bankInstructions: settings.bankInstructions, fullRun: false, fallback: true });
+        if (method === 'POST' && path === '/api/admin/settings') {
+          const next = { ...settings };
+          if (body.minPieces !== undefined) {
+            const v = Number(body.minPieces);
+            if (!Number.isInteger(v) || v < 1) return json(400, { message: '起订量无效' });
+            next.minPieces = v;
+          }
+          if (body.bankInstructions !== undefined) next.bankInstructions = String(body.bankInstructions).slice(0, 3000);
+          await kvSet(db, 'settings', next);
+          await kvSet(db, 'minPieces', next.minPieces);
+          return json(200, { ok: true, minPieces: next.minPieces });
+        }
+        if (method === 'POST' && path === '/api/admin/enquiries/status') {
+          const enq = await getEnquiry(db, String(body.id || ''));
+          if (!enq) return json(404, { message: '询盘不存在。' });
+          if (!['new', 'contacted', 'quoted', 'negotiating', 'closed', 'invalid'].includes(body.status)) return json(400, { message: '状态无效' });
+          enq.status = body.status;
+          await saveEnquiry(db, enq);
+          return json(200, { ok: true, id: enq.id, status: enq.status });
+        }
+        if (method === 'POST' && path === '/api/admin/enquiries/reply') {
+          const enq = await getEnquiry(db, String(body.id || ''));
+          if (!enq) return json(404, { message: '询盘不存在。' });
+          const text = String(body.text || '').trim().slice(0, 2000);
+          if (!text) return json(400, { message: '请输入回复内容' });
+          enq.messages.push({ sender: 'admin', text, time: nowIso() });
+          if (enq.status === 'new') enq.status = 'contacted';
+          await saveEnquiry(db, enq);
+          return json(200, { ok: true });
+        }
+        if (method === 'POST' && (path === '/api/admin/enquiries/archive' || path === '/api/admin/enquiries/purge')) {
+          const ids = body.ids || (body.id ? [body.id] : []);
+          for (const id of ids) {
+            if (path.endsWith('purge')) await db.prepare('DELETE FROM enquiries WHERE id = ?').bind(String(id)).run();
+            else { const e = await getEnquiry(db, String(id)); if (e) { e.archivedAt = nowIso(); await saveEnquiry(db, e); } }
+          }
+          return json(200, { ok: true });
+        }
+        if (method === 'POST' && path === '/api/admin/quote') {
+          const enq = await getEnquiry(db, String(body.id || ''));
+          if (!enq || enq.archivedAt) return json(404, { message: '询盘不存在。' });
+          if (['closed', 'accepted'].includes(enq.status)) return json(409, { message: '已关闭或已转订单的询盘不能重新报价。' });
+          const currency = body.currency;
+          const terms = String(body.terms || 'EXW 出厂价，不含运费与税费。').trim().slice(0, 3000);
+          if (!CURRENCIES.includes(currency) || !terms) return json(400, { message: '请选择币种并填写 EXW 交付条款。' });
+          const quotedItems = []; let wholesaleTotal = 0, tailTotal = 0, amount = 0;
+          if (Array.isArray(body.items) && body.items.length) {
+            const lookup = new Map(body.items.map((x) => [`${x.styleId}|${x.color}|${String(x.size || '').toUpperCase()}`, Number(x.unitPriceMinor || 0)]));
+            for (const r of enq.items) {
+              const unit = lookup.get(`${r.styleId}|${r.color}|${String(r.size).toUpperCase()}`) || 0;
+              if (unit <= 0) return json(400, { message: `请为 ${r.styleId} (${r.color}/${r.size}) 填写大于 0 的 EXW 单价。` });
+              const line = unit * r.qty;
+              if (r.zone === 'tail') tailTotal += line; else wholesaleTotal += line;
+              quotedItems.push({ styleId: r.styleId, zone: r.zone, title: r.title || {}, color: r.color, size: r.size, qty: r.qty, unitPriceMinor: unit, lineTotalMinor: line });
+            }
+            amount = wholesaleTotal + tailTotal;
+          } else {
+            amount = body.amountMinor;
+            if (!Number.isInteger(amount) || amount <= 0 || amount > 999999999) return json(400, { message: '请填写有效的 EXW 报价金额。' });
+          }
+          enq.quote = { priceType: 'EXW', currency, items: quotedItems, wholesaleTotalMinor: wholesaleTotal, tailTotalMinor: tailTotal, amountMinor: amount, terms, expiresAt: new Date(Date.now() + 7 * 86400000).toISOString() };
+          enq.status = 'quoted';
+          await saveEnquiry(db, enq);
+          return json(200, { quote: enq.quote });
+        }
+        if (method === 'POST' && path.startsWith('/api/admin/orders/')) {
+          const action = path.slice('/api/admin/orders/'.length);
+          const order = await getOrder(db, String(body.id || ''));
+          if (!order) return json(404, { message: '订单不存在。' });
+          if (action === 'confirm-order') {
+            if (order.status !== 'awaiting_confirm') return json(409, { message: '该订单不在待确认状态。' });
+            const products = (await kvGet(db, 'products', [])).map(normalize);
+            const short = [];
+            for (const d of order.itemDetails || []) if (d.zone === 'tail') {
+              const have = tailStockOf(products, d.id, d.color, d.size);
+              if (d.qty > have) short.push(`${d.id} (${d.color}/${d.size}) 库存 ${have} 件`);
+            }
+            if (short.length) return json(409, { message: '尾货库存不足：' + short.join('；') });
+            await adjustTailStock(db, order, -1);
+            order.reserved = true;
+            order.status = 'pending';
+            order.lockUntil = new Date(Date.now() + 72 * 3600000).toISOString();
+            await saveOrder(db, order);
+            return json(200, { ok: true, status: 'pending' });
+          }
+          if (action === 'bank') {
+            const ref = String(body.reference || '').trim().slice(0, 160);
+            if (order.provider !== 'bank' || !ref) return json(400, { message: '请选择电汇订单并填写银行回单编号。' });
+            if (order.status !== 'pending') return json(409, { message: '该订单不在待付款状态。' });
+            if (body.amountMinor !== order.amountMinor || body.currency !== order.currency) return json(409, { message: '实收金额或币种与订单不符。' });
+            const all = await db.prepare('SELECT payload FROM orders').all();
+            if (all.results.some((r) => { const o = JSON.parse(r.payload); return o.id !== order.id && o.provider === 'bank' && o.paymentReference === ref; }))
+              return json(409, { message: '该银行回单已登记。' });
+            order.status = 'paid'; order.paymentReference = ref; order.paidAt = nowIso();
+            await saveOrder(db, order);
+            return json(200, { ok: true, status: 'paid' });
+          }
+          if (action === 'ship') {
+            if (order.status !== 'paid') return json(409, { message: '仅已付款订单可发货。' });
+            order.status = 'shipped'; order.carrier = String(body.carrier || '').slice(0, 80); order.tracking = String(body.tracking || '').slice(0, 120); order.shippedAt = nowIso();
+            await saveOrder(db, order);
+            return json(200, { ok: true, status: 'shipped' });
+          }
+          if (action === 'complete') {
+            if (order.status !== 'shipped') return json(409, { message: '仅已发货订单可完成。' });
+            order.status = 'completed';
+            await saveOrder(db, order);
+            return json(200, { ok: true, status: 'completed' });
+          }
+          if (action === 'cancel') {
+            if (!['awaiting_confirm', 'pending'].includes(order.status)) return json(409, { message: '该订单状态不可取消。' });
+            if (order.reserved) { await adjustTailStock(db, order, +1); order.reserved = false; }
+            order.status = 'cancelled';
+            await saveOrder(db, order);
+            return json(200, { ok: true, status: 'cancelled' });
+          }
+          if (action === 'note') {
+            order.adminNote = String(body.note || '').slice(0, 1000);
+            await saveOrder(db, order);
+            return json(200, { ok: true });
+          }
+          if (action === 'reconcile') return json(200, { ok: true, message: '银行汇款请用回单编号核销' });
+          return json(404, { message: '接口不存在' });
+        }
+        if (method === 'POST' && (path === '/api/admin/products/save' || path === '/api/admin/products/edit')) {
+          const src = body.product && typeof body.product === 'object' ? body.product : body;
+          const products = await kvGet(db, 'products', []);
+          const zone = src.zone === 'tail' ? 'tail' : 'regular';
+          let id = String(src.id || '').trim().toUpperCase();
+          if (!id) id = (zone === 'tail' ? 'TW-' : 'RG-') + hex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase();
+          const existingIdx = products.findIndex((p) => p.id === id);
+          const existing = existingIdx >= 0 ? products[existingIdx] : null;
+          const title = src.title || {};
+          if (!String(title.zh || '').trim() && !String(title.en || '').trim()) return json(400, { message: '请填写商品标题（中文或英文至少一项）' });
+          if (!String(src.category || '').trim()) return json(400, { message: '请选择商品类目' });
+          const colors = [];
+          for (const col of src.colors || []) {
+            const urls = [];
+            for (const im of col.images || []) {
+              if (im.url) urls.push(String(im.url));
+              else if (im.data) { const u = await storeAsset(db, im.data, im.name); if (u) urls.push(u); }
+            }
+            const mainIdx = Math.min(Math.max(0, Number(col.mainIndex) || 0), Math.max(0, urls.length - 1));
+            const sizes = (col.sizes || []).map((s) => ({ code: String(s.code || '').toUpperCase(), stock: Math.max(0, Number(s.stock) || 0) })).filter((s) => s.code);
+            colors.push({ code: String(col.code || 'black'), sizes, images: { main: urls[mainIdx] || '', details: urls.filter((_, i) => i !== mainIdx) } });
+          }
+          if (!colors.length || !colors.some((c) => c.sizes.length)) return json(400, { message: '请至少添加一个颜色及其尺码库存' });
+          let coverImage = existing ? existing.coverImage || '' : '';
+          if (src.coverImage) {
+            if (src.coverImage.url) coverImage = String(src.coverImage.url);
+            else if (src.coverImage.data) coverImage = (await storeAsset(db, src.coverImage.data, 'cover')) || coverImage;
+            else if (src.coverImage.colorIndex != null) {
+              const c = colors[src.coverImage.colorIndex];
+              if (c) coverImage = c.images.main || coverImage;
+            }
+          }
+          if (!coverImage) { const first = colors.find((c) => c.images.main); if (first) coverImage = first.images.main; }
+          const publish = src.publish === true;
+          const product = normalize({
+            ...(existing || {}),
+            id, zone, slug: (existing && existing.slug) || id.toLowerCase(),
+            title: { zh: '', en: '', es: '', fr: '', ...title },
+            listing: { description: { zh: '', en: '', es: '', fr: '', ...(src.description || (existing && existing.listing && existing.listing.description) || {}) } },
+            category: String(src.category), style: String(src.style || 'minimal'), scene: String(src.scene || 'daily'),
+            fabric: String(src.fabric || ''), gender: String(src.gender || 'unisex'),
+            price: Number(src.price) || 0,
+            grade: String(src.grade || 'A'), reason: String(src.reason || 'sample'), defectNote: String(src.defectNote || ''),
+            visibility: src.visibility === 'member' ? 'member' : 'public',
+            priceVisibility: ['public', 'member', 'hidden'].includes(src.priceVisibility) ? src.priceVisibility : (zone === 'tail' ? 'public' : 'hidden'),
+            packRule: src.packRule === 'full_run' ? 'full_run' : 'free',
+            minPerVariant: Math.max(1, Number(src.minPerVariant) || 5),
+            priceTiers: Array.isArray(src.priceTiers) ? src.priceTiers.filter((t) => Number(t.minQty) > 0 && Number(t.price) > 0).map((t) => ({ minQty: Number(t.minQty), price: Number(t.price) })) : [],
+            measurements: src.measurements || (existing && existing.measurements) || '',
+            materialNote: String(src.materialNote || ''),
+            leadTime: String(src.leadTime || ''),
+            colors, coverImage,
+            status: publish ? 'on_sale' : (existing ? existing.status : 'draft'),
+            addedAt: (existing && existing.addedAt) || nowIso(),
+          });
+          if (existingIdx >= 0) products[existingIdx] = product; else products.push(product);
+          await kvSet(db, 'products', products);
+          return json(200, { ok: true, id, status: product.status, message: publish ? '商品已上架' : '草稿已保存' });
+        }
+        if (method === 'POST' && path === '/api/admin/products/status') {
+          const ids = body.ids || (body.id ? [body.id] : []);
+          if (!['on_sale', 'off_sale', 'draft'].includes(body.status)) return json(400, { message: '状态无效' });
+          const products = await kvGet(db, 'products', []);
+          for (const p of products) if (ids.includes(p.id)) p.status = body.status;
+          await kvSet(db, 'products', products);
+          return json(200, { ok: true, status: body.status });
+        }
+        if (method === 'POST' && (path === '/api/admin/products/archive' || path === '/api/admin/products/purge')) {
+          const ids = body.ids || (body.id ? [body.id] : []);
+          let products = await kvGet(db, 'products', []);
+          if (path.endsWith('purge')) products = products.filter((p) => !ids.includes(p.id));
+          else for (const p of products) if (ids.includes(p.id)) p.status = 'archived';
+          await kvSet(db, 'products', products);
+          return json(200, { ok: true });
+        }
+        if (method === 'POST' && path.startsWith('/api/admin/users/')) {
+          const action = path.slice('/api/admin/users/'.length);
+          const email = String(body.email || '').trim().toLowerCase();
+          if (action === 'status') {
+            await db.prepare('UPDATE users SET disabled = ? WHERE email = ?').bind(body.disabled ? 1 : 0, email).run();
+            return json(200, { ok: true });
+          }
+          if (action === 'delete') { await db.prepare('DELETE FROM users WHERE email = ?').bind(email).run(); return json(200, { ok: true }); }
+          if (action === 'create' || action === 'password') {
+            const password = String(body.password || '');
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 8) return json(400, { message: '邮箱或密码无效（密码至少 8 位）' });
+            const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+            const hash = await pbkdf2(password, salt);
+            if (action === 'create') {
+              const exists = await db.prepare('SELECT email FROM users WHERE email = ?').bind(email).first();
+              if (exists) return json(400, { message: '该邮箱已存在' });
+              await db.prepare('INSERT INTO users(email, pass_salt, pass_hash, created_at, disabled) VALUES (?,?,?,?,0)').bind(email, salt, hash, nowIso()).run();
+            } else await db.prepare('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE email = ?').bind(salt, hash, email).run();
+            return json(200, { ok: true });
+          }
+          return json(404, { message: '接口不存在' });
+        }
+        if (method === 'POST' && path === '/api/taxonomy') {
+          const tx = await kvGet(db, 'taxonomy', {});
+          const group = String(body.group || ''); const key = String(body.key || '').trim();
+          if (!tx[group] || !key) return json(400, { message: '类目组或键无效' });
+          if (!tx[group].some((x) => x.key === key)) tx[group].push({ key, labels: body.labels || { zh: key, en: key } });
+          await kvSet(db, 'taxonomy', tx);
+          return json(200, { ok: true, taxonomy: tx });
+        }
+        if (method === 'POST' && path === '/api/taxonomy/delete') {
+          const tx = await kvGet(db, 'taxonomy', {});
+          const group = String(body.group || ''); const key = String(body.key || '');
+          if (tx[group]) tx[group] = tx[group].filter((x) => x.key !== key);
+          await kvSet(db, 'taxonomy', tx);
+          return json(200, { ok: true, taxonomy: tx });
+        }
+        if (method === 'GET' && path === '/api/assets')
+          return json(200, { archived: [], taxonomy: await kvGet(db, 'taxonomy', {}), ai: aiPublic(env, settings) });
+        if (method === 'POST' && path === '/api/assets/upload') {
+          const u = await storeAsset(db, body.data, body.name);
+          if (!u) return json(400, { message: '图片数据无效' });
+          return json(200, { ok: true, url: u });
+        }
+        if (method === 'POST' && path === '/api/assets/purge') return json(200, { ok: true });
+        if (method === 'GET' && path === '/api/admin/ai/test') {
+          const cfg = aiConfig(env, settings);
+          if (cfg.apiKey && cfg.model) {
+            try {
+              const resp = await fetch(cfg.baseUrl + '/models', { headers: { authorization: 'Bearer ' + cfg.apiKey } });
+              const data = await resp.json().catch(() => ({}));
+              const models = (data.data || []).map((m) => m.id).filter(Boolean);
+              return json(200, { ok: resp.ok, engine: 'api', baseUrl: cfg.baseUrl, model: cfg.model, models, error: resp.ok ? '' : '接口返回 ' + resp.status });
+            } catch (e) { return json(200, { ok: false, engine: 'api', baseUrl: cfg.baseUrl, model: cfg.model, error: String((e && e.message) || e) }); }
+          }
+          return json(200, { ok: true, engine: 'template', model: 'template', message: '未配置云端大模型，当前使用模板生成' });
+        }
+        if (method === 'POST' && (path === '/api/admin/ai/configure' || path === '/api/admin/ai/settings')) {
+          const next = { ...settings, ai: { baseUrl: String(body.baseUrl || '').slice(0, 300), model: String(body.model || '').slice(0, 120), apiKey: body.apiKey ? String(body.apiKey).slice(0, 300) : (settings.ai && settings.ai.apiKey) || '' } };
+          await kvSet(db, 'settings', next);
+          return json(200, { ok: true, ai: aiPublic(env, next) });
+        }
+        if (method === 'POST' && (path === '/api/admin/ai/generate-listing' || path === '/api/assets/ai')) {
+          const tx = await kvGet(db, 'taxonomy', {});
+          return json(200, await aiListing(env, settings, tx, body));
+        }
+        if (method === 'POST' && path === '/api/admin/ai/packshot')
+          return json(400, { message: '云端兜底不支持抠图生成电商图，请直接上传图片，或在本地完整版用 ComfyUI 生成后再上传。' });
+        return json(404, { message: '接口不存在' });
+      }
+
+      return json(404, { message: '接口不存在' });
+    } catch (e) {
+      return json(500, { message: '服务器错误', detail: String((e && e.message) || e) });
+    }
+  },
+};

@@ -149,6 +149,16 @@ def hydrate(products):
     """补齐派生字段：库存汇总、可用尺码、筛选用 sizeCode。"""
     out = {}
     for p in products:
+        zone = p.get("zone") or "regular"
+        p["zone"] = zone
+        p["visibility"] = "member" if p.get("visibility") == "member" else "public"
+        p["priceVisibility"] = p.get("priceVisibility") if p.get("priceVisibility") in ("public", "member", "hidden") else ("public" if zone == "tail" else "hidden")
+        p["packRule"] = "full_run" if p.get("packRule") == "full_run" else "free"
+        try:
+            p["minPerVariant"] = max(1, int(p.get("minPerVariant") or 5))
+        except (TypeError, ValueError):
+            p["minPerVariant"] = 5
+        p["priceTiers"] = p.get("priceTiers") if isinstance(p.get("priceTiers"), list) else []
         p["totalStock"] = stock_of(p)
         p["sizes"] = size_codes_of(p) or p.get("sizes") or []
         p["sizeCode"] = p.get("sizeCode") or derive_size_code(p)
@@ -215,13 +225,17 @@ def add_log(kind, detail, order_id="", product_id="", result="ok"):
     return entry
 
 
-def public_view(p):
-    """只输出白名单字段，内部字段绝不外泄；批发款不对外输出价格。"""
+def public_view(p, is_member=False):
+    """只输出白名单字段；价格按 priceVisibility 输出：public 全员可见、member 注册可见、hidden 询价。"""
     d = {k: p[k] for k in WHITELIST if k in p}
     d.pop("moq", None)
-    if p.get("zone") == "regular":
+    pv = p.get("priceVisibility") or ("public" if p.get("zone") == "tail" else "hidden")
+    show_price = pv == "public" or (pv == "member" and is_member)
+    d["priceState"] = "public" if show_price else ("login" if pv == "member" else "quote")
+    if not show_price:
         d.pop("price", None)
         d.pop("originalRetail", None)
+        d["priceTiers"] = []
     return d
 
 
@@ -266,10 +280,12 @@ def _expire_orders():
         save_products()
 
 
-def list_products(params):
+def list_products(params, is_member=False):
     release_expired_locks()
     zone = (params.get("zone") or [""])[0]
-    items = [p for p in _products.values() if visible(p)]
+    all_items = [p for p in _products.values() if visible(p)]
+    total_all = len(all_items)
+    items = all_items if is_member else [p for p in all_items if p.get("visibility") != "member"]
     if zone:
         items = [p for p in items if p.get("zone") == zone]
 
@@ -314,8 +330,9 @@ def list_products(params):
     else:
         items.sort(key=lambda x: x.get("addedAt", ""), reverse=True)
 
-    # 排序用原始价格，输出前才做白名单与批发去价处理
-    return {"total": len(items), "products": [public_view(p) for p in items]}
+    # 排序用原始价格，输出前才做白名单与价格可见性处理
+    return {"total": len(items), "totalAll": total_all, "guest": not is_member,
+            "products": [public_view(p, is_member) for p in items]}
 
 
 def _parse_band(band):
@@ -351,14 +368,16 @@ def delist(p, color=None, size=None, qty=None):
     p["stock"] = 0
 
 
-def get_product(pid):
+def get_product(pid, is_member=False):
     release_expired_locks()
     p = _products.get(pid)
     if not p:
         return 404, {"error": "not_found", "message": "商品不存在"}
     if not visible(p):
         return 410, {"error": "gone", "message": "这一款已经下架"}
-    return 200, public_view(p)
+    if not is_member and p.get("visibility") == "member":
+        return 404, {"error": "member_only", "message": "该款式注册后可见"}
+    return 200, public_view(p, is_member)
 
 
 def order_color_image(pid, color):
@@ -534,6 +553,11 @@ def _clean_enquiry_items(items):
             return None, (409, {"message": f"{prod['id']} ({color}/{size}) 暂无库存，请更新后再提交。"})
         if zone == "tail" and qty > matched_stock:
             return None, (409, {"message": f"尾货 {prod['id']} ({color}/{size}) 当前库存仅 {matched_stock} 件。"})
+        if zone == "regular" and prod.get("packRule") != "full_run":
+            min_per = prod.get("minPerVariant") or 5
+            if qty < min_per:
+                return None, (400, {"error": "min_per_variant",
+                                    "message": f"{prod['id']} ({color}/{size}) 散批每码至少 {min_per} 件。"})
         unit_price = int(prod.get("price") or 0) if zone == "tail" else 0
         cleaned.append({
             "styleId": prod["id"],
@@ -553,14 +577,14 @@ def _clean_enquiry_items(items):
     minimum = min_pieces()
     if total_qty < minimum:
         return None, (400, {"error": "moq",
-                            "message": f"每笔订单至少 {minimum} 件，当前 {total_qty} 件。"})
+                            "message": f"每笔订单至少 {minimum} 件（可多款混批），当前 {total_qty} 件。"})
     if tail_qty > 0 and wholesale_qty == 0:
         return None, (400, {"error": "tail_requires_wholesale",
                             "message": "尾货须与批发款一起下单，请先加入批发款。"})
-    if CONFIG.get("order", {}).get("fullRun", True):
+    if True:
         runs = {}
         for it in cleaned:
-            if it["zone"] == "regular":
+            if it["zone"] == "regular" and (_products.get(it["styleId"]) or {}).get("packRule") == "full_run":
                 runs.setdefault((it["styleId"], it["color"]), {})[it["size"]] = it["qty"]
         for (style_id, color), by_size in runs.items():
             prod = _products.get(style_id) or {}
@@ -572,7 +596,7 @@ def _clean_enquiry_items(items):
             qtys = [by_size.get(size, 0) for size in in_stock_sizes]
             if qtys and (any(q <= 0 for q in qtys) or len(set(qtys)) != 1):
                 return None, (400, {"error": "full_run",
-                                    "message": f"批发款须齐码整手：{style_id}（{color}）各尺码数量须一致且齐码。"})
+                                    "message": f"该款为齐码整手：{style_id}（{color}）各尺码数量须一致且齐码。"})
     return {
         "items": cleaned,
         "totalQty": total_qty,
@@ -894,14 +918,32 @@ def save_direct_product(body):
 
 
     publish = body.get("publish") is True
-    price = 0
+    try:
+        price = float(body.get("price") or 0)
+    except (TypeError, ValueError):
+        price = 0
     if zone == "tail":
-        try:
-            price = int(float(body.get("price") or 0))
-        except (TypeError, ValueError):
-            price = 0
+        price = int(price)
         if price <= 0:
             return 400, {"message": "尾货须填写大于 0 的售价"}
+    visibility = "member" if body.get("visibility") == "member" else "public"
+    price_visibility = body.get("priceVisibility") if body.get("priceVisibility") in ("public", "member", "hidden") else ("public" if zone == "tail" else "hidden")
+    if price_visibility != "hidden" and price <= 0:
+        return 400, {"message": "价格设为公开/注册可见时须填写大于 0 的批发价"}
+    pack_rule = "full_run" if body.get("packRule") == "full_run" else "free"
+    try:
+        min_per_variant = max(1, int(body.get("minPerVariant") or 5))
+    except (TypeError, ValueError):
+        min_per_variant = 5
+    price_tiers = []
+    for tier in body.get("priceTiers") or []:
+        if isinstance(tier, dict):
+            try:
+                mq, tp = int(tier.get("minQty") or 0), float(tier.get("price") or 0)
+            except (TypeError, ValueError):
+                continue
+            if mq > 0 and tp > 0:
+                price_tiers.append({"minQty": mq, "price": tp})
 
     seen_codes = set()
     total_bytes = 0
@@ -1046,7 +1088,15 @@ def save_direct_product(body):
             "sizeCode": all_sizes[0] if len(all_sizes) == 1 else "MULTI",
             "totalStock": total_stock,
             "price": price,
-            "status": "on_sale" if publish else "off_sale",
+            "visibility": visibility,
+            "priceVisibility": price_visibility,
+            "packRule": pack_rule,
+            "minPerVariant": min_per_variant,
+            "priceTiers": price_tiers,
+            "measurements": body.get("measurements") if isinstance(body.get("measurements"), (str, dict, list)) else "",
+            "materialNote": str(body.get("materialNote") or "")[:500],
+            "leadTime": str(body.get("leadTime") or "")[:200],
+            "status": "on_sale" if publish else ((existing or {}).get("status") or "draft"),
             "addedAt": (existing or {}).get("addedAt") or now_iso(),
             "tags": ["new_arrival"] if zone == "tail" else ["core"],
             "listing": {"description": descriptions},
@@ -1055,7 +1105,7 @@ def save_direct_product(body):
             grade = str(body.get("grade") or "A").upper()[:1] or "A"
             prod["grade"] = grade if grade in ("A", "B", "C") else "A"
             prod["reason"] = str(body.get("reason") or "sample")
-            prod["defectNote"] = ASSETS.LEX_DEFECT.get(prod["grade"], ASSETS.LEX_DEFECT["A"])
+            prod["defectNote"] = str(body.get("defectNote") or "").strip()[:1000] or ASSETS.LEX_DEFECT.get(prod["grade"], ASSETS.LEX_DEFECT["A"])
             prod["originalRetail"] = int(float(body.get("originalRetail") or 0))
         _products[pid] = prod
         DB.upsert_one("products", pid, prod)
@@ -1065,7 +1115,7 @@ def save_direct_product(body):
 
 def set_product_status(body):
     ids, status = body.get("ids", [body.get("id")]), body.get("status")
-    if not isinstance(ids, list) or not ids or not all(isinstance(pid, str) for pid in ids) or status not in ("on_sale", "off_sale"):
+    if not isinstance(ids, list) or not ids or not all(isinstance(pid, str) for pid in ids) or status not in ("on_sale", "off_sale", "draft"):
         return 400, {"message": "商品或目标状态无效"}
     ids = list(dict.fromkeys(ids))
     with _state_lock:
@@ -1073,7 +1123,7 @@ def set_product_status(body):
         products = [_products.get(pid) for pid in ids]
         if any(p is None for p in products):
             return 404, {"message": "部分商品不存在，请刷新后重试"}
-        if any(p["status"] not in ("on_sale", "off_sale") or stock_of(p) <= 0 for p in products):
+        if any(p["status"] not in ("on_sale", "off_sale", "draft") or stock_of(p) <= 0 for p in products):
             return 409, {"message": "锁定、售罄或无库存商品不能上下架"}
         changed = [p for p in products if p["status"] != status]
         if changed:
@@ -1493,10 +1543,10 @@ class Handler(BaseHTTPRequestHandler):
                     "bank": bool(gateways.setting("BANK_INSTRUCTIONS")),
                 }})
         if path == "/api/products":
-            return self._json(200, list_products(params))
+            return self._json(200, list_products(params, bool(self._identity("customer"))))
         if path.startswith("/api/products/"):
             pid = path.rsplit("/", 1)[-1]
-            code, payload = get_product(pid)
+            code, payload = get_product(pid, bool(self._identity("customer")))
             return self._json(code, payload)
         if path == "/api/admin/users":
             with _state_lock:

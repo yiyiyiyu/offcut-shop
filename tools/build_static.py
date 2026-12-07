@@ -707,14 +707,19 @@ def write_data_js(cfg, taxonomy, products, out_dir):
 
 
 def public_view(product):
+    """静态导出 = 访客视角：只含访客可见商品，价格仅公开价可见。"""
     fields = ("id", "zone", "slug", "title", "category", "gender", "style", "scene", "fabric",
               "colors", "sizeCode", "sizes", "totalStock", "measurements", "price", "originalRetail",
               "status", "images", "addedAt", "tags", "assetId", "listing", "audience", "leadTime",
-              "materialNote", "coverImage")
+              "materialNote", "coverImage", "visibility", "priceVisibility", "packRule",
+              "minPerVariant", "priceTiers", "grade", "reason", "defectNote")
     data = {k: product[k] for k in fields if k in product}
-    if product.get("zone") == "regular":
+    pv = product.get("priceVisibility") or ("public" if product.get("zone") == "tail" else "hidden")
+    data["priceState"] = "public" if pv == "public" else ("login" if pv == "member" else "quote")
+    if pv != "public":
         data.pop("price", None)
         data.pop("originalRetail", None)
+        data["priceTiers"] = []
     return data
 
 
@@ -796,6 +801,8 @@ def main():
     global I18N_LABELS
     I18N_LABELS = load_i18n_labels()
     products = read_products(args.source)
+    # 静态站只导出访客可见款：注册专属款只经 API 下发，不进 SEO 页与公开快照
+    products = [p for p in products if p.get("visibility") != "member"]
     # 站点根地址优先级：命令行 → 环境变量 → server/config.json 的 site.publicUrl → Cloudflare 部署地址
     base = (args.base_url
             or os.environ.get("SITE_BASE_URL")
