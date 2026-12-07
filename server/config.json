@@ -5,7 +5,11 @@
     "tagline": "Apparel wholesale. Find your next collection.",
     "currency": "CNY",
     "currencySymbol": "¥",
-    "publicUrl": "https://offcutwholesale.com"
+    "publicUrl": "https://offcut-shop.pages.dev",
+    "contact": {
+      "whatsapp": "+8619857119953",
+      "wechat": ""
+    }
   },
   "server": {
     "host": "127.0.0.1",
