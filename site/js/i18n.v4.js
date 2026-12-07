@@ -13,21 +13,21 @@
       home: {
         eyebrow: 'Wholesale collection · SS26',
         titleA: 'Built to be', titleB: 'reordered.', titleC: 'Offcut.',
-        lead: "Wholesale styles with full size runs and multiple colourways. Minimum {n} pieces per colour and size.",
+        lead: "Wholesale styles with full size runs and multiple colourways. Minimum {n} pieces per order.",
         ctaPrimary: 'VIEW COLLECTION', ctaSecondary: 'LAST CALL',
-        metaStyles: 'Styles in stock', metaColours: 'Colourways', metaMoq: 'Min. per colour/size',
+        metaStyles: 'Styles in stock', metaColours: 'Colourways', metaMoq: 'Min. per order',
         entry1: { index: '01 / COLLECTION', title: 'Always available.', sub: 'WHOLESALE',
-          text: 'Six core styles, three to four colourways each, full size runs. Reorder any time; prices quoted per order.', cta: 'VIEW COLLECTION' },
+          text: 'Core styles in full size runs and multiple colourways. Reorder any time; prices quoted per order.', cta: 'VIEW COLLECTION' },
         entry2: { index: '02 / LAST CALL', title: 'The last few.', sub: 'DEADSTOCK',
-          text: 'Single pieces, one of each, graded and measured. A small side line — {n} pieces minimum.', cta: 'SEE LAST CALL' },
+          text: 'Limited deadstock pieces, graded and measured. A side line — order together with wholesale styles, {n} pieces minimum per order.', cta: 'SEE LAST CALL' },
         latestEyebrow: 'Just in', latestTitle: 'Latest arrivals'
       },
       list: {
         regular: { flag: 'WHOLESALE · ALWAYS AVAILABLE', title: 'Collection',
           lead: 'Core styles with full size runs and multiple colourways, replenished all season. Prices on request — build a selection and send it as an enquiry.' },
         tail: { flag: 'LAST CALL · ONE OF EACH', title: 'Last call',
-          lead: 'Single pieces, one of each, graded and measured. A side line: build a selection of {n} pieces or more.' },
-        countRegular: 'STYLES · REPLENISHABLE', countTail: 'PIECES · ONE OF EACH',
+          lead: 'Limited deadstock pieces, graded and measured. A side line: add them to a wholesale enquiry of {n} pieces or more.' },
+        countRegular: 'STYLES · REPLENISHABLE', countTail: 'PIECES · LIMITED STOCK',
         filters: { colour: 'COLOUR', fabric: 'FABRIC' }
       },
       card: {
@@ -36,7 +36,7 @@
       },
       product: {
         colourLabel: 'COLOUR', sizeLabel: 'SIZE', qty: 'QTY',
-        coloursCount: '{n} COLOURS', moqNote: 'MINIMUM {n} PER COLOUR / SIZE',
+        coloursCount: '{n} COLOURS', moqNote: 'MINIMUM {n} PER ORDER',
         stockLeft: '{n} IN STOCK', addEnquiry: 'ADD TO ENQUIRY',
         viewEnquiry: 'VIEW ENQUIRY ({n})', matrixHint: 'ENTER QUANTITIES — LEAVE 0 TO SKIP',
         belowMoq: 'MIN {n}', totalPieces: '{n} PIECES', enquiryNote: 'Enquiries are quoted per order. No payment is taken here.',
@@ -114,20 +114,20 @@
       home: {
         eyebrow: '服装批发',
         titleA: '可以一直', titleB: '补货的款。', titleC: 'OFFCUT',
-        lead: "批发款齐码、多色可选，每色每码 {n} 件起订。",
+        lead: "批发款齐码、多色可选，每单 {n} 件起订。",
         ctaPrimary: '查看批发', ctaSecondary: '尾货特价',
-        metaStyles: '在售款数', metaColours: '颜色数', metaMoq: '每色每码起订',
+        metaStyles: '在售款数', metaColours: '颜色数', metaMoq: '每单起订',
         entry1: { index: '01 / 批发', title: '一直有货。', sub: '批发',
           text: '六款核心单品，每款三到四个颜色，尺码齐全，随时可复购，价格按单报价。', cta: '查看批发' },
         entry2: { index: '02 / 尾货特价', title: '剩下的几件。', sub: '尾货孤品',
-          text: '单件孤品，每款仅一件，逐件定级实测。作为补充线，{n} 件起订。', cta: '进入尾货区' },
+          text: '限量尾货现货，逐件定级实测。作为补充线，与批发款凑满 {n} 件起订。', cta: '进入尾货区' },
         latestEyebrow: '最新到货', latestTitle: '刚刚到货'
       },
       list: {
         regular: { flag: '批发 · 稳定供货', title: '批发',
           lead: '核心款，尺码齐全、多色可选、整季可补货。价格面议，选好颜色与数量后提交询盘即可。' },
         tail: { flag: '尾货特价 · 每件仅一件', title: '尾货特价',
-          lead: '单件孤品，每件都标注成因、等级与实测尺寸。作为补充线，选满 {n} 件起订。' },
+          lead: '限量尾货现货，每件都标注成因、等级与实测尺寸。作为补充线，与批发款凑满 {n} 件起订。' },
         countRegular: '款 · 可复购', countTail: '件 · 每件仅一件',
         filters: { colour: '颜色', fabric: '面料' }
       },
@@ -137,7 +137,7 @@
       },
       product: {
         colourLabel: '颜色', sizeLabel: '尺码', qty: '数量',
-        coloursCount: '{n} 个颜色', moqNote: '每色每码 {n} 件起', stockLeft: '库存 {n}',
+        coloursCount: '{n} 个颜色', moqNote: '每单 {n} 件起', stockLeft: '库存 {n}',
         addEnquiry: '加入询盘单', viewEnquiry: '查看询盘单（{n}）',
         matrixHint: '填写数量，留 0 表示不选', belowMoq: '至少 {n} 件',
         totalPieces: '{n} 件', enquiryNote: '询盘后按单报价，此处不收款。',
@@ -175,7 +175,7 @@
         details: {
           titleEn: '标题 · 英文', titleZh: '标题 · 中文', titleEs: '标题 · 西语', titleFr: '标题 · 法语',
           code: '款号', category: '品类', style: '风格', scene: '场景', fabric: '面料',
-          moq: '每色每码起订', price: '成本价（内部）',
+          moq: '每单起订', price: '成本价（内部）',
           colours: '颜色与库存', stock: '库存', sizes: '尺码',
           save: '保存信息', saved: '已保存', missing: '还缺：{list}',
           noImages: '请先给这一款出图'
@@ -215,9 +215,9 @@
       home: {
         eyebrow: 'Colección mayorista · OI26',
         titleA: 'Hecha para', titleB: 'reponer.', titleC: 'Offcut.',
-        lead: "Colección mayorista con varios colores y tallas completas. Mínimo {n} prendas por color y talla.",
+        lead: "Colección mayorista con varios colores y tallas completas. Mínimo {n} prendas por pedido.",
         ctaPrimary: 'VER COLECCIÓN', ctaSecondary: 'ÚLTIMA LLAMADA',
-        metaStyles: 'Modelos en stock', metaColours: 'Colores', metaMoq: 'Mín. por color/talla',
+        metaStyles: 'Modelos en stock', metaColours: 'Colores', metaMoq: 'Mín. por pedido',
         entry1: { index: '01 / COLECCIÓN', title: 'Siempre disponible.', sub: 'MAYORISTA',
           text: 'Seis modelos básicos, de tres a cuatro colores cada uno, tallas completas. Reposición en cualquier momento; precio según pedido.', cta: 'VER COLECCIÓN' },
         entry2: { index: '02 / ÚLTIMA LLAMADA', title: 'Las últimas.', sub: 'STOCK FINAL',
@@ -238,7 +238,7 @@
       },
       product: {
         colourLabel: 'COLOR', sizeLabel: 'TALLA', qty: 'CANT.',
-        coloursCount: '{n} COLORES', moqNote: 'MÍNIMO {n} POR COLOR / TALLA',
+        coloursCount: '{n} COLORES', moqNote: 'MÍNIMO {n} POR PEDIDO',
         stockLeft: '{n} EN STOCK', addEnquiry: 'AÑADIR A LA CONSULTA',
         viewEnquiry: 'VER CONSULTA ({n})', matrixHint: 'INTRODUCE CANTIDADES — 0 PARA OMITIR',
         belowMoq: 'MÍN. {n}', totalPieces: '{n} PRENDAS', enquiryNote: 'Las consultas se presupuestan por pedido. Aquí no se cobra.',
@@ -318,7 +318,7 @@
         titleA: 'Faites pour', titleB: 'être réassorties.', titleC: 'Offcut.',
         lead: "Collection de gros en plusieurs coloris et dans toutes les tailles. Minimum {n} pièces par coloris et taille.",
         ctaPrimary: 'VOIR LA COLLECTION', ctaSecondary: 'DERNIÈRE CHANCE',
-        metaStyles: 'Modèles en stock', metaColours: 'Coloris', metaMoq: 'Min. par coloris/taille',
+        metaStyles: 'Modèles en stock', metaColours: 'Coloris', metaMoq: 'Min. par commande',
         entry1: { index: '01 / COLLECTION', title: 'Toujours disponible.', sub: 'GROS',
           text: 'Six modèles permanents, trois à quatre coloris chacun, toutes les tailles. Réassort à tout moment ; prix sur devis.', cta: 'VOIR LA COLLECTION' },
         entry2: { index: '02 / DERNIÈRE CHANCE', title: 'Les dernières.', sub: 'FINS DE SÉRIE',
@@ -339,7 +339,7 @@
       },
       product: {
         colourLabel: 'COULEUR', sizeLabel: 'TAILLE', qty: 'QTÉ',
-        coloursCount: '{n} COLORIS', moqNote: 'MINIMUM {n} PAR COULEUR / TAILLE',
+        coloursCount: '{n} COLORIS', moqNote: 'MINIMUM {n} PAR COMMANDE',
         stockLeft: '{n} EN STOCK', addEnquiry: 'AJOUTER À LA DEMANDE',
         viewEnquiry: 'VOIR LA DEMANDE ({n})', matrixHint: 'SAISISSEZ LES QUANTITÉS — 0 POUR IGNORER',
         belowMoq: 'MIN. {n}', totalPieces: '{n} PIÈCES', enquiryNote: 'Les demandes sont devisées par commande. Aucun paiement ici.',
@@ -348,7 +348,7 @@
       enquiry: {
         eyebrow: 'Demande de gros', title: 'Demande',
         lead: 'Vérifiez les pièces et quantités, puis envoyez. Nous répondons avec prix et délais.',
-        emptyTitle: 'Votre demande est vide', emptyText: 'Ouvrez un modèle de la collection et saisissez les quantités par couleur et taille.',
+        emptyTitle: 'Votre demande est vide', emptyText: 'Ouvrez un modèle de la collection et saisissez les quantités par commande.',
         items: 'LIGNES', qty: 'QTÉ', pieces: '{n} PIÈCES', total: 'TOTAL PIÈCES',
         contactTitle: 'VOS COORDONNÉES', name: 'NOM', company: 'SOCIÉTÉ', email: 'E-MAIL',
         whatsapp: 'WHATSAPP / WECHAT', note: 'NOTE',

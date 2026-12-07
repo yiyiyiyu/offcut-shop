@@ -239,25 +239,29 @@ def _expire_orders():
     now = datetime.now(timezone(timedelta(hours=8)))
     changed = False
     for oid, order in list(_orders.items()):
-        if order["status"] != "pending" or order.get("captureStarted"):
+        if order.get("captureStarted"):
+            continue
+        status = order.get("status")
+        if status not in ("pending", "awaiting_confirm"):
             continue
         lock_until = order.get("lockUntil")
-        if not lock_until:
+        if lock_until:
+            until = datetime.fromisoformat(lock_until)
+            if until.tzinfo is None:
+                until = until.replace(tzinfo=timezone(timedelta(hours=8)))
+        elif status == "awaiting_confirm":
+            created = datetime.fromisoformat(order.get("createdAt") or now.isoformat())
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone(timedelta(hours=8)))
+            until = created + timedelta(days=7)
+        else:
             continue
-        until = datetime.fromisoformat(lock_until)
-        if until.tzinfo is None:
-            until = until.replace(tzinfo=timezone(timedelta(hours=8)))
         if now > until:
             order["status"] = "expired"
             order["closedAt"] = now_iso()
+            commerce._release_tail_locks(sys.modules[__name__], order)
             changed = True
-            if order.get("kind") == "tail":
-                for pid in order.get("items") or []:
-                    prod = _products.get(pid)
-                    if prod and prod.get("status") == "locked":
-                        prod["status"] = "on_sale"
-                        changed = True
-            add_log("lock_expired", "锁定超时，库存释放", oid, ",".join(order.get("items") or []))
+            add_log("lock_expired", "订单超时未付款，库存释放", oid, ",".join(order.get("items") or []))
     if changed:
         save_products()
 
@@ -550,6 +554,25 @@ def _clean_enquiry_items(items):
     if total_qty < minimum:
         return None, (400, {"error": "moq",
                             "message": f"每笔订单至少 {minimum} 件，当前 {total_qty} 件。"})
+    if tail_qty > 0 and wholesale_qty == 0:
+        return None, (400, {"error": "tail_requires_wholesale",
+                            "message": "尾货须与批发款一起下单，请先加入批发款。"})
+    if CONFIG.get("order", {}).get("fullRun", True):
+        runs = {}
+        for it in cleaned:
+            if it["zone"] == "regular":
+                runs.setdefault((it["styleId"], it["color"]), {})[it["size"]] = it["qty"]
+        for (style_id, color), by_size in runs.items():
+            prod = _products.get(style_id) or {}
+            in_stock_sizes = []
+            for c in prod.get("colors") or []:
+                if c.get("code") == color:
+                    in_stock_sizes = [str(s.get("code", "")).upper() for s in c.get("sizes") or []
+                                      if int(s.get("stock", 0) or 0) > 0]
+            qtys = [by_size.get(size, 0) for size in in_stock_sizes]
+            if qtys and (any(q <= 0 for q in qtys) or len(set(qtys)) != 1):
+                return None, (400, {"error": "full_run",
+                                    "message": f"批发款须齐码整手：{style_id}（{color}）各尺码数量须一致且齐码。"})
     return {
         "items": cleaned,
         "totalQty": total_qty,
@@ -1505,6 +1528,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"users": users, "summary": summary})
         if path == "/api/admin/settings":
             return self._json(200, {"minPieces": min_pieces(),
+                                    "fullRun": bool(CONFIG.get("order", {}).get("fullRun", True)),
                                     "currency": CONFIG["site"]["currency"],
                                     "bankInstructions": gateways.setting("BANK_INSTRUCTIONS")})
         if path == "/api/admin/logs":
@@ -1661,9 +1685,12 @@ class Handler(BaseHTTPRequestHandler):
             if not 1 <= value <= 100000:
                 return self._json(400, {"message": "起订量需在 1–100000 之间"})
             CONFIG.setdefault("order", {})["minPieces"] = value
+            if "fullRun" in body:
+                CONFIG["order"]["fullRun"] = bool(body.get("fullRun"))
             save_config()
             add_log("settings", f"起订量更新为 {value} 件")
-            return self._json(200, {"minPieces": value})
+            return self._json(200, {"minPieces": value,
+                                    "fullRun": bool(CONFIG["order"].get("fullRun", True))})
         if path == "/api/admin/enquiries/status":
             return self._json(*set_enquiry_status(body))
         if path == "/api/admin/users/create":

@@ -1,6 +1,6 @@
 /* OFFCUT — Storefront v4
    - Wholesale-first: collection with colourways + size runs + enquiry flow
-   - Deadstock kept as a smaller side line (50-piece selection, auto-delist)
+   - Deadstock kept as a smaller side line (100-piece minimum per order, reserved on confirm, auto-delist on payment)
    - Workbench: SCAN → RETOUCH → DETAILS → PUBLISH, one style at a time
    - Four languages, one on screen at a time
 */
@@ -402,8 +402,10 @@
       state.mode = 'local';
       // 纯静态托管（无后端）时，用构建脚本写入的 data.js 渲染目录
       state.products = Array.isArray(DEMO.products) ? DEMO.products : [];
+      state.taxonomy = DEMO.taxonomy || null;
       if (DEMO.minPieces) state.minPieces = Number(DEMO.minPieces) || 100;
       if (DEMO.site && DEMO.site.currency) state.checkout = { currency: DEMO.site.currency };
+      loadLocal();
     }).then(function () {
       applyChrome();
       render();
@@ -413,7 +415,7 @@
     });
   }
 
-  /* ---------------- live refresh (1s) ---------------- */
+  /* ---------------- live refresh (5s) ---------------- */
 
   var pollState = { busy: false, products: '', activity: '', admin: '' };
 
@@ -426,7 +428,7 @@
 
   function startPolling() {
     if (state.mode !== 'api') return;
-    setInterval(pollOnce, 1000);
+    setInterval(pollOnce, 5000);
   }
 
   function pollOnce() {
@@ -610,6 +612,37 @@
         : ('Minimum ' + minPieces() + ' pieces per order (' + enquiryCount() + ' now)'), 'warn');
       return;
     }
+    var regQty = 0, tailQty = 0;
+    state.enquiry.forEach(function (it) { if (it.zone === 'tail') tailQty += int(it.qty, 0); else regQty += int(it.qty, 0); });
+    if (tailQty > 0 && regQty === 0) {
+      toast(state.lang === 'zh' ? '尾货须与批发款一起下单，请先加入批发款' : 'Deadstock must be ordered together with wholesale styles', 'warn');
+      return;
+    }
+    var byRun = {};
+    state.enquiry.forEach(function (it) {
+      if (it.zone !== 'tail') {
+        var k = it.styleId + ':' + it.color;
+        (byRun[k] = byRun[k] || {})[it.size] = int(it.qty, 0);
+      }
+    });
+    var runBad = '';
+    Object.keys(byRun).forEach(function (k) {
+      if (runBad) return;
+      var parts = k.split(':');
+      var p = state.products.filter(function (x) { return x.id === parts[0]; })[0];
+      if (!p) return;
+      var col = (p.colors || []).filter(function (c) { return c.code === parts[1]; })[0];
+      if (!col) return;
+      var qtys = (col.sizes || []).filter(function (s) { return int(s.stock, 0) > 0; })
+        .map(function (s) { return byRun[k][s.code] || 0; });
+      if (qtys.length && qtys.some(function (q) { return q !== qtys[0] || q <= 0; })) runBad = k;
+    });
+    if (runBad) {
+      toast(state.lang === 'zh'
+        ? ('批发款须齐码整手：同一颜色各尺码数量须一致且齐码（' + runBad + '）')
+        : ('Wholesale styles need full size runs: equal quantities across sizes per colour (' + runBad + ')'), 'warn');
+      return;
+    }
     var contact = {
       name: ($('#enqName') || {}).value || '',
       company: ($('#enqCompany') || {}).value || '',
@@ -672,7 +705,14 @@
     var search = (f.query || '').toLowerCase().trim();
     var list = state.products.filter(function (p) {
       if (p.zone !== zone || !isVisible(p)) return false;
-      if (search && [p.id].concat(Object.values(p.title || {})).join(' ').toLowerCase().indexOf(search) < 0) return false;
+      if (search) {
+        var hay = [p.id, p.category, p.style, p.scene, p.fabric,
+          txLabel('category', p.category), txLabel('style', p.style), txLabel('scene', p.scene), txLabel('fabric', p.fabric)]
+          .concat(Object.values(p.title || {}))
+          .concat((p.colors || []).map(function (c) { return c.code + ' ' + txLabel('color', c.code); }))
+          .join(' ').toLowerCase();
+        if (hay.indexOf(search) < 0) return false;
+      }
       if (f.gender && (p.gender || 'unisex') !== f.gender) return false;
       if (f.category && p.category !== f.category) return false;
       if (f.style && p.style !== f.style) return false;
@@ -786,6 +826,27 @@
       esc(t('common.all')) + '</button>' + chips + '</div></div>';
   }
 
+  function categoryRows(zone, catKeys) {
+    var items = (state.taxonomy && state.taxonomy.category) || [];
+    var groups = (state.taxonomy && state.taxonomy.category_groups) || [];
+    var byKey = {};
+    items.forEach(function (it) { byKey[it.key] = it; });
+    var grouped = {};
+    var plain = [];
+    catKeys.forEach(function (k) {
+      var g = byKey[k] && byKey[k].group;
+      if (g) (grouped[g] = grouped[g] || []).push(k); else plain.push(k);
+    });
+    var html = plain.length ? filterRow('category', t('list.filters.category'), plain, zone) : '';
+    groups.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (g) {
+      if (grouped[g.key] && grouped[g.key].length) html += filterRow('category', txLabel('category_groups', g.key), grouped[g.key], zone);
+    });
+    Object.keys(grouped).forEach(function (g) {
+      if (!groups.some(function (x) { return x.key === g; })) html += filterRow('category', g, grouped[g], zone);
+    });
+    return html;
+  }
+
   function filterBar(zone) {
     var products = state.products.filter(function (p) { return p.zone === zone && isVisible(p); });
     function unique(items) { return Array.from(new Set(items.filter(Boolean))); }
@@ -800,12 +861,21 @@
         return (c.sizes || []).filter(function (s) { return s.stock > 0; }).map(function (s) { return s.code; });
       });
     }));
-    var rows = filterRow('gender', state.lang === 'zh' ? '男女款' : 'GENDER', ['women', 'men', 'unisex'], zone) +
-      filterRow('category', t('list.filters.category'), keys('category'), zone) +
-      filterRow('style', t('list.filters.style'), keys('style'), zone) +
-      filterRow('scene', t('list.filters.occasion'), keys('scene'), zone) +
-      filterRow('color', t('list.filters.colour'), colorKeys, zone) +
-      filterRow('sizeCode', t('list.filters.size'), sizeKeys, zone, 'size');
+    function ordered(group, list) {
+      var items = (state.taxonomy && state.taxonomy[group]) || [];
+      var rank = {};
+      items.forEach(function (it, i) { rank[it.key] = (it.groupOrder || 0) * 1000 + (it.order || i); });
+      return list.slice().sort(function (a, b) {
+        return (rank[a] == null ? 99999 : rank[a]) - (rank[b] == null ? 99999 : rank[b]);
+      });
+    }
+    var rows = filterRow('gender', state.lang === 'zh' ? '男女款' : 'GENDER', keys('gender'), zone) +
+      categoryRows(zone, ordered('category', keys('category'))) +
+      filterRow('style', t('list.filters.style'), ordered('style', keys('style')), zone) +
+      filterRow('scene', t('list.filters.occasion'), ordered('scene', keys('scene')), zone) +
+      filterRow('fabric', t('list.filters.fabric'), ordered('fabric', keys('fabric')), zone) +
+      filterRow('color', t('list.filters.colour'), ordered('color', colorKeys), zone) +
+      filterRow('sizeCode', t('list.filters.size'), ordered('size', sizeKeys), zone, 'size');
     if (zone === 'tail') {
       var bands = ['0-199', '200-399', '400-699', '700+'].filter(function (band) {
         return products.some(function (product) { return matchesBand(product.price, band); });
@@ -844,31 +914,31 @@
         latestTitle: 'Latest wholesale arrivals',
         latestSub: 'Replenishable core styles with multi-colour options',
         tailTitle: 'One-off deadstock',
-        tailSub: 'Single sample & surplus pieces — graded, measured, ready to ship.',
+        tailSub: 'Limited deadstock pieces — graded, measured, ready to ship. Sold out means gone.',
         tailEmpty: 'New deadstock pieces are inspected and added regularly.',
         pillars: [
           ['Fabric & QC', 'Every style graded with clear spec sheets'],
           ['Size Matrix', 'Order across colours and sizes in one click'],
           ['48h Quote', 'Direct factory pricing & flexible lead times'],
-          ['One-Offs', 'Verified single-piece deadstock at clear prices']
+          ['Deadstock', 'Verified limited deadstock at clear prices']
         ]
       },
       zh: {
         kicker: 'SS26 服装陈列室 · 工厂直供',
-        h1: '面向全球买手的极简服装批发与孤品精选。',
+        h1: '面向全球买手的服装批发与尾货精选。',
         lead: '齐码多色、现货库存透明可见。按色码矩阵加入采购清单，48 小时内为您提供正式阶梯报价与交期。',
         catTitle: '按品类探索',
         catSub: '快速筛选常青现货与季节主力款',
         latestTitle: '批发上新精选',
         latestSub: '支持多色选货与持续补货的核心款式',
-        tailTitle: '孤品尾货专区',
-        tailSub: '每款仅此一件，已完成成色分级与实拍，付款即发。',
+        tailTitle: '尾货专区',
+        tailSub: '限量现货，已完成成色分级与实拍，付款即发，售完不补。',
         tailEmpty: '新一期孤品尾货正在整理质检中，敬请期待。',
         pillars: [
           ['严选面料品控', '成分、版型与成色透明标注'],
           ['色码矩阵下单', '多色全码批量录入，高效提交询盘'],
           ['48小时快速报价', '工厂直供阶梯价，支持全球多币种'],
-          ['尾货一物一拍', '孤品单件明码实价，拍下即锁库存']
+          ['尾货限量现货', '明码实价，确认订单即预留库存']
         ]
       },
       es: {
@@ -910,9 +980,11 @@
     }[state.lang] || {};
     var regStyles = state.products.filter(function (p) { return p.zone === 'regular' && isVisible(p); });
     var tailStyles = state.products.filter(function (p) { return p.zone === 'tail' && isVisible(p); });
-    var categories = (state.taxonomy && state.taxonomy.category || []).slice(0, 8);
     var catCounts = {};
-    regStyles.forEach(function (p) { catCounts[p.category] = (catCounts[p.category] || 0) + 1; });
+    var regCounts = {};
+    regStyles.forEach(function (p) { regCounts[p.category] = (regCounts[p.category] || 0) + 1; });
+    regStyles.concat(tailStyles).forEach(function (p) { catCounts[p.category] = (catCounts[p.category] || 0) + 1; });
+    var categories = (state.taxonomy && state.taxonomy.category || []).filter(function (c) { return catCounts[c.key] > 0; }).slice(0, 8);
 
     return '<div class="wrap market-wrap">' +
       '<section class="showroom-hero">' +
@@ -947,7 +1019,7 @@
         '<div class="category-grid">' +
           categories.map(function (c) {
             var cnt = catCounts[c.key] || 0;
-            return '<a class="category-tile" href="#/regular/' + encodeURIComponent(c.key) + '">' +
+            return '<a class="category-tile" href="#/' + (regCounts[c.key] ? 'regular/' + encodeURIComponent(c.key) : 'tail') + '">' +
               '<strong>' + esc(txLabel('category', c.key)) + '</strong>' +
               '<span>' + cnt + (state.lang === 'zh' ? ' 款' : ' styles') + '</span></a>';
           }).join('') +

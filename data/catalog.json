@@ -1,216 +1,216 @@
 {
- "generatedAt": "2026-11-27T20:59:13",
- "products": [
-  {
-   "id": "RG-A188A0",
-   "zone": "regular",
-   "slug": "rg-a188a0",
-   "title": {
-    "zh": "复古盘扣立领夹克",
-    "en": "Vintage Frog Button Stand Collar Jacket",
-    "es": "Chaqueta de cuello alto con botones de rana vintage",
-    "fr": "Veste col montant à boutons-paons vintage"
-   },
-   "category": "outerwear",
-   "gender": "unisex",
-   "style": "minimal",
-   "scene": "daily",
-   "fabric": "",
-   "colors": [
+  "generatedAt": "2026-11-27T20:59:13",
+  "products": [
     {
-     "code": "caramel",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
+      "id": "RG-A188A0",
+      "zone": "regular",
+      "slug": "rg-a188a0",
+      "title": {
+        "zh": "复古盘扣立领夹克",
+        "en": "Vintage Frog Button Stand Collar Jacket",
+        "es": "Chaqueta de cuello alto con botones de rana vintage",
+        "fr": "Veste col montant à boutons-paons vintage"
       },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/caramel/01_ed5cd7.jpg",
-      "outline": "",
-      "details": []
-     }
+      "category": "jackets",
+      "gender": "unisex",
+      "style": "vintage",
+      "scene": "daily",
+      "fabric": "",
+      "colors": [
+        {
+          "code": "caramel",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/caramel/01_ed5cd7.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "white",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/white/01_38ff28.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/black/01_cd75e1.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "indigo",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/indigo/01_406105.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "red",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/red/01_1958d4.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "brick_red",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/brick_red/01_f32a22.jpg",
+            "outline": "",
+            "details": []
+          }
+        }
+      ],
+      "sizeCode": "MULTI",
+      "sizes": [
+        "M",
+        "L"
+      ],
+      "totalStock": 120,
+      "status": "on_sale",
+      "addedAt": "2026-11-27T19:54:07+08:00",
+      "tags": [
+        "core"
+      ],
+      "listing": {
+        "description": {
+          "zh": "融合中式盘扣与运动条纹的复古立领夹克。",
+          "en": "A retro stand-collar jacket blending Chinese frog buttons with sporty stripes.",
+          "es": "Chaqueta retro de cuello alto que combina botones chinos con rayas deportivas.",
+          "fr": "Veste rétro col montant mêlant boutons-paons chinois et rayures sportives."
+        }
+      },
+      "coverImage": "products/outerwear/RG-A188A0/cover_39beb3a3.jpg"
     },
     {
-     "code": "white",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
+      "id": "TW-46593F",
+      "zone": "tail",
+      "slug": "tw-46593f",
+      "title": {
+        "zh": "加绒加厚黑色机车夹克",
+        "en": "Lined Black Biker Jacket",
+        "es": "Chaqueta de moto negra forrada",
+        "fr": "Veste de moto noire doublée"
       },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/white/01_38ff28.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "black",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
+      "category": "jackets",
+      "gender": "men",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "fleece",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 1
+            },
+            {
+              "code": "L",
+              "stock": 1
+            }
+          ],
+          "images": {
+            "main": "products/custom_37a68f/TW-46593F/black/01_18cf75.jpg",
+            "outline": "",
+            "details": [
+              "products/custom_37a68f/TW-46593F/black/02_32781f.jpg",
+              "products/custom_37a68f/TW-46593F/black/03_9eb10a.jpg",
+              "products/custom_37a68f/TW-46593F/black/04_17e058.jpg",
+              "products/custom_37a68f/TW-46593F/black/05_83f3cb.jpg",
+              "products/custom_37a68f/TW-46593F/black/06_d2defc.jpg",
+              "products/custom_37a68f/TW-46593F/black/07_e2dc35.jpg"
+            ]
+          }
+        }
+      ],
+      "sizeCode": "MULTI",
+      "sizes": [
+        "L",
+        "M"
+      ],
+      "totalStock": 2,
+      "price": 100,
+      "originalRetail": 0,
+      "status": "on_sale",
+      "addedAt": "2026-11-27T20:02:52+08:00",
+      "tags": [
+        "new_arrival"
+      ],
+      "listing": {
+        "description": {
+          "zh": "这是一款加绒加厚的黑色机车夹克，采用立领和罗纹收口设计，兼具保暖与街头风格。",
+          "en": "A lined black biker jacket featuring a stand collar and ribbed hem for warmth and a street style.",
+          "es": "Chaqueta de moto negra forrada con cuello alto y bajo acanalado para calidez y estilo urbano.",
+          "fr": "Veste de moto noire doublée avec col montant et bas côtelé pour la chaleur et le style street."
+        }
       },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/black/01_cd75e1.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "indigo",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/indigo/01_406105.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "red",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/red/01_1958d4.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "brick_red",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/brick_red/01_f32a22.jpg",
-      "outline": "",
-      "details": []
-     }
+      "coverImage": "products/custom_37a68f/TW-46593F/black/01_18cf75.jpg"
     }
-   ],
-   "sizeCode": "MULTI",
-   "sizes": [
-    "M",
-    "L"
-   ],
-   "totalStock": 120,
-   "status": "on_sale",
-   "addedAt": "2026-11-27T19:54:07+08:00",
-   "tags": [
-    "core"
-   ],
-   "listing": {
-    "description": {
-     "zh": "融合中式盘扣与运动条纹的复古立领夹克。",
-     "en": "A retro stand-collar jacket blending Chinese frog buttons with sporty stripes.",
-     "es": "Chaqueta retro de cuello alto que combina botones chinos con rayas deportivas.",
-     "fr": "Veste rétro col montant mêlant boutons-paons chinois et rayures sportives."
-    }
-   },
-   "coverImage": "products/outerwear/RG-A188A0/cover_39beb3a3.jpg"
-  },
-  {
-   "id": "TW-46593F",
-   "zone": "tail",
-   "slug": "tw-46593f",
-   "title": {
-    "zh": "加绒加厚黑色机车夹克",
-    "en": "Lined Black Biker Jacket",
-    "es": "Chaqueta de moto negra forrada",
-    "fr": "Veste de moto noire doublée"
-   },
-   "category": "custom_37a68f",
-   "gender": "men",
-   "style": "minimal",
-   "scene": "daily",
-   "fabric": "",
-   "colors": [
-    {
-     "code": "black",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 1
-      },
-      {
-       "code": "L",
-       "stock": 1
-      }
-     ],
-     "images": {
-      "main": "products/custom_37a68f/TW-46593F/black/01_18cf75.jpg",
-      "outline": "",
-      "details": [
-       "products/custom_37a68f/TW-46593F/black/02_32781f.jpg",
-       "products/custom_37a68f/TW-46593F/black/03_9eb10a.jpg",
-       "products/custom_37a68f/TW-46593F/black/04_17e058.jpg",
-       "products/custom_37a68f/TW-46593F/black/05_83f3cb.jpg",
-       "products/custom_37a68f/TW-46593F/black/06_d2defc.jpg",
-       "products/custom_37a68f/TW-46593F/black/07_e2dc35.jpg"
-      ]
-     }
-    }
-   ],
-   "sizeCode": "MULTI",
-   "sizes": [
-    "L",
-    "M"
-   ],
-   "totalStock": 2,
-   "price": 100,
-   "originalRetail": 0,
-   "status": "on_sale",
-   "addedAt": "2026-11-27T20:02:52+08:00",
-   "tags": [
-    "new_arrival"
-   ],
-   "listing": {
-    "description": {
-     "zh": "这是一款加绒加厚的黑色机车夹克，采用立领和罗纹收口设计，兼具保暖与街头风格。",
-     "en": "A lined black biker jacket featuring a stand collar and ribbed hem for warmth and a street style.",
-     "es": "Chaqueta de moto negra forrada con cuello alto y bajo acanalado para calidez y estilo urbano.",
-     "fr": "Veste de moto noire doublée avec col montant et bas côtelé pour la chaleur et le style street."
-    }
-   },
-   "coverImage": "products/custom_37a68f/TW-46593F/black/01_18cf75.jpg"
-  }
- ]
+  ]
 }

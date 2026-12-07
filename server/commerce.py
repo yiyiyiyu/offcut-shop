@@ -28,8 +28,61 @@ def _first_image(product, color_code=None):
     return ""
 
 
+def _tail_stock_of(shop, pid, color, size):
+    p = shop._products.get(pid) or {}
+    for c in p.get("colors") or []:
+        if c.get("code") == color:
+            for s in c.get("sizes") or []:
+                if s.get("code") == size:
+                    return int(s.get("stock", 0) or 0)
+    return 0
+
+
+def _order_tail_lines(order):
+    lines = []
+    for it in order.get("itemDetails") or []:
+        zone = it.get("zone", "tail" if order.get("kind") == "tail" else "regular")
+        if zone == "tail":
+            lines.append(it)
+    return lines
+
+
+def _check_tail_stock(shop, order):
+    short = []
+    for it in _order_tail_lines(order):
+        have = _tail_stock_of(shop, it["id"], it.get("color"), it.get("size"))
+        if int(it.get("qty", 1)) > have:
+            short.append("{} ({}/{}) 库存 {} 件".format(it["id"], it.get("color"), it.get("size"), have))
+    return short
+
+
+def _reserve_tail(shop, order):
+    for it in _order_tail_lines(order):
+        p = shop._products.get(it["id"])
+        if p:
+            shop.delist(p, it.get("color"), it.get("size"), int(it.get("qty", 1)))
+    order["tailReserved"] = True
+
+
 def _release_tail_locks(shop, order):
     changed = False
+    if order.get("tailReserved"):
+        for it in _order_tail_lines(order):
+            p = shop._products.get(it["id"])
+            if not p:
+                continue
+            for c in p.get("colors") or []:
+                if c.get("code") == it.get("color"):
+                    for s in c.get("sizes") or []:
+                        if s.get("code") == it.get("size"):
+                            s["stock"] = int(s.get("stock", 0)) + int(it.get("qty", 1))
+            p["totalStock"] = shop.stock_of(p)
+            p["sizes"] = shop.size_codes_of(p)
+            p["sizeCode"] = shop.derive_size_code(p)
+            if p["totalStock"] > 0 and p.get("status") in ("sold", "locked"):
+                p["status"] = "on_sale"
+            changed = True
+        order["tailReserved"] = False
     if order.get("kind") == "tail":
         for pid in order.get("items") or []:
             p = shop._products.get(pid)
@@ -58,7 +111,14 @@ def settle(shop, order, reference):
         return 200, {"status": order["status"]}
     if order["status"] != "pending":
         return 409, {"message": "订单状态需要核对。"}
-    if order["kind"] in ("tail", "mixed"):
+    if order.get("tailReserved"):
+        order["tailReserved"] = False
+        order["tailSettled"] = True
+        for it in _order_tail_lines(order):
+            prod = shop._products.get(it["id"])
+            if prod and shop.stock_of(prod) <= 0:
+                prod["status"] = "sold"
+    elif order["kind"] in ("tail", "mixed"):
         for it in order.get("itemDetails") or []:
             if it.get("zone", "tail" if order["kind"] == "tail" else "regular") == "tail":
                 prod = shop._products.get(it["id"])
@@ -172,6 +232,14 @@ def quote(shop, body, customer=None):
                 return 409, {"message": "报价缺失或已过期。"}
             if provider not in quote_methods(details["currency"]):
                 return 409, {"message": "该收款方式未启用。"}
+            short = []
+            for r in enquiry["items"]:
+                if (r.get("zone") or "regular") == "tail":
+                    have = _tail_stock_of(shop, r["styleId"], r.get("color"), r.get("size"))
+                    if int(r.get("qty") or 1) > have:
+                        short.append("{} ({}/{}) 库存 {} 件".format(r["styleId"], r.get("color"), r.get("size"), have))
+            if short:
+                return 409, {"message": "尾货库存不足：" + "；".join(short) + "。请联系商家调整后再接受报价。"}
             q_items = details.get("items") or []
             zones = {it.get("zone") or "regular" for it in q_items} if q_items else {"wholesale"}
             kind = "mixed" if len(zones) > 1 else ("tail" if "tail" in zones else "wholesale")
@@ -221,6 +289,8 @@ def quote(shop, body, customer=None):
                 order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(minutes=45)).isoformat(timespec="seconds")
             elif provider == "bank":
                 order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=72)).isoformat(timespec="seconds")
+            elif provider == "stripe":
+                order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=24)).isoformat(timespec="seconds")
             shop._orders[oid] = order
             enquiry["status"] = "accepted"
             shop.DB.save(products=shop._products, orders=shop._orders,
@@ -314,8 +384,19 @@ def admin_confirm_order(shop, body):
             return 404, {"message": "订单不存在。"}
         if order["status"] != "awaiting_confirm":
             return 409, {"message": "仅待确定状态的订单可执行确定操作。"}
+        short = _check_tail_stock(shop, order)
+        if short:
+            return 409, {"message": "尾货库存不足，无法确定订单：" + "；".join(short)}
+        _reserve_tail(shop, order)
         order["status"] = "pending"
         order["confirmedAt"] = shop.now_iso()
+        provider = order.get("provider")
+        if provider == "paypal":
+            order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(minutes=45)).isoformat(timespec="seconds")
+        elif provider == "bank":
+            order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=72)).isoformat(timespec="seconds")
+        elif provider == "stripe":
+            order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=24)).isoformat(timespec="seconds")
         shop.save_products()
         shop.add_log("order_confirmed", "管理者已确定订单", oid)
         return 200, {"status": "pending", "id": oid}
