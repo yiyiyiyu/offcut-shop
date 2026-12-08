@@ -325,6 +325,15 @@ export default {
       if (method === 'GET' && path === '/api/health')
         return json(200, { ok: true, mode: 'api', service: 'offcut-fallback', languages: ['en', 'zh', 'es', 'fr'], defaultLang: 'en', assets: true, minPieces: await minPieces(db), currency: 'CNY', time: nowIso() });
 
+      if (method === 'GET' && path === '/api/featured') {
+        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
+        const featured = all.filter((p) => p.featured).slice(0, 6).map((p) => {
+          const c0 = (p.colors || [])[0] || {};
+          const cover = (typeof p.coverImage === 'string' && p.coverImage) || (c0.images && c0.images.main) || '';
+          return { id: p.id, title: p.title, category: p.category, cover, visibility: p.visibility || 'public' };
+        });
+        return json(200, { featured });
+      }
       if (method === 'GET' && path === '/api/products') {
         const isMember = !!(await sessionUser(db, req, 'customer'));
         const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
@@ -795,6 +804,7 @@ export default {
             price: Number(src.price) || 0,
             grade: String(src.grade || 'A'), reason: String(src.reason || 'sample'), defectNote: String(src.defectNote || ''),
             visibility: src.visibility === 'member' ? 'member' : 'public',
+            featured: 'featured' in src ? !!src.featured : !!(existing && existing.featured),
             priceVisibility: ['public', 'member', 'hidden'].includes(src.priceVisibility) ? src.priceVisibility : (zone === 'tail' ? 'public' : 'hidden'),
             packRule: src.packRule === 'full_run' ? 'full_run' : 'free',
             minPerVariant: Math.max(1, Number(src.minPerVariant) || 5),
@@ -820,6 +830,15 @@ export default {
           await kvSet(db, 'products', products);
           await audit(db, { action: 'product.status', changes });
           return json(200, { ok: true, status: body.status });
+        }
+        if (method === 'POST' && path === '/api/admin/products/featured') {
+          const products = await kvGet(db, 'products', []);
+          const p = products.find((x) => x.id === body.id);
+          if (!p) return json(404, { message: '商品不存在' });
+          p.featured = !!body.featured;
+          await kvSet(db, 'products', products);
+          await audit(db, { action: 'product.featured', id: p.id, featured: p.featured });
+          return json(200, { ok: true, featured: p.featured });
         }
         if (method === 'GET' && path === '/api/admin/audit') {
           return json(200, { log: await kvGet(db, 'auditLog', []) });

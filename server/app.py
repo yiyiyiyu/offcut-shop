@@ -1089,6 +1089,7 @@ def save_direct_product(body):
             "totalStock": total_stock,
             "price": price,
             "visibility": visibility,
+            "featured": bool(body.get("featured")) if "featured" in body else bool((existing or {}).get("featured")),
             "priceVisibility": price_visibility,
             "packRule": pack_rule,
             "minPerVariant": min_per_variant,
@@ -1548,6 +1549,15 @@ class Handler(BaseHTTPRequestHandler):
                     "paypal": bool(gateways.setting("PAYPAL_CLIENT_ID") and gateways.setting("PAYPAL_SECRET") and gateways.origin()),
                     "bank": bool(gateways.setting("BANK_INSTRUCTIONS")),
                 }})
+        if path == "/api/featured":
+            with _state_lock:
+                feats = []
+                for p in _products:
+                    if p.get("featured") and visible(p):
+                        c0 = (p.get("colors") or [{}])[0]
+                        cover = p.get("coverImage") or ((c0.get("images") or {}).get("main") or "")
+                        feats.append({"id": p["id"], "title": p.get("title"), "category": p.get("category"), "cover": cover, "visibility": p.get("visibility") or "public"})
+            return self._json(200, {"featured": feats[:6]})
         if path == "/api/products":
             return self._json(200, list_products(params, bool(self._identity("customer"))))
         if path.startswith("/api/products/"):
@@ -1713,6 +1723,14 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/admin/products/status":
             return self._json(*set_product_status(body))
+        if path == "/api/admin/products/featured":
+            with _state_lock:
+                for p in _products:
+                    if p.get("id") == body.get("id"):
+                        p["featured"] = bool(body.get("featured"))
+                        save_products()
+                        return self._json(200, {"ok": True, "featured": p["featured"]})
+            return self._json(404, {"message": "商品不存在"})
         if path == "/api/admin/products/save":
             return self._json(*save_direct_product(body))
         if path == "/api/admin/products/edit":
