@@ -269,6 +269,7 @@
 
   function mediaUrl(file) {
     if (!file) return '';
+    if (/^https?:\/\//i.test(String(file))) return String(file);
     var path = String(file).replace(/^\/+/, '');
     if (!path) return '';
     return '/' + path.split('/').map(encodeURIComponent).join('/');
