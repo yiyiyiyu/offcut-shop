@@ -561,20 +561,32 @@
       });
     });
     if (!added) { toast(t('product.matrixHint'), 'warn'); return; }
+    var packWarned = false;
     if (p.zone !== 'tail' && (p.packRule || 'free') === 'free') {
       var minPer = p.minPerVariant || 5;
       var badFree = state.enquiry.filter(function (it) { return it.styleId === p.id && int(it.qty, 0) < minPer; })[0];
       if (badFree) {
+        packWarned = true;
         toast(state.lang === 'zh'
-          ? ('散批每码至少 ' + minPer + ' 件（' + badFree.color + '/' + badFree.size + ' 当前 ' + badFree.qty + ' 件），请调高数量后再提交')
-          : ('Mixed wholesale needs at least ' + minPer + ' pcs per size (' + badFree.color + '/' + badFree.size + ' now ' + badFree.qty + ')'), 'warn');
+          ? ('已加入，但散批每码至少 ' + minPer + ' 件（' + badFree.color + '/' + badFree.size + ' 当前 ' + badFree.qty + ' 件），提交前请调高数量')
+          : ('Added, but mixed wholesale needs at least ' + minPer + ' pcs per size (' + badFree.color + '/' + badFree.size + ' now ' + badFree.qty + ') — increase before submitting'), 'warn');
       }
     }
     if (p.zone !== 'tail' && (p.packRule || 'free') === 'full_run') {
-      toast(state.lang === 'zh' ? '该款为齐码整手：同一颜色各尺码数量须一致且齐码' : 'This style needs full size runs: equal quantities across sizes per colour', 'warn');
+      var runBroken = (p.colors || []).some(function (c) {
+        var qtys = (c.sizes || []).filter(function (s) { return int(s.stock, 0) > 0; }).map(function (s) {
+          var row = state.enquiry.filter(function (it) { return it.styleId === p.id && it.color === c.code && it.size === s.code; })[0];
+          return row ? int(row.qty, 0) : 0;
+        });
+        return qtys.some(function (q) { return q > 0; }) && qtys.some(function (q) { return q !== qtys[0] || q <= 0; });
+      });
+      if (runBroken) {
+        packWarned = true;
+        toast(state.lang === 'zh' ? '已加入，但该款为齐码整手：同一颜色各尺码数量须一致且齐码，提交前请补齐' : 'Added, but this style needs full size runs: equal quantities across sizes per colour — complete the run before submitting', 'warn');
+      }
     }
     saveEnquiry();
-    toast((state.lang === 'zh' ? '已加入询盘清单 · ' : 'Added to Enquiry List · ') + added, 'ok');
+    if (!packWarned) toast((state.lang === 'zh' ? '已加入询盘清单 · ' : 'Added to Enquiry List · ') + added, 'ok');
     render(true);
   }
   function startEnquiryEdit(eid) {
@@ -1152,10 +1164,16 @@
             '<button class="btn btn-accent" data-action="enquiry-add" data-id="' + esc(p.id) + '">' +
               esc(t('product.addEnquiry')) + '</button>' +
             '<a class="btn btn-ghost" href="#/enquiry">' + esc(t('product.viewEnquiry', { n: enquiryCount() })) + '</a>' +
+            waAskBtn(p) +
           '</div>' +
           '<div class="buy-note">' + esc(t('product.enquiryNote')) + '</div>' +
         '</div>' +
       '</div></div>';
+  }
+
+  function waAskBtn(p) {
+    var msg = t('product.waAskText', { id: p.id, title: titleOf(p) });
+    return '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953?text=' + encodeURIComponent(msg) + '">' + esc(t('product.waAsk')) + '</a>';
   }
 
   function pdPriceHtml(p) {
@@ -1223,6 +1241,7 @@
             '<button class="btn btn-accent" data-action="enquiry-add" data-id="' + esc(p.id) + '">' +
               esc(state.lang === 'zh' ? '加入询盘清单' : 'Add to Enquiry List') + '</button>' +
             '<a class="btn btn-ghost" href="#/enquiry">' + esc((state.lang === 'zh' ? '查看询盘清单' : 'Enquiry List') + ' (' + enquiryCount() + ')') + '</a>' +
+            waAskBtn(p) +
           '</div>' +
           '<div class="buy-note">' + esc(state.lang === 'zh'
             ? ('尾货按件配货，每笔订单至少 ' + minPieces() + ' 件起订，请与批发款一起加入询盘清单提交报价。')
