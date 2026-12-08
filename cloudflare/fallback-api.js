@@ -344,6 +344,14 @@ export default {
       }
       if (method === 'GET' && path === '/api/taxonomy')
         return json(200, { taxonomy: await kvGet(db, 'taxonomy', {}) });
+      if (method === 'GET' && path === '/api/locale') {
+        const country = String((req.cf && req.cf.country) || req.headers.get('cf-ipcountry') || '').toUpperCase();
+        const ZH = ['CN','TW','HK','MO','SG','MY'];
+        const ES = ['ES','MX','AR','CO','CL','PE','VE','EC','GT','CU','BO','DO','HN','PY','SV','NI','CR','PA','UY','PR'];
+        const FR = ['FR','BE','CH','CA','LU','MC','SN','CI','CM','ML','BF','NE','TD','MG','CD','CG','GA','BJ','TG','GN','RW'];
+        const lang = ZH.includes(country) ? 'zh' : ES.includes(country) ? 'es' : FR.includes(country) ? 'fr' : 'en';
+        return json(200, { country: country || null, lang });
+      }
 
       // --- customer auth ---
       if (method === 'GET' && path === '/api/auth/session') {
