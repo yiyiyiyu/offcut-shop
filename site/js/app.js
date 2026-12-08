@@ -1001,7 +1001,7 @@
         ],
         ctaTitle: 'Ready to stock this week’s trends?',
         ctaBody: 'Browse the styles, build a 100-pc mixed order, or just ask us on WhatsApp what is selling now.',
-        waBtn: 'Ask on WhatsApp', statStyles: 'styles in stock', statMoq: 'pcs mixed MOQ', statQuote: 'quote turnaround'
+        waBtn: 'Ask on WhatsApp', statStyles: 'styles in stock', statMoq: 'pcs mixed MOQ', statQuote: 'quote turnaround', floatTag: 'WHOLESALE & ONE-OFF'
       },
       zh: {
         kicker: '东南亚爆款 · 散批混批 · 工厂直供',
@@ -1043,7 +1043,7 @@
         ],
         ctaTitle: '想上这周的爆款？',
         ctaBody: '浏览款式凑一单 100 件混批，或直接 WhatsApp 问我们现在什么好卖。',
-        waBtn: 'WhatsApp 咨询', statStyles: '款在售', statMoq: '件混批起订', statQuote: '报价时效'
+        waBtn: 'WhatsApp 咨询', statStyles: '款在售', statMoq: '件混批起订', statQuote: '报价时效', floatTag: '批发 · 尾货'
       },
       es: {
         kicker: 'TENDENCIAS DEL SUDESTE ASIÁTICO · VENTA MIXTA · DIRECTO DE FÁBRICA',
@@ -1085,7 +1085,7 @@
         ],
         ctaTitle: '¿Listo para vender las tendencias de esta semana?',
         ctaBody: 'Explora los modelos, arma un pedido mixto de 100 uds o pregúntanos por WhatsApp qué se vende ahora.',
-        waBtn: 'Preguntar por WhatsApp', statStyles: 'modelos en stock', statMoq: 'uds pedido mixto', statQuote: 'presupuesto'
+        waBtn: 'Preguntar por WhatsApp', statStyles: 'modelos en stock', statMoq: 'uds pedido mixto', statQuote: 'presupuesto', floatTag: 'MAYORISTA · STOCK ÚNICO'
       },
       fr: {
         kicker: 'TENDANCES ASIE DU SUD-EST · VENTE MIXTE · DIRECT USINE',
@@ -1127,7 +1127,7 @@
         ],
         ctaTitle: 'Prêt à vendre les tendances de la semaine ?',
         ctaBody: 'Parcourez les modèles, composez une commande mixte de 100 pcs ou demandez-nous sur WhatsApp ce qui se vend.',
-        waBtn: 'Demander sur WhatsApp', statStyles: 'modèles en stock', statMoq: 'pcs commande mixte', statQuote: 'délai de devis'
+        waBtn: 'Demander sur WhatsApp', statStyles: 'modèles en stock', statMoq: 'pcs commande mixte', statQuote: 'délai de devis', floatTag: 'GROS · PIÈCES UNIQUES'
       }
     }[state.lang] || {};
     var regStyles = state.products.filter(function (p) { return p.zone === 'regular' && isVisible(p); });
@@ -1157,7 +1157,7 @@
         '</div>' +
         '<div class="showroom-hero-media">' +
           '<img src="img/editorial-rail.webp" alt="OFFCUT Showroom" fetchpriority="high">' +
-          '<div class="showroom-float-tag"><span>WHOLESALE &amp; ONE-OFF</span><b>SS26</b></div>' +
+          '<div class="showroom-float-tag"><span>' + esc(copy.floatTag) + '</span><b>SS26</b></div>' +
         '</div>' +
       '</section>' +
 
@@ -1189,7 +1189,7 @@
             var cnt = catCounts[c.key] || 0;
             return '<a class="category-tile" href="#/' + (regCounts[c.key] ? 'regular/' + encodeURIComponent(c.key) : 'tail') + '">' +
               '<strong>' + esc(txLabel('category', c.key)) + '</strong>' +
-              '<span>' + cnt + (state.lang === 'zh' ? ' 款' : ' styles') + '</span></a>';
+              '<span>' + cnt + (state.lang === 'zh' ? ' 款' : (cnt === 1 ? ' style' : ' styles')) + '</span></a>';
           }).join('') +
         '</div></section>' : '') +
 

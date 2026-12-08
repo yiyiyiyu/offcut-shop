@@ -399,3 +399,14 @@ body { background: #f6f3ec; }
   .aud-grid, .how-grid { grid-template-columns: 1fr; }
   .btn { padding: 11px 18px; }
 }
+
+/* ---------- Polish v3: skeleton + sparse sections ---------- */
+.boot-skeleton { padding-top: 26px; }
+.sk { background: linear-gradient(100deg, #ece7db 40%, #f5f1e7 50%, #ece7db 60%); background-size: 200% 100%; animation: skpulse 1.4s infinite; border-radius: 16px; }
+.sk-hero { height: 360px; margin-bottom: 18px; }
+.sk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.sk-card { height: 180px; }
+@keyframes skpulse { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+.tail-showcase .grid { grid-template-columns: repeat(auto-fill, minmax(240px, 320px)); }
+.category-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+@media (max-width: 860px) { .sk-row { grid-template-columns: 1fr; } .sk-hero { height: 240px; } }
