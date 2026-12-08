@@ -382,6 +382,16 @@
       return;
     }
     bindEvents();
+    var hasStoredLang = false;
+    try { hasStoredLang = I.valid(localStorage.getItem(LANG_KEY)); } catch (e) { hasStoredLang = false; }
+    var localeP = hasStoredLang ? Promise.resolve() : api('GET', '/api/locale').then(function (r) {
+      if (r.status === 200 && r.data && I.valid(r.data.lang)) state.lang = r.data.lang;
+    }).catch(function () {
+      var nav = String(navigator.language || '').toLowerCase();
+      if (nav.indexOf('zh') === 0) state.lang = 'zh';
+      else if (nav.indexOf('es') === 0) state.lang = 'es';
+      else if (nav.indexOf('fr') === 0) state.lang = 'fr';
+    });
     if (location.protocol === 'file:') {
       applyChrome();
       render();
@@ -407,7 +417,7 @@
       if (DEMO.minPieces) state.minPieces = Number(DEMO.minPieces) || 100;
       if (DEMO.site && DEMO.site.currency) state.checkout = { currency: DEMO.site.currency };
       loadLocal();
-    }).then(function () {
+    }).then(function () { return localeP; }).then(function () {
       applyChrome();
       render();
       if (adminPage) loadAdmin();
@@ -991,7 +1001,7 @@
         ],
         ctaTitle: 'Ready to stock this week’s trends?',
         ctaBody: 'Browse the styles, build a 100-pc mixed order, or just ask us on WhatsApp what is selling now.',
-        waBtn: 'Ask on WhatsApp'
+        waBtn: 'Ask on WhatsApp', statStyles: 'styles in stock', statMoq: 'pcs mixed MOQ', statQuote: 'quote turnaround'
       },
       zh: {
         kicker: '东南亚爆款 · 散批混批 · 工厂直供',
@@ -1033,7 +1043,7 @@
         ],
         ctaTitle: '想上这周的爆款？',
         ctaBody: '浏览款式凑一单 100 件混批，或直接 WhatsApp 问我们现在什么好卖。',
-        waBtn: 'WhatsApp 咨询'
+        waBtn: 'WhatsApp 咨询', statStyles: '款在售', statMoq: '件混批起订', statQuote: '报价时效'
       },
       es: {
         kicker: 'TENDENCIAS DEL SUDESTE ASIÁTICO · VENTA MIXTA · DIRECTO DE FÁBRICA',
@@ -1075,7 +1085,7 @@
         ],
         ctaTitle: '¿Listo para vender las tendencias de esta semana?',
         ctaBody: 'Explora los modelos, arma un pedido mixto de 100 uds o pregúntanos por WhatsApp qué se vende ahora.',
-        waBtn: 'Preguntar por WhatsApp'
+        waBtn: 'Preguntar por WhatsApp', statStyles: 'modelos en stock', statMoq: 'uds pedido mixto', statQuote: 'presupuesto'
       },
       fr: {
         kicker: 'TENDANCES ASIE DU SUD-EST · VENTE MIXTE · DIRECT USINE',
@@ -1117,7 +1127,7 @@
         ],
         ctaTitle: 'Prêt à vendre les tendances de la semaine ?',
         ctaBody: 'Parcourez les modèles, composez une commande mixte de 100 pcs ou demandez-nous sur WhatsApp ce qui se vend.',
-        waBtn: 'Demander sur WhatsApp'
+        waBtn: 'Demander sur WhatsApp', statStyles: 'modèles en stock', statMoq: 'pcs commande mixte', statQuote: 'délai de devis'
       }
     }[state.lang] || {};
     var regStyles = state.products.filter(function (p) { return p.zone === 'regular' && isVisible(p); });
@@ -1140,9 +1150,9 @@
             '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.waBtn) + '</a>' +
           '</div>' +
           '<div class="showroom-stats">' +
-            '<div><b>' + regStyles.length + '</b><span>' + esc(t('nav.collection')) + '</span></div>' +
-            '<div><b>' + tailStyles.length + '</b><span>' + esc(t('nav.deadstock')) + '</span></div>' +
-            '<div><b>4</b><span>EN · 中文 · ES · FR</span></div>' +
+            '<div><b>' + (state.totalAll || (regStyles.length + tailStyles.length)) + '</b><span>' + esc(copy.statStyles) + '</span></div>' +
+            '<div><b>100</b><span>' + esc(copy.statMoq) + '</span></div>' +
+            '<div><b>48h</b><span>' + esc(copy.statQuote) + '</span></div>' +
           '</div>' +
         '</div>' +
         '<div class="showroom-hero-media">' +
