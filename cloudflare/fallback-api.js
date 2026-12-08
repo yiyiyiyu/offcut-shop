@@ -237,7 +237,7 @@ function aiConfig(env, settings) {
 }
 function aiPublic(env, settings) {
   const c = aiConfig(env, settings);
-  return { baseUrl: c.baseUrl, model: c.model, apiKeySet: !!c.apiKey, engine: c.apiKey && c.model ? 'api' : 'template' };
+  return { baseUrl: c.baseUrl, model: env.AI ? '@cf/meta/llama-3.2-11b-vision-instruct' : c.model, apiKeySet: !!c.apiKey, engine: env.AI ? 'workers-ai' : (c.apiKey && c.model ? 'api' : 'template') };
 }
 function labelOf(tx, group, key, lang) {
   const item = ((tx || {})[group] || []).find((x) => x.key === key);
@@ -276,6 +276,33 @@ async function aiListing(env, settings, tx, body) {
     return { colors: hint.colors || [], notes: '云端兜底无视觉识别，请手动选择颜色或在本地完整版使用大模型识别。', engine: 'template' };
   }
   const cfg = aiConfig(env, settings);
+  if (env.AI) {
+    try {
+      const vocab = {};
+      for (const g of ['category', 'style', 'scene', 'fabric', 'color']) vocab[g] = ((tx || {})[g] || []).map((x) => x.key);
+      const prompt = 'You are a senior apparel merchandiser writing a wholesale listing. Look at the garment photo(s) and return ONLY compact JSON (no markdown): {"gender":"women|men|unisex","category":one_key,"style":one_key,"scene":one_key,"fabric":one_key_or_empty,"colors":["key_for_each_photo"],"title":{"zh":"","en":"","es":"","fr":""},"description":{"zh":"","en":"","es":"","fr":""},"notes":"brief Chinese note"}. Keys must come from: ' + JSON.stringify(vocab) + '. Description: 4-6 sentences per language covering silhouette, collar, sleeves, closure, pockets, styling; only describe what is visible; never invent fabric percentages, brand, price, MOQ or lead time.';
+      const content = [{ type: 'text', text: prompt }];
+      for (const img of (body.images || []).slice(0, 4)) if (typeof img === 'string' && img) content.push({ type: 'image_url', image_url: { url: img } });
+      const out = await env.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', { messages: [{ role: 'user', content }], max_tokens: body.mode === 'fast' ? 500 : 1200 });
+      const raw = (out && out.response) || '';
+      const start = raw.indexOf('{'); const end = raw.lastIndexOf('}');
+      const parsed = JSON.parse(raw.slice(start, end + 1));
+      const valid = (g, v) => (vocab[g] || []).includes(v) ? v : '';
+      return {
+        gender: ['women', 'men', 'unisex'].includes(parsed.gender) ? parsed.gender : 'unisex',
+        category: valid('category', parsed.category) || hint.category || 'jackets',
+        style: valid('style', parsed.style) || 'minimal',
+        scene: valid('scene', parsed.scene) || 'daily',
+        fabric: valid('fabric', parsed.fabric),
+        colors: (parsed.colors || []).filter((c) => (vocab.color || []).includes(c)),
+        title: parsed.title || {}, description: parsed.description || {}, notes: parsed.notes || '', engine: 'workers-ai',
+      };
+    } catch (e) {
+      const t = templateListing(tx, hint);
+      t.notes = '免费大模型调用失败（' + String((e && e.message) || e) + '），已降级为模板生成。';
+      return t;
+    }
+  }
   if (cfg.apiKey && cfg.model) {
     try {
       const vocab = {};
@@ -446,6 +473,46 @@ export default {
           return json(200, { role: 'customer', identifier: email }, await startSession(db, 'customer', email, CUSTOMER_TTL));
         }
         return json(404, { message: '接口不存在' });
+      }
+
+      if (method === 'POST' && path === '/api/ai/recommend') {
+        const message = String(body.message || '').slice(0, 500);
+        const lang = ['zh', 'en', 'es', 'fr'].includes(body.lang) ? body.lang : 'en';
+        const isMember = !!(await sessionUser(db, req, 'customer'));
+        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
+        const catalog = all.map((p) => ({ id: p.id, title: (p.title || {})[lang] || (p.title || {}).en || '', category: p.category, style: p.style, scene: p.scene, fabric: p.fabric, colors: (p.colors || []).length, memberOnly: p.visibility === 'member' }));
+        let reply = ''; let ids = [];
+        if (env.AI && message) {
+          try {
+            const prompt = 'You are OFFCUT\'s wholesale buying assistant. A buyer describes what they want. From the catalog JSON below, pick up to 4 best-matching products. Reply ONLY compact JSON: {"reply":"one or two friendly sentences in the buyer language explaining the picks","ids":["RG-XXXX"]}. Use only ids from the catalog. Buyer language code: ' + lang + '. Buyer request: ' + JSON.stringify(message) + '. Catalog: ' + JSON.stringify(catalog);
+            const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'user', content: prompt }], max_tokens: 400 });
+            const raw = (out && out.response) || '';
+            const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+            reply = String(parsed.reply || '');
+            ids = (parsed.ids || []).filter((id) => catalog.some((c) => c.id === id)).slice(0, 4);
+          } catch (e) { /* fall through to scoring */ }
+        }
+        if (!ids.length) {
+          const kw = message.toLowerCase();
+          const score = (p) => {
+            let s = p.featured ? 2 : 0;
+            const hay = JSON.stringify([p.id, p.title, p.category, p.style, p.scene, p.fabric]).toLowerCase();
+            for (const tok of kw.split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2)) if (hay.includes(tok)) s += 3;
+            if (/夏|summer|凉|透气|速干|冰丝/.test(kw) && /ice|冰丝|速干|linen|棉麻/.test(hay)) s += 4;
+            if (/冬|winter|保暖|加绒|厚/.test(kw) && /fleece|加绒|加厚|毛衣|棉服|knit/.test(hay)) s += 4;
+            if (/街头|street|潮|oversize|宽松/.test(kw) && /street|oversize|宽松|落肩/.test(hay)) s += 3;
+            if (/商务|通勤|正装|work|office/.test(kw) && /衬衫|西装|免烫|通勤|work/.test(hay)) s += 3;
+            if (/便宜|低价|cheap|budget/.test(kw) && ['tshirts', 'shorts'].includes(p.category)) s += 2;
+            return s;
+          };
+          ids = all.map((p) => [score(p), p.id]).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => x[1]);
+          reply = lang === 'zh' ? '按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。' : 'Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote.';
+        }
+        const products = ids.map((id) => all.find((p) => p.id === id)).filter(Boolean).map((p) => {
+          const c0 = (p.colors || [])[0] || {};
+          return { id: p.id, title: p.title, category: p.category, cover: (typeof p.coverImage === 'string' && p.coverImage) || (c0.images && c0.images.main) || '', visibility: p.visibility || 'public', colors: (p.colors || []).length };
+        });
+        return json(200, { reply, products, engine: env.AI ? 'workers-ai' : 'scoring' });
       }
 
       // --- admin auth ---

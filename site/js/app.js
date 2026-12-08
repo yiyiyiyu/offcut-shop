@@ -509,8 +509,9 @@
 
   function pollCustomer() {
     var jobs = [api('GET', '/api/featured').then(function (r) {
+      state.featuredLoaded = true;
       if (r.status === 200) state.featured = r.data.featured || [];
-    }), api('GET', '/api/products').then(function (r) {
+    }).catch(function () { state.featuredLoaded = true; }), api('GET', '/api/products').then(function (r) {
       if (r.status !== 200) return;
       var list = r.data.products || [];
       state.totalAll = r.data.totalAll || list.length; state.guest = !!r.data.guest;
@@ -1048,6 +1049,7 @@
 
 
   function heroMedia() {
+    if (!state.featuredLoaded) return '<div class="hero-skeleton" aria-hidden="true"></div>';
     var feats = (state.featured || []).slice(0, 3);
     if (!feats.length) return '<img src="img/editorial-rail.webp" alt="OFFCUT Showroom" fetchpriority="high">';
     var lock = state.lang === 'zh' ? '注册查看批发价' : 'Register for wholesale prices';
@@ -1067,6 +1069,58 @@
     return items.map(function (it, i) {
       return '<div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[i] + '</svg><div><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></div></div>';
     }).join('');
+  }
+
+
+  /* ---------- AI buying assistant ---------- */
+  var aiChat = { open: false, busy: false, msgs: [] };
+  function aiCopy() {
+    return state.lang === 'zh'
+      ? { btn: 'AI 选品助手', title: 'AI 选品助手', hello: '告诉我你想要的风格、季节或预算，我从在售款里帮你挑。', ph: '比如：夏天穿的、凉快透气的宽松T恤', send: '发送', thinking: '正在帮你挑款…', lock: '注册后看批发价', chips: ['夏天凉快透气', '冬天保暖加绒', '街头宽松风', '商务通勤', '便宜走量款'] }
+      : { btn: 'AI Style Assistant', title: 'AI Style Assistant', hello: 'Tell me the style, season or budget you have in mind and I will pick matching styles.', ph: 'e.g. loose breathable tees for summer', send: 'Send', thinking: 'Picking styles for you…', lock: 'Register for wholesale prices', chips: ['Cool for summer', 'Warm fleece for winter', 'Street oversize', 'Smart workwear', 'Budget bestsellers'] };
+  }
+  function aiWidgetHtml() {
+    var c = aiCopy();
+    var msgs = aiChat.msgs.map(function (m) {
+      if (m.role === 'user') return '<div class="ai-msg ai-msg-user">' + esc(m.text) + '</div>';
+      var cards = (m.products || []).map(function (p) {
+        return '<a class="ai-card" href="#/product/' + encodeURIComponent(p.id) + '"><img src="' + esc(mediaUrl(p.cover || '')) + '" alt="" loading="lazy"><span><b>' + esc(p.id) + '</b>' + esc(titleOf(p)) + (p.visibility === 'member' && !state.user ? '<em>' + esc(c.lock) + '</em>' : '') + '</span></a>';
+      }).join('');
+      return '<div class="ai-msg ai-msg-bot"><p>' + esc(m.text) + '</p>' + (cards ? '<div class="ai-cards">' + cards + '</div>' : '') + '</div>';
+    }).join('');
+    return '<button type="button" class="ai-fab" data-action="ai-toggle" aria-label="' + esc(c.btn) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg><span>' + esc(c.btn) + '</span></button>' +
+      (aiChat.open ? '<section class="ai-panel" role="dialog" aria-label="' + esc(c.title) + '">' +
+        '<header><b>' + esc(c.title) + '</b><button type="button" class="link-btn" data-action="ai-toggle">×</button></header>' +
+        '<div class="ai-msgs">' + (msgs || '<div class="ai-msg ai-msg-bot"><p>' + esc(c.hello) + '</p></div>') +
+        (aiChat.busy ? '<div class="ai-msg ai-msg-bot"><p>' + esc(c.thinking) + '</p></div>' : '') + '</div>' +
+        '<div class="ai-chips">' + c.chips.map(function (ch) { return '<button type="button" class="ai-chip" data-action="ai-chip" data-q="' + esc(ch) + '">' + esc(ch) + '</button>'; }).join('') + '</div>' +
+        '<form id="aiForm" class="ai-form"><input name="q" maxlength="500" placeholder="' + esc(c.ph) + '" autocomplete="off"><button class="btn btn-accent" ' + (aiChat.busy ? 'disabled' : '') + '>' + esc(c.send) + '</button></form>' +
+      '</section>' : '');
+  }
+  function renderAiWidget() {
+    var root = document.getElementById('aiRoot');
+    if (!root) return;
+    root.innerHTML = adminPage ? '' : aiWidgetHtml();
+    var box = root.querySelector('.ai-msgs');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+  function aiAsk(q) {
+    q = String(q || '').trim();
+    if (!q || aiChat.busy) return;
+    aiChat.msgs.push({ role: 'user', text: q });
+    aiChat.busy = true;
+    renderAiWidget();
+    api('POST', '/api/ai/recommend', { message: q, lang: state.lang }).then(function (r) {
+      aiChat.busy = false;
+      if (r.status >= 400) throw new Error(r.data.message || 'AI 暂时不可用');
+      aiChat.msgs.push({ role: 'bot', text: r.data.reply || '', products: r.data.products || [] });
+      renderAiWidget();
+    }).catch(function (err) {
+      aiChat.busy = false;
+      aiChat.msgs.push({ role: 'bot', text: String(err.message || err) });
+      renderAiWidget();
+    });
   }
 
   function card(p) {
@@ -3033,7 +3087,8 @@
     var r = state.route = parseRoute();
     if ((r.name === 'product' || r.param === 'preview') &&
         (previous.name !== r.name || previous.param !== r.param || previous.id !== r.id)) {
-      if (r.name === 'product') state.pdImage = {};
+      if (r.name === 'product') state.pdImage = {
+  };
     }
     var html;
     if (adminPage && r.name !== 'admin') html = notFound();
@@ -3062,6 +3117,7 @@
       a.classList.toggle('active', active);
     });
     syncHeader();
+    renderAiWidget();
     observeReveals();
     window.scrollTo(0, keepScroll ? y : 0);
   }
@@ -3100,6 +3156,8 @@
         downloadQuotePdf(enq);
         return;
       }
+      if (action === 'ai-toggle') { aiChat.open = !aiChat.open; renderAiWidget(); return; }
+      if (action === 'ai-chip') { aiAsk(el.dataset.q); return; }
       if (action === 'staff-mode') { state.staffMode = !state.staffMode; render(true); return; }
       if (action === 'auth-mode') { state.registerMode = !state.registerMode; render(true); return; }
       if (action === 'logout') { logout(el.dataset.role); return; }
@@ -3530,6 +3588,13 @@
           toast('起订量已更新为 ' + state.minPieces + ' 件', 'ok');
           loadAdmin(true);
         }).catch(function (err) { moqError.textContent = err.message; });
+        return;
+      }
+      if (e.target.id === 'aiForm') {
+        e.preventDefault();
+        var q = new FormData(e.target).get('q');
+        e.target.reset();
+        aiAsk(q);
         return;
       }
       if (e.target.id === 'createStaffForm') {
