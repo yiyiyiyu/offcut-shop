@@ -1137,7 +1137,7 @@
         tailSub: 'Limited deadstock pieces — graded, measured, ready to ship. Sold out means gone.',
         tailEmpty: 'New deadstock pieces are inspected and added regularly.',
         pillars: [
-          ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — not trial-and-error alone on cross-border platforms.'],
+          ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — without hunting for styles on your own.'],
           ['No single-style bulk lock-in', 'Traditional wholesale wants big volume per style. We mix styles in one order with flexible quantities. Restock what sells, keep inventory light.'],
           ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing.']
         ],
@@ -1175,7 +1175,7 @@
         tailSub: '限量现货，已完成成色分级与实拍，付款即发，售完不补。',
         tailEmpty: '新一期孤品尾货正在整理质检中，敬请期待。',
         pillars: [
-          ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用一个人去跨境平台试错找款。'],
+          ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用自己到处找款试错。'],
           ['不用单款压大货', '传统批发单款大批量起订；我们支持多款混批、灵活配货，卖动再补，库存压力小。'],
           ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式与阶梯价。']
         ],
@@ -1286,7 +1286,14 @@
     regStyles.concat(tailStyles).forEach(function (p) { catCounts[p.category] = (catCounts[p.category] || 0) + 1; });
     var categories = (state.taxonomy && state.taxonomy.category || []).filter(function (c) { return catCounts[c.key] > 0; }).slice(0, 8);
 
-    return '<div class="wrap market-wrap">' +
+    var trustLine = (state.totalAll || (regStyles.length + tailStyles.length)) + ' ' + copy.statStyles + '  ·  ' + copy.statMoq + '  ·  ' + copy.statQuote;
+    var catChips = categories.map(function (c) {
+      var cnt = catCounts[c.key] || 0;
+      return '<a class="cat-chip" href="#/' + (regCounts[c.key] ? 'regular/' + encodeURIComponent(c.key) : 'tail') + '">' +
+        esc(txLabel('category', c.key)) + '<span>' + cnt + '</span></a>';
+    }).join('');
+
+    return '<div class="wrap market-wrap home-v3">' +
       '<section class="showroom-hero">' +
         '<div class="showroom-hero-copy">' +
           '<span class="showroom-kicker">' + esc(copy.kicker) + '</span>' +
@@ -1294,72 +1301,53 @@
           '<p class="showroom-lead">' + esc(copy.lead) + '</p>' +
           '<div class="market-actions">' +
             '<a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
-            '<a class="btn btn-ghost" href="#/enquiry">' + esc(t('nav.enquiry')) + (enquiryCount() ? ' (' + enquiryCount() + ')' : '') + '</a>' +
             '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.waBtn) + '</a>' +
           '</div>' +
-          '<div class="showroom-stats">' +
-            '<div><b>' + (state.totalAll || (regStyles.length + tailStyles.length)) + '</b><span>' + esc(copy.statStyles) + '</span></div>' +
-            '<div><b>' + esc(copy.statMoqB) + '</b><span>' + esc(copy.statMoq) + '</span></div>' +
-            '<div><b>' + esc(copy.statQuoteB) + '</b><span>' + esc(copy.statQuote) + '</span></div>' +
-          '</div>' +
+          '<p class="hero-trust">' + esc(trustLine) + '</p>' +
         '</div>' +
         '<div class="showroom-hero-media">' +
           '<img src="img/editorial-rail.webp" alt="OFFCUT Showroom" fetchpriority="high">' +
-          '<div class="showroom-float-tag"><span>' + esc(copy.floatTag) + '</span><b>SS26</b></div>' +
         '</div>' +
       '</section>' +
 
-      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.advTitle) + '</h2></div></div>' +
-      '<div class="adv-grid">' +
-        copy.pillars.map(function (item, idx) {
-          return '<div class="adv-card"><span class="pillar-num">0' + (idx + 1) + '</span><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
-        }).join('') +
-      '</div></section>' +
-
-      '<section class="newcomer-band"><div class="newcomer-copy"><h2>' + esc(copy.audTitle) + '</h2><p>' + esc(copy.audBody) + '</p></div>' +
-      '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.audCta) + '</a></section>' +
-
-      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.howTitle) + '</h2></div></div>' +
-      '<div class="how-grid">' +
-        copy.steps.map(function (item, idx) {
-          return '<div class="how-card"><span class="how-num">' + (idx + 1) + '</span><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
-        }).join('') +
-      '</div></section>' +
-
-      (categories.length ? '<section class="market-section">' +
-        '<div class="market-heading"><div><h2>' + esc(copy.catTitle) + '</h2><p class="muted">' + esc(copy.catSub) + '</p></div></div>' +
-        '<div class="category-grid">' +
-          categories.map(function (c) {
-            var cnt = catCounts[c.key] || 0;
-            return '<a class="category-tile" href="#/' + (regCounts[c.key] ? 'regular/' + encodeURIComponent(c.key) : 'tail') + '">' +
-              '<strong>' + esc(txLabel('category', c.key)) + '</strong>' +
-              '<span>' + cnt + (state.lang === 'zh' ? ' 款' : (cnt === 1 ? ' style' : ' styles')) + '</span></a>';
-          }).join('') +
-        '</div></section>' : '') +
-
       '<section class="market-section">' +
-        guestBanner() + '<div class="market-heading"><div><h2>' + esc(copy.latestTitle) + '</h2><p class="muted">' + esc(copy.latestSub) + '</p></div>' +
-        '<a class="link-btn" href="#/regular">' + esc(t('common.viewAll')) + ' →</a></div>' +
+        '<div class="market-heading"><div><h2>' + esc(copy.latestTitle) + '</h2><p class="muted">' + esc(copy.latestSub) + '</p></div>' +
+        '<a class="link-btn" href="#/regular">' + esc(t('common.viewAll')) + ' \u2192</a></div>' +
+        (catChips ? '<div class="cat-chips">' + catChips + '</div>' : '') +
+        guestBanner() +
         (regStyles.length ? '<div class="grid">' + regStyles.slice(0, 8).map(card).join('') + '</div>' :
           '<p class="muted">' + esc(t('list.emptyTitle')) + '</p>') +
       '</section>' +
 
-      '<section class="market-section tail-showcase">' +
+      (tailStyles.length ? '<section class="market-section tail-showcase">' +
         '<div class="market-heading"><div><h2>' + esc(copy.tailTitle) + '</h2><p class="muted">' + esc(copy.tailSub) + '</p></div>' +
-        '<a class="btn btn-ghost" href="#/tail">' + esc(t('nav.deadstock')) + ' →</a></div>' +
-        (tailStyles.length ? '<div class="grid">' + tailStyles.slice(0, 4).map(card).join('') + '</div>' :
-          '<div class="market-stock"><div><p class="muted">' + esc(copy.tailEmpty) + '</p></div><a class="btn btn-ghost" href="#/tail">' + esc(t('nav.deadstock')) + ' →</a></div>') +
+        '<a class="link-btn" href="#/tail">' + esc(t('nav.deadstock')) + ' \u2192</a></div>' +
+        '<div class="grid">' + tailStyles.slice(0, 4).map(card).join('') + '</div></section>' : '') +
 
-      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.faqTitle) + '</h2></div></div>' +
-      '<div class="faq-list">' +
-        copy.faqs.map(function (item) {
-          return '<div class="faq-item"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
-        }).join('') +
-      '</div></section>' +
+      '<section class="market-section home-split">' +
+        '<div class="home-split-col"><h2>' + esc(copy.advTitle) + '</h2>' +
+          copy.pillars.map(function (item) {
+            return '<div class="pillar-row"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
+          }).join('') +
+        '</div>' +
+        '<div class="home-split-col"><h2>' + esc(copy.howTitle) + '</h2><ol class="steps-list">' +
+          copy.steps.map(function (item) {
+            return '<li><div><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div></li>';
+          }).join('') +
+        '</ol></div>' +
+      '</section>' +
 
-      '<section class="cta-band"><h2>' + esc(copy.ctaTitle) + '</h2><p>' + esc(copy.ctaBody) + '</p>' +
-      '<div class="market-actions"><a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
-      '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.waBtn) + '</a></div></section>' +
+      '<section class="market-section">' +
+        '<div class="market-heading"><div><h2>' + esc(copy.faqTitle) + '</h2></div></div>' +
+        '<div class="faq-grid">' +
+          copy.faqs.map(function (item) {
+            return '<div class="faq-item"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
+          }).join('') +
+        '</div></section>' +
+
+      '<section class="cta-band home-cta"><h2>' + esc(copy.audTitle) + '</h2><p>' + esc(copy.audBody) + '</p>' +
+        '<div class="market-actions"><a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
+        '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.audCta) + '</a></div>' +
       '</section>' +
     '</div>';
   }
