@@ -99,6 +99,14 @@ async function sessionUser(db, req, role) {
   const th = await sha256hex(token);
   const row = await db.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ? AND role = ?').bind(th, role).first();
   if (!row || row.expires_at < Math.floor(Date.now() / 1000)) return null;
+  if (role === 'staff') {
+    const staff = await kvGet(db, 'staffAccounts', {});
+    const rec = staff[row.email];
+    if (!rec || rec.disabled) {
+      await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(th).run();
+      return null;
+    }
+  }
   if (role === 'customer') {
     const u = await db.prepare('SELECT disabled FROM users WHERE email = ?').bind(row.email).first();
     if (!u || u.disabled) {
@@ -442,7 +450,18 @@ export default {
 
       // --- admin auth ---
       if (method === 'GET' && path === '/api/admin/auth/session')
-        return json(200, { admin: await sessionUser(db, req, 'admin'), setup: false, adminConfigured: true });
+        return json(200, { admin: await sessionUser(db, req, 'admin'), staff: await sessionUser(db, req, 'staff'), setup: false, adminConfigured: true });
+      if (method === 'POST' && path === '/api/staff/auth/login') {
+        const username = String(body.username || '').trim().toLowerCase();
+        const staff = await kvGet(db, 'staffAccounts', {});
+        const rec = staff[username];
+        if (!rec || rec.disabled) return json(401, { message: '账号或密码不正确' });
+        const hash = await pbkdf2(String(body.password || ''), rec.salt);
+        if (hash !== rec.hash) return json(401, { message: '账号或密码不正确' });
+        await endSession(db, req, 'staff');
+        return json(200, { role: 'staff', identifier: username }, await startSession(db, 'staff', username, ADMIN_TTL));
+      }
+      if (method === 'POST' && path === '/api/staff/auth/logout') { await endSession(db, req, 'staff'); return json(200, { ok: true }, cookieHeader('staff', '', 0)); }
       if (method === 'POST' && path.startsWith('/api/admin/auth/')) {
         const action = path.slice('/api/admin/auth/'.length);
         if (action === 'logout') { await endSession(db, req, 'admin'); return json(200, { ok: true }, cookieHeader('admin', '', 0)); }
@@ -575,7 +594,14 @@ export default {
       // --- admin ---
       if (path.startsWith('/api/admin/') || path.startsWith('/api/assets') || (path.startsWith('/api/taxonomy') && method === 'POST')) {
         const admin = await sessionUser(db, req, 'admin');
-        if (!admin) return json(401, { message: '请先登录管理后台' });
+        const staffUser = admin ? null : await sessionUser(db, req, 'staff');
+        if (!admin && !staffUser) return json(401, { message: '请先登录管理后台' });
+        if (staffUser) {
+          const staffOk =
+            (method === 'GET' && (path === '/api/admin/products' || path.startsWith('/api/admin/products/') || path === '/api/assets' || path === '/api/admin/overview')) ||
+            (method === 'POST' && ['/api/admin/products/save', '/api/admin/products/edit', '/api/admin/products/status', '/api/admin/products/featured', '/api/admin/products/category', '/api/assets/upload', '/api/admin/ai/generate-listing'].includes(path));
+          if (!staffOk) return json(403, { message: '上货员账号无此权限' });
+        }
         const settings = await getSettings(db);
 
         if (method === 'GET' && path === '/api/admin/overview') {
@@ -831,6 +857,16 @@ export default {
           await audit(db, { action: 'product.status', changes });
           return json(200, { ok: true, status: body.status });
         }
+        if (method === 'POST' && path === '/api/admin/products/category') {
+          const products = await kvGet(db, 'products', []);
+          const p = products.find((x) => x.id === body.id);
+          if (!p) return json(404, { message: '商品不存在' });
+          const from = p.category;
+          p.category = String(body.category || '');
+          await kvSet(db, 'products', products);
+          await audit(db, { action: 'product.category', id: p.id, from, to: p.category });
+          return json(200, { ok: true, category: p.category });
+        }
         if (method === 'POST' && path === '/api/admin/products/featured') {
           const products = await kvGet(db, 'products', []);
           const p = products.find((x) => x.id === body.id);
@@ -850,6 +886,33 @@ export default {
           else for (const p of products) if (ids.includes(p.id)) p.status = 'archived';
           await kvSet(db, 'products', products);
           await audit(db, { action: path.endsWith('purge') ? 'product.purge' : 'product.archive', ids });
+          return json(200, { ok: true });
+        }
+        if (method === 'GET' && path === '/api/admin/staff') {
+          const staff = await kvGet(db, 'staffAccounts', {});
+          return json(200, { staff: Object.entries(staff).map(([username, r]) => ({ username, disabled: !!r.disabled, createdAt: r.createdAt })) });
+        }
+        if (method === 'POST' && path.startsWith('/api/admin/staff/')) {
+          const action = path.slice('/api/admin/staff/'.length);
+          const username = String(body.username || '').trim().toLowerCase();
+          if (!/^[a-z0-9_.-]{3,32}$/.test(username)) return json(400, { message: '用户名需 3-32 位字母/数字' });
+          const staff = await kvGet(db, 'staffAccounts', {});
+          if (action === 'create') {
+            const password = String(body.password || '');
+            if (password.length < 8) return json(400, { message: '密码至少 8 位' });
+            if (staff[username]) return json(400, { message: '该上货员账号已存在' });
+            const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+            staff[username] = { salt, hash: await pbkdf2(password, salt), disabled: false, createdAt: nowIso() };
+          } else if (action === 'status') {
+            if (!staff[username]) return json(404, { message: '账号不存在' });
+            staff[username].disabled = !!body.disabled;
+            if (body.disabled) await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'staff'").bind(username).run();
+          } else if (action === 'delete') {
+            delete staff[username];
+            await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'staff'").bind(username).run();
+          } else return json(404, { message: '接口不存在' });
+          await kvSet(db, 'staffAccounts', staff);
+          await audit(db, { action: 'staff.' + action, username });
           return json(200, { ok: true });
         }
         if (method === 'POST' && path.startsWith('/api/admin/users/')) {
@@ -884,7 +947,11 @@ export default {
           const tx = await kvGet(db, 'taxonomy', {});
           const group = String(body.group || ''); const key = String(body.key || '').trim();
           if (!tx[group] || !key) return json(400, { message: '类目组或键无效' });
-          if (!tx[group].some((x) => x.key === key)) tx[group].push({ key, labels: body.labels || { zh: key, en: key } });
+          const item = { key, labels: body.labels || { zh: key, en: key } };
+          if (body.catGroup) item.group = String(body.catGroup);
+          if (body.order != null) item.order = Number(body.order);
+          const idx = tx[group].findIndex((x) => x.key === key);
+          if (idx >= 0) tx[group][idx] = Object.assign({}, tx[group][idx], item); else tx[group].push(item);
           await kvSet(db, 'taxonomy', tx);
           return json(200, { ok: true, taxonomy: tx });
         }

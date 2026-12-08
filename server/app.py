@@ -1723,6 +1723,14 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/admin/products/status":
             return self._json(*set_product_status(body))
+        if path == "/api/admin/products/category":
+            with _state_lock:
+                for p in _products:
+                    if p.get("id") == body.get("id"):
+                        p["category"] = str(body.get("category") or "")
+                        save_products()
+                        return self._json(200, {"ok": True, "category": p["category"]})
+            return self._json(404, {"message": "商品不存在"})
         if path == "/api/admin/products/featured":
             with _state_lock:
                 for p in _products:
