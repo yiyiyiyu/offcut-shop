@@ -856,7 +856,10 @@
         x.fillStyle = '#222';
         var prod = (state.products || []).find(function (p) { return p.id === it.styleId; });
         var nm = (prod && prod.title && (prod.title[state.lang] || prod.title.en)) || it.title || '';
-        var vals = [it.styleId, String(nm).slice(0, 18), txLabel('color', it.color), it.size, String(it.qty), fmt(it.unitPriceMinor), fmt(it.lineTotalMinor)];
+        var nmFit = String(nm);
+        while (nmFit.length > 4 && x.measureText(nmFit).width > 315) nmFit = nmFit.slice(0, -1);
+        if (nmFit !== String(nm)) nmFit = nmFit.slice(0, -1) + '…';
+        var vals = [it.styleId, nmFit, txLabel('color', it.color), it.size, String(it.qty), fmt(it.unitPriceMinor), fmt(it.lineTotalMinor)];
         cols.forEach(function (c, ci) {
           if (ci >= 4) { x.textAlign = 'right'; x.fillText(vals[ci], c[1] + c[2] - 8, ry); x.textAlign = 'left'; }
           else x.fillText(vals[ci], c[1] + 8, ry);
