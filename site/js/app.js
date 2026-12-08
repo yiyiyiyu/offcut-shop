@@ -505,7 +505,9 @@
   }
 
   function pollCustomer() {
-    var jobs = [api('GET', '/api/products').then(function (r) {
+    var jobs = [api('GET', '/api/featured').then(function (r) {
+      if (r.status === 200) state.featured = r.data.featured || [];
+    }), api('GET', '/api/products').then(function (r) {
       if (r.status !== 200) return;
       var list = r.data.products || [];
       state.totalAll = r.data.totalAll || list.length; state.guest = !!r.data.guest;
@@ -1041,6 +1043,29 @@
       '" title="' + esc(txLabel('color', code)) + '"><i style="background:' + (COLOR_HEX[code] || '#888') + '"></i></button>';
   }
 
+
+  function heroMedia() {
+    var feats = (state.featured || []).slice(0, 3);
+    if (!feats.length) return '<img src="img/editorial-rail.webp" alt="OFFCUT Showroom" fetchpriority="high">';
+    var lock = state.lang === 'zh' ? '注册查看批发价' : 'Register for wholesale prices';
+    return '<div class="hero-collage">' + feats.map(function (f, i) {
+      return '<a class="hero-tile' + (i === 0 ? ' hero-tile-main' : '') + '" href="#/product/' + encodeURIComponent(f.id) + '">' +
+        '<img src="' + esc(mediaUrl(f.cover || '')) + '" alt="' + esc(titleOf(f)) + '"' + (i === 0 ? ' fetchpriority="high"' : ' loading="lazy"') + '>' +
+        '<span class="hero-tile-cap"><b>' + esc(f.id) + '</b>' + esc(titleOf(f)) +
+        (f.visibility === 'member' && !state.user ? '<em>' + esc(lock) + '</em>' : '') + '</span></a>';
+    }).join('') + '</div>';
+  }
+
+  function trustItems() {
+    var items = state.lang === 'zh'
+      ? [['源头工厂价', '直达工厂，中间环节更少'], ['件件质检', '发货前逐件检查'], ['快速报价', '询盘后尽快回复报价'], ['灵活散批', '小批量也能起步']]
+      : [['Factory-direct prices', 'Fewer middlemen, better margins'], ['Inspected piece by piece', 'Checked before dispatch'], ['Fast quotations', 'Quotes replied promptly'], ['Flexible small batches', 'Start small, scale up']];
+    var icons = ['<path d="M4 21V10l6 4v-4l6 4V6h4v15z"/>', '<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>', '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>', '<path d="M4 8h16M4 16h16M8 4v16M16 4v16"/>'];
+    return items.map(function (it, i) {
+      return '<div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[i] + '</svg><div><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></div></div>';
+    }).join('');
+  }
+
   function card(p) {
     var isReg = p.zone === 'regular';
     var c = colourOf(p);
@@ -1359,10 +1384,10 @@
           '</div>' +
           '<p class="hero-trust">' + esc(trustLine) + '</p>' +
         '</div>' +
-        '<div class="showroom-hero-media">' +
-          '<img src="img/editorial-rail.webp" alt="OFFCUT Showroom" fetchpriority="high">' +
+        '<div class="showroom-hero-media">' + heroMedia() +
         '</div>' +
       '</section>' +
+      '<section class="trust-bar">' + trustItems() + '</section>' +
 
       '<section class="market-section">' +
         '<div class="market-heading"><div><h2>' + esc(copy.latestTitle) + '</h2><p class="muted">' + esc(copy.latestSub) + '</p></div>' +
@@ -1794,6 +1819,7 @@
       fabric: product.fabric || '',
       price: product.price || '',
       visibility: product.visibility || 'public',
+      featured: !!product.featured,
       priceVisibility: product.priceVisibility || 'hidden',
       packRule: product.packRule || 'free',
       minPerVariant: product.minPerVariant || 5,
@@ -2377,6 +2403,20 @@
       '</div>' + content + '</div></div></div>';
   }
 
+
+  function adminThumb(p) {
+    var src = '';
+    var ci = p.coverImage;
+    if (typeof ci === 'string') src = ci;
+    else if (ci && ci.url) src = ci.url;
+    if (!src && p.colors && p.colors[0]) {
+      var im = p.colors[0].images;
+      if (im && im.main) src = typeof im.main === 'string' ? im.main : (im.main.url || '');
+      else if (Array.isArray(im) && im[0]) src = im[0].url || '';
+    }
+    return src ? '<img class="manage-thumb" src="' + esc(mediaUrl(src)) + '" alt="" loading="lazy">' : '<span class="manage-thumb manage-thumb-empty"></span>';
+  }
+
   function managedProducts() {
     var query = (state.wb.query || '').trim().toLowerCase();
     var status = state.wb.productStatus || '';
@@ -2391,14 +2431,14 @@
     return products.map(function (p) {
       var target = p.status === 'on_sale' ? 'off_sale' : 'on_sale';
       var adjustable = ['on_sale', 'off_sale', 'draft'].indexOf(p.status) >= 0 && p.totalStock > 0;
-      return '<div class="manage-row"><div>' +
+      return '<div class="manage-row"><div class="manage-main">' + adminThumb(p) + '<div>' +
         (p.status !== 'locked' ? '<input type="checkbox" data-admin-product aria-label="选择 ' + esc(p.id) +
           '" value="' + esc(p.id) + '"' + (adjustable ? ' data-statusable' : '') + '> ' : '') +
-        '<b>' + esc(p.id) + '</b> ' + esc(titleOf(p)) +
+        '<b>' + esc(p.id) + '</b> ' + esc(titleOf(p)) + (p.featured ? ' <span class="tag tag-accent">主页主图</span>' : '') +
         ' <span class="muted">' + esc(labels[p.status] || p.status) + ' · ' + esc(p.totalStock) + ' 件' +
         (p.zone === 'tail' ? ' · 尾货' : '') + ' · ' + (p.visibility === 'member' ? '仅注册可见' : '访客可见') + ' · ' +
         ({ public: '公开价', member: '注册价', hidden: '询价' }[p.priceVisibility] || '询价') + ' · ' +
-        (p.packRule === 'full_run' ? '整手' : '散批') + '</span></div><div>' +
+        (p.packRule === 'full_run' ? '整手' : '散批') + '</span></div></div><div>' +
         '<a class="wb-tool" href="#/admin/preview/' + encodeURIComponent(p.id) + '">预览</a> ' +
         (p.status !== 'locked' && p.status !== 'sold' && p.status !== 'archived'
           ? '<button class="wb-tool" data-action="admin-edit" data-id="' + esc(p.id) + '">编辑</button> ' : '') +
@@ -2408,7 +2448,8 @@
         (p.status === 'archived' ? '<button class="wb-tool danger" data-action="product-purge" data-id="' + esc(p.id) + '">彻底删除</button> ' : '') +
         (adjustable
           ? '<button class="wb-tool" data-action="product-status" data-id="' + esc(p.id) + '" data-status="' +
-            target + '">' + (target === 'on_sale' ? '上架' : '下架') + '</button>' : '') + '</div></div>';
+            target + '">' + (target === 'on_sale' ? '上架' : '下架') + '</button> ' : '') +
+        (p.status === 'on_sale' ? '<button class="wb-tool" data-action="product-featured" data-id="' + esc(p.id) + '">' + (p.featured ? '取消主图' : '设为主图') + '</button>' : '') + '</div></div>';
     }).join('') || '<p class="muted">没有符合条件的商品</p>';
   }
 
@@ -2538,6 +2579,9 @@
         '<div class="form-grid" style="margin-top:14px">' +
           '<label><span>可见性（谁能看到这款）</span><select id="crVisibility">' +
             [['public','访客可见（引流款）'],['member','仅注册用户可见']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.visibility || 'public') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select></label>' +
+          '<label><span>主页展示</span><select id="crFeatured">' +
+            [['','不展示'],['1','设为主页主图款']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.featured ? '1' : '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
           '</select></label>' +
           '<label><span>价格公开方式</span><select id="crPriceVisibility">' +
             [['public','公开标价（所有人可见）'],['member','注册用户可见批发价'],['hidden','询价（不显示价格）']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.priceVisibility || 'hidden') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
@@ -2717,6 +2761,7 @@
     if ($('#crDescEs')) c.description.es = $('#crDescEs').value;
     if ($('#crDescFr')) c.description.fr = $('#crDescFr').value;
     if ($('#crVisibility')) c.visibility = $('#crVisibility').value;
+    if ($('#crFeatured')) c.featured = $('#crFeatured').value === '1';
     if ($('#crPriceVisibility')) c.priceVisibility = $('#crPriceVisibility').value;
     if ($('#crPriceReg')) c.price = $('#crPriceReg').value;
     if ($('#crPackRule')) c.packRule = $('#crPackRule').value;
@@ -3107,6 +3152,17 @@
           });
         return;
       }
+      if (action === 'product-featured') {
+        el.disabled = true;
+        var prod = (state.admin.records.products || []).find(function (p) { return p.id === el.dataset.id; });
+        api('POST', '/api/admin/products/featured', { id: el.dataset.id, featured: !(prod && prod.featured) })
+          .then(function (r) {
+            if (r.status >= 400) throw new Error(r.data.message);
+            return loadAdmin(true);
+          }).then(function () { render(true); toast('主页主图已更新'); })
+          .catch(function (err) { el.disabled = false; toast(String(err.message || err), 'warn'); });
+        return;
+      }
       if (action === 'product-status') {
         el.disabled = true;
         api('POST', '/api/admin/products/status', { id: el.dataset.id, status: el.dataset.status })
@@ -3301,6 +3357,7 @@
           grade: cr.grade,
           reason: cr.reason,
           visibility: cr.visibility || 'public',
+          featured: !!cr.featured,
           priceVisibility: cr.priceVisibility || 'hidden',
           packRule: cr.packRule || 'free',
           minPerVariant: int(cr.minPerVariant, 5),
