@@ -38,6 +38,13 @@ async function kvGet(db, key, fallback) {
   if (!row) return fallback;
   try { return JSON.parse(row.value); } catch { return fallback; }
 }
+async function audit(db, entry) {
+  try {
+    const log = await kvGet(db, 'auditLog', []);
+    log.unshift({ at: new Date().toISOString(), ...entry });
+    await kvSet(db, 'auditLog', log.slice(0, 300));
+  } catch (e) { /* audit must never break writes */ }
+}
 async function kvSet(db, key, value) {
   await db.prepare('INSERT INTO kv(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(key, JSON.stringify(value)).run();
@@ -801,15 +808,21 @@ export default {
           });
           if (existingIdx >= 0) products[existingIdx] = product; else products.push(product);
           await kvSet(db, 'products', products);
+          await audit(db, { action: 'product.save', id, from: existing ? existing.status : null, to: product.status, publish: !!publish });
           return json(200, { ok: true, id, status: product.status, message: publish ? '商品已上架' : '草稿已保存' });
         }
         if (method === 'POST' && path === '/api/admin/products/status') {
           const ids = body.ids || (body.id ? [body.id] : []);
           if (!['on_sale', 'off_sale', 'draft'].includes(body.status)) return json(400, { message: '状态无效' });
           const products = await kvGet(db, 'products', []);
-          for (const p of products) if (ids.includes(p.id)) p.status = body.status;
+          const changes = [];
+          for (const p of products) if (ids.includes(p.id)) { changes.push({ id: p.id, from: p.status, to: body.status }); p.status = body.status; }
           await kvSet(db, 'products', products);
+          await audit(db, { action: 'product.status', changes });
           return json(200, { ok: true, status: body.status });
+        }
+        if (method === 'GET' && path === '/api/admin/audit') {
+          return json(200, { log: await kvGet(db, 'auditLog', []) });
         }
         if (method === 'POST' && (path === '/api/admin/products/archive' || path === '/api/admin/products/purge')) {
           const ids = body.ids || (body.id ? [body.id] : []);
@@ -817,6 +830,7 @@ export default {
           if (path.endsWith('purge')) products = products.filter((p) => !ids.includes(p.id));
           else for (const p of products) if (ids.includes(p.id)) p.status = 'archived';
           await kvSet(db, 'products', products);
+          await audit(db, { action: path.endsWith('purge') ? 'product.purge' : 'product.archive', ids });
           return json(200, { ok: true });
         }
         if (method === 'POST' && path.startsWith('/api/admin/users/')) {
