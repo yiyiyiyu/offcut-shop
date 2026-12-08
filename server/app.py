@@ -1361,10 +1361,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def _allow_access(self, path, method):
         origin = self.headers.get("Origin")
+        allowed_hosts = {self.headers.get("Host", "").lower()}
+        forwarded = self.headers.get("X-Forwarded-Host", "")
+        if forwarded:
+            allowed_hosts.add(forwarded.split(",")[0].strip().lower())
+        extra = os.environ.get("OFFCUT_ALLOWED_HOSTS", "")
+        allowed_hosts.update(h.strip().lower() for h in extra.split(",") if h.strip())
         if method == "POST" and (
-            self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") or
+            self.headers.get("Sec-Fetch-Site") == "cross-site" or
             (origin and (urlparse(origin).scheme not in ("http", "https") or
-                         urlparse(origin).netloc.lower() != self.headers.get("Host", "").lower()))
+                         urlparse(origin).netloc.lower() not in allowed_hosts))
         ):
             self._json(403, {"message": "请在店铺页面内操作"})
             return False
