@@ -406,6 +406,8 @@ p { margin: 0 0 14px; }
 .defect-card { background: var(--surface-2); border-left: 2px solid var(--accent-2); padding: 15px 18px; font-size: 13px; color: var(--ink-2); }
 .defect-card.clean { border-left-color: var(--ok); }
 .buy-area { display: flex; gap: 10px; align-items: center; margin-top: 28px; flex-wrap: wrap; }
+.btn-wa { background: #25d366; border-color: #25d366; color: #fff; }
+.btn-wa:hover { background: #1eb856; border-color: #1eb856; }
 .buy-note { font-size: 11px; color: var(--ink-3); margin-top: 14px; line-height: 1.9; }
 .sold-banner { background: var(--danger-soft); border: 1px solid #6A3527; color: var(--accent-2); padding: 20px 24px; font-size: 13px; }
 
