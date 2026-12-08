@@ -1137,7 +1137,7 @@
         tailSub: 'Limited deadstock pieces — graded, measured, ready to ship. Sold out means gone.',
         tailEmpty: 'New deadstock pieces are inspected and added regularly.',
         pillars: [
-          ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — not trial-and-error alone on cross-border platforms.'],
+          ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — without hunting for styles on your own.'],
           ['No single-style bulk lock-in', 'Traditional wholesale wants big volume per style. We mix styles in one order with flexible quantities. Restock what sells, keep inventory light.'],
           ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing.']
         ],
@@ -1175,7 +1175,7 @@
         tailSub: '限量现货，已完成成色分级与实拍，付款即发，售完不补。',
         tailEmpty: '新一期孤品尾货正在整理质检中，敬请期待。',
         pillars: [
-          ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用一个人去跨境平台试错找款。'],
+          ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用自己到处找款试错。'],
           ['不用单款压大货', '传统批发单款大批量起订；我们支持多款混批、灵活配货，卖动再补，库存压力小。'],
           ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式与阶梯价。']
         ],
