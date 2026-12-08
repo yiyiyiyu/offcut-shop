@@ -7,6 +7,7 @@ import getpass
 import io
 import json
 import os
+import re
 import secrets
 import sqlite3
 import struct
@@ -479,8 +480,16 @@ def add_taxonomy_item(body):
     if not key:
         return 400, {"error": "missing_key", "message": "类型标识无效"}
     items = TAXONOMY[group]
-    if any(i.get("key") == key for i in items):
-        return 409, {"error": "exists", "message": "该类型已存在：{}".format(key)}
+    existing_item = next((i for i in items if i.get("key") == key), None)
+    if existing_item is not None:
+        if body.get("catGroup"):
+            existing_item["group"] = str(body["catGroup"])
+        if body.get("order") is not None:
+            existing_item["order"] = int(body["order"])
+        if labels:
+            existing_item["labels"] = {**(existing_item.get("labels") or {}), **{k: v for k, v in labels.items() if v}}
+        save_taxonomy()
+        return 200, {"message": "类型已更新", "item": existing_item, "taxonomy": taxonomy_public()}
     # 名称去重：同一分组下中文/英文名称或别名重复时拒绝，避免出现两条同名类型
     incoming_names = {n.casefold() for n in (zh_val, en_val) if n}
     for existing in items:
@@ -498,9 +507,11 @@ def add_taxonomy_item(body):
         "key": key,
         "labels": filled_labels,
         "aliases": sorted({str(a).strip().lower() for a in aliases if str(a).strip()} | {key.lower(), filled_labels["zh"].lower(), filled_labels["en"].lower()}),
-        "order": max([i.get("order", 0) for i in items] + [0]) + 1,
+        "order": int(body["order"]) if body.get("order") is not None else max([i.get("order", 0) for i in items] + [0]) + 1,
         "custom": True,
     }
+    if body.get("catGroup"):
+        item["group"] = str(body["catGroup"])
     items.append(item)
     save_taxonomy()
     add_log("taxonomy_added", "新增类型 {}/{}".format(group, key))
@@ -1706,6 +1717,36 @@ class Handler(BaseHTTPRequestHandler):
             return self._auth_action(path.rsplit("/", 1)[-1], body, "customer")
         if path.startswith("/api/admin/auth/"):
             return self._auth_action(path.rsplit("/", 1)[-1], body, "admin")
+        if path == "/api/ai/recommend":
+            message = str(body.get("message") or "")[:500]
+            lang = body.get("lang") if body.get("lang") in ("zh", "en", "es", "fr") else "en"
+            kw = message.lower()
+            def _score(prod):
+                s = 2 if prod.get("featured") else 0
+                hay = json.dumps([prod.get("id"), prod.get("title"), prod.get("category"), prod.get("style"), prod.get("scene"), prod.get("fabric")], ensure_ascii=False).lower()
+                for tok in re.split(r"[^\w]+", kw):
+                    if len(tok) >= 2 and tok in hay:
+                        s += 3
+                if re.search(r"夏|summer|凉|透气|速干|冰丝", kw) and re.search(r"ice|冰丝|速干|linen|棉麻", hay):
+                    s += 4
+                if re.search(r"冬|winter|保暖|加绒|厚", kw) and re.search(r"fleece|加绒|加厚|毛衣|棉服|knit", hay):
+                    s += 4
+                if re.search(r"街头|street|潮|oversize|宽松", kw) and re.search(r"street|oversize|宽松|落肩", hay):
+                    s += 3
+                if re.search(r"商务|通勤|正装|work|office", kw) and re.search(r"衬衫|西装|免烫|通勤|work", hay):
+                    s += 3
+                if re.search(r"便宜|低价|cheap|budget", kw) and prod.get("category") in ("tshirts", "shorts"):
+                    s += 2
+                return s
+            with _state_lock:
+                ranked = sorted((p for p in _products.values() if visible(p)), key=_score, reverse=True)[:4]
+                products = []
+                for prod in ranked:
+                    c0 = (prod.get("colors") or [{}])[0]
+                    cover = prod.get("coverImage") or ((c0.get("images") or {}).get("main") or "")
+                    products.append({"id": prod["id"], "title": prod.get("title"), "category": prod.get("category"), "cover": cover, "visibility": prod.get("visibility") or "public", "colors": len(prod.get("colors") or [])})
+            reply = "按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。" if lang == "zh" else "Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote."
+            return self._json(200, {"reply": reply, "products": products, "engine": "scoring"})
         if path.startswith("/api/staff/auth/"):
             body = dict(body)
             body["email"] = body.get("username") or body.get("email") or ""
