@@ -26,7 +26,7 @@
         note: 'Every piece is listed with its reason, condition grade and flat measurements. We do not sell unauthorised branded goods.',
         copyright: '© 2026 OFFCUT', moq: 'MINIMUM ORDER {n} PIECES'
       },
-      home: { terms: 'Mixed small-batch wholesale · 100 pcs minimum across styles · EXW factory pricing · Quote within 48 hours',
+      home: { terms: 'Mixed small-batch wholesale · Flexible minimums · EXW factory pricing · Fastest quote on WhatsApp',
         eyebrow: 'Curated deadstock · Est. 2026',
         scroll: 'SCROLL',
         titleA: 'The pieces', titleB: 'nobody', titleC: 'kept.',
@@ -166,7 +166,7 @@
         note: '每件商品均标注尾货成因、瑕疵等级与平铺实测尺寸；不销售未授权品牌商品。',
         copyright: '© 2026 OFFCUT', moq: '尾货 {n} 件起订'
       },
-      home: { terms: '服装散批 · 多款混批 100 件起 · EXW 出厂价 · 48 小时内报价',
+      home: { terms: '服装散批 · 多款混批灵活起订 · EXW 出厂价 · WhatsApp 快速报价',
         eyebrow: '精选尾货 · 创立于 2026',
         scroll: '向下滚动',
         titleA: '那些', titleB: '没人留下', titleC: '的衣服。',
@@ -305,7 +305,7 @@
         note: 'Cada prenda se publica con su motivo, grado de estado y medidas tomadas en plano. No vendemos artículos de marca no autorizados.',
         copyright: '© 2026 OFFCUT', moq: 'PEDIDO MÍNIMO {n} PRENDAS'
       },
-      home: { terms: 'Venta mayorista mixta · Mínimo 100 uds entre modelos · Precio EXW de fábrica · Presupuesto en 48 horas',
+      home: { terms: 'Venta mixta · Mínimos flexibles · Precio EXW de fábrica · Presupuesto rápido por WhatsApp',
         eyebrow: 'Stock final seleccionado · Desde 2026',
         scroll: 'DESLIZA',
         titleA: 'Las prendas', titleB: 'que nadie', titleC: 'guardó.',
@@ -444,7 +444,7 @@
         note: 'Chaque pièce est publiée avec son motif, son grade d’état et ses mesures à plat. Nous ne vendons aucun article de marque non autorisé.',
         copyright: '© 2026 OFFCUT', moq: 'COMMANDE MINIMALE {n} PIÈCES'
       },
-      home: { terms: 'Vente en gros mixte · Minimum 100 pcs tous modèles · Prix EXW usine · Devis sous 48 heures',
+      home: { terms: 'Vente mixte · Minimums flexibles · Prix EXW usine · Devis rapide sur WhatsApp',
         eyebrow: 'Fins de série choisis · Depuis 2026',
         scroll: 'DÉFILER',
         titleA: 'Les pièces', titleB: 'que personne', titleC: 'n’a gardées.',
