@@ -790,6 +790,167 @@
   function currencyAmount(currency, minor) {
     return currency + ' ' + (Number(minor) / 100).toFixed(2);
   }
+
+  // ---------- Quotation PDF (canvas -> image PDF, downloadable) ----------
+  function quotePdfPages(enq, q) {
+    var W = 1240, H = 1754, M = 90;
+    var isZh = state.lang === 'zh';
+    var L = isZh ? {
+      title: '报价单', sub: 'QUOTATION', no: '报价单号', date: '日期', valid: '有效期至', buyer: '客户',
+      style: '款号', name: '品名', color: '颜色', size: '尺码', qty: '数量', unit: '单价', amount: '金额',
+      totalQty: '总件数', subW: '批发小计', subT: '尾货小计', total: 'EXW 总计',
+      terms: '条款说明', note: '价格可议：对任何款式价格有疑问，欢迎 WhatsApp 沟通，我们会尽量配合。',
+      contact: 'WhatsApp: +86 198 5711 9953 · offcutwholesale.com', page: '第', of: '页'
+    } : {
+      title: 'QUOTATION', sub: '报价单', no: 'Quote No.', date: 'Date', valid: 'Valid until', buyer: 'Buyer',
+      style: 'Style', name: 'Item', color: 'Colour', size: 'Size', qty: 'Qty', unit: 'Unit', amount: 'Amount',
+      totalQty: 'Total pcs', subW: 'Wholesale subtotal', subT: 'Deadstock subtotal', total: 'EXW Total',
+      terms: 'Terms', note: 'Prices are negotiable — message us on WhatsApp about any line and we will do our best.',
+      contact: 'WhatsApp: +86 198 5711 9953 · offcutwholesale.com', page: 'Page', of: 'of'
+    };
+    var items = (q.items || []).slice();
+    var rowsPerPage = 26;
+    var pages = [];
+    var totalPages = Math.max(1, Math.ceil(items.length / rowsPerPage));
+    var contact = enq.contact || {};
+    var buyerName = contact.company || contact.name || (state.customer && state.customer.name) || '-';
+    var fmt = function (minor) { return (Number(minor) / 100).toFixed(2); };
+    for (var pg = 0; pg < totalPages; pg++) {
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var x = cv.getContext('2d');
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#14342a'; x.fillRect(0, 0, W, 150);
+      x.fillStyle = '#ffffff'; x.font = 'bold 54px sans-serif'; x.fillText('OFFCUT', M, 82);
+      x.font = '24px sans-serif'; x.fillStyle = '#ffd98a';
+      x.fillText(isZh ? '服装散批 · 工厂直供' : 'Mixed small-batch apparel wholesale', M, 122);
+      x.fillStyle = '#ffffff'; x.font = 'bold 44px sans-serif'; x.textAlign = 'right';
+      x.fillText(L.title, W - M, 82);
+      x.font = '22px sans-serif'; x.fillStyle = '#cfe0d6'; x.fillText(L.sub, W - M, 118);
+      x.textAlign = 'left'; x.fillStyle = '#222';
+      var y = 215;
+      x.font = '25px sans-serif';
+      var meta = [
+        [L.no, enq.id], [L.date, new Date().toLocaleDateString(isZh ? 'zh-CN' : 'en-GB')],
+        [L.valid, q.expiresAt ? new Date(q.expiresAt).toLocaleDateString(isZh ? 'zh-CN' : 'en-GB') : '-'],
+        [L.buyer, buyerName]
+      ];
+      meta.forEach(function (m, i) {
+        var mx = M + (i % 2) * 560, my = y + Math.floor(i / 2) * 40;
+        x.fillStyle = '#666'; x.fillText(m[0] + ':', mx, my);
+        x.fillStyle = '#222'; x.fillText(String(m[1]), mx + 150, my);
+      });
+      y += 110;
+      var cols = [
+        [L.style, M, 150], [L.name, M + 150, 330], [L.color, M + 480, 140], [L.size, M + 620, 90],
+        [L.qty, M + 710, 90], [L.unit, M + 800, 130], [L.amount, M + 930, 130]
+      ];
+      x.fillStyle = '#14342a'; x.fillRect(M, y - 32, W - M * 2, 44);
+      x.fillStyle = '#fff'; x.font = 'bold 23px sans-serif';
+      cols.forEach(function (c) { x.fillText(c[0], c[1] + 8, y); });
+      y += 30;
+      x.font = '23px sans-serif';
+      var slice = items.slice(pg * rowsPerPage, (pg + 1) * rowsPerPage);
+      slice.forEach(function (it, i) {
+        var ry = y + i * 42;
+        if (i % 2 === 0) { x.fillStyle = '#f4f1e8'; x.fillRect(M, ry - 28, W - M * 2, 40); }
+        x.fillStyle = '#222';
+        var prod = (state.products || []).find(function (p) { return p.id === it.styleId; });
+        var nm = (prod && prod.title && (prod.title[state.lang] || prod.title.en)) || it.title || '';
+        var vals = [it.styleId, String(nm).slice(0, 18), txLabel('color', it.color), it.size, String(it.qty), fmt(it.unitPriceMinor), fmt(it.lineTotalMinor)];
+        cols.forEach(function (c, ci) {
+          if (ci >= 4) { x.textAlign = 'right'; x.fillText(vals[ci], c[1] + c[2] - 8, ry); x.textAlign = 'left'; }
+          else x.fillText(vals[ci], c[1] + 8, ry);
+        });
+      });
+      y += slice.length * 42 + 26;
+      if (pg === totalPages - 1) {
+        x.strokeStyle = '#14342a'; x.lineWidth = 2; x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke();
+        y += 48;
+        var totQty = items.reduce(function (a, i) { return a + Number(i.qty || 0); }, 0);
+        var lines = [[L.totalQty, totQty + (isZh ? ' 件' : ' pcs')]];
+        if (q.wholesaleTotalMinor != null) lines.push([L.subW, q.currency + ' ' + fmt(q.wholesaleTotalMinor)]);
+        if (q.tailTotalMinor) lines.push([L.subT, q.currency + ' ' + fmt(q.tailTotalMinor)]);
+        lines.forEach(function (ln) {
+          x.fillStyle = '#444'; x.font = '25px sans-serif'; x.fillText(ln[0], W - M - 480, y);
+          x.fillStyle = '#222'; x.textAlign = 'right'; x.fillText(ln[1], W - M, y); x.textAlign = 'left'; y += 42;
+        });
+        x.font = 'bold 32px sans-serif'; x.fillStyle = '#14342a';
+        x.fillText(L.total, W - M - 480, y);
+        x.textAlign = 'right'; x.fillText(q.currency + ' ' + fmt(q.amountMinor), W - M, y); x.textAlign = 'left';
+        y += 70;
+        x.font = 'bold 25px sans-serif'; x.fillStyle = '#222'; x.fillText(L.terms, M, y); y += 38;
+        x.font = '23px sans-serif'; x.fillStyle = '#444';
+        var wrap = function (text, maxW) {
+          var out = [], line = '';
+          String(text || '').split('').forEach(function (ch) {
+            if (x.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch;
+          });
+          if (line) out.push(line); return out;
+        };
+        wrap(q.terms || '', W - M * 2).forEach(function (ln) { x.fillText(ln, M, y); y += 34; });
+        y += 14; x.fillStyle = '#8a6d1f';
+        wrap(L.note, W - M * 2).forEach(function (ln) { x.fillText(ln, M, y); y += 34; });
+      }
+      x.font = '22px sans-serif'; x.fillStyle = '#888';
+      x.fillText(L.contact, M, H - 70);
+      x.textAlign = 'right';
+      x.fillText(isZh ? (L.page + ' ' + (pg + 1) + ' ' + L.of + ' / ' + totalPages) : (L.page + ' ' + (pg + 1) + ' ' + L.of + ' ' + totalPages), W - M, H - 70);
+      x.textAlign = 'left';
+      pages.push(cv);
+    }
+    return pages;
+  }
+  function canvasesToPdf(pages) {
+    var W = 595, H = 842;
+    var objs = [], offsets = [];
+    var pdf = '%PDF-1.4\n';
+    var addObj = function (body) { objs.push(body); return objs.length; };
+    var pageIds = [], contentIds = [], imgIds = [];
+    pages.forEach(function (cv) {
+      var dataUrl = cv.toDataURL('image/jpeg', 0.88);
+      var b64 = dataUrl.split(',')[1];
+      var bin = atob(b64);
+      var imgId = addObj('<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + bin.length + ' >>\nstream\n' + bin + '\nendstream');
+      imgIds.push(imgId);
+      var content = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im' + imgId + ' Do Q';
+      var cId = addObj('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+      contentIds.push(cId);
+    });
+    var pagesId = objs.length + pages.length + 1;
+    pages.forEach(function (cv, i) {
+      var pId = addObj('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im' + imgIds[i] + ' ' + imgIds[i] + ' 0 R >> >> /Contents ' + contentIds[i] + ' 0 R >>');
+      pageIds.push(pId);
+    });
+    var pagesObj = addObj('<< /Type /Pages /Kids [' + pageIds.map(function (i) { return i + ' 0 R'; }).join(' ') + '] /Count ' + pageIds.length + ' >>');
+    var catId = addObj('<< /Type /Catalog /Pages ' + pagesObj + ' 0 R >>');
+    objs.forEach(function (body, i) {
+      offsets[i] = pdf.length;
+      pdf += (i + 1) + ' 0 obj\n' + body + '\nendobj\n';
+    });
+    var xrefPos = pdf.length;
+    pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    offsets.forEach(function (o) { pdf += String(o).padStart(10, '0') + ' 00000 n \n'; });
+    pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root ' + catId + ' 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+    var bytes = new Uint8Array(pdf.length);
+    for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+    return new Blob([bytes], { type: 'application/pdf' });
+  }
+  function downloadQuotePdf(enq) {
+    var q = enq && enq.quote;
+    if (!q || !(q.items || []).length) { toast(state.lang === 'zh' ? '暂无报价单可下载' : 'No quotation yet', 'warn'); return; }
+    try {
+      var blob = canvasesToPdf(quotePdfPages(enq, q));
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'OFFCUT-quotation-' + enq.id + '.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      toast(state.lang === 'zh' ? '报价单 PDF 已生成' : 'Quotation PDF downloaded', 'ok');
+    } catch (err) {
+      toast((state.lang === 'zh' ? 'PDF 生成失败：' : 'PDF failed: ') + err.message, 'warn');
+    }
+  }
+
   async function paymentRequest(path, payload, element) {
     var controls = element ? Array.from(element.querySelectorAll('button')) : [];
     controls.forEach(function (button) { button.disabled = true; });
@@ -1674,7 +1835,8 @@
         '<label>报价币种<select name="currency">' +
         ['CNY','USD','EUR','GBP','HKD'].map(function (v) { return '<option' + (v === (q.currency || 'CNY') ? ' selected' : '') + '>' + v + '</option>'; }).join('') +
         '</select></label><label class="ops-terms">EXW 交期与说明<textarea name="terms" maxlength="3000" required>' +
-        esc(q.terms || 'EXW 出厂价（不含运费及税费），确认付款后安排发货。') + '</textarea></label><button class="wb-tool primary">生成 EXW 报价单 · 7 天有效</button></form></details>' : '') + '</article>';
+        esc(q.terms || 'EXW 出厂价（不含运费及税费），确认付款后安排发货。') + '</textarea></label><button class="wb-tool primary">生成 EXW 报价单 · 7 天有效</button></form></details>' : '') +
+        ((q.items && q.items.length) ? '<div class="wb-toolbar"><button class="wb-tool primary" data-action="quote-pdf" data-id="' + esc(e.id) + '">下载报价单 PDF（发给客户）</button></div>' : '') + '</article>';
       }).join('') : '<p class="wb-empty">暂无记录</p>');
     }
     var stateNames = {awaiting_confirm:'待确认订单', pending:'待付款', paid:'待发货', shipped:'已发货', completed:'已完成', cancelled:'已取消', expired:'已过期', refunded:'已退款'};
@@ -1965,7 +2127,7 @@
         esc(inquiryStates[item.status] || item.status) + '</span>' +
         (q ? '<div style="margin:8px 0">' + qRows + '<p style="margin-top:6px"><b>EXW 总计: ' +
           esc(currencyAmount(q.currency, q.amountMinor)) + '</b> · ' + esc(new Date(q.expiresAt).toLocaleDateString(state.lang)) +
-          '</p><p class="pd-description">' + esc(q.terms) + '</p></div>' : '') +
+          '</p><p class="pd-description">' + esc(q.terms) + '</p><div class="market-actions"><button class="wb-tool primary" data-action="quote-pdf" data-id="' + esc(item.id) + '">' + esc(isZh ? '下载报价单 PDF' : 'Download quotation PDF') + '</button></div></div>' : '') +
         (msgs ? '<div class="msg-thread">' + msgs + '</div>' : '') +
         (!linked && ['new', 'contacted', 'quoted', 'negotiating'].indexOf(item.status) >= 0 ?
           '<div class="market-actions" style="margin-bottom:8px"><button class="wb-tool" data-action="enq-edit" data-id="' +
@@ -2805,6 +2967,13 @@
         var path = {'accept-quote':'/api/customer/quote','resume-order':'/api/checkout/resume','capture-order':'/api/checkout/paypal/capture','cancel-order':'/api/checkout/cancel'}[action];
         if (action === 'cancel-order' && !window.confirm('Cancel this unpaid order?')) return;
         paymentRequest(path, {id:el.dataset.id,orderId:el.dataset.id,provider:el.dataset.provider}, el.parentElement).then(function (result) {if(result){ if(result.message) toast(result.message,'ok'); loadAccount(true); }});
+        return;
+      }
+      if (action === 'quote-pdf') {
+        var eid = el.dataset.id;
+        var enq = ((state.admin.records && state.admin.records.enquiries) || []).find(function (e) { return e.id === eid; })
+          || ((state.account.activity && state.account.activity.enquiries) || []).find(function (e) { return e.id === eid; });
+        downloadQuotePdf(enq);
         return;
       }
       if (action === 'auth-mode') { state.registerMode = !state.registerMode; render(true); return; }
