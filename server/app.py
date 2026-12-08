@@ -1384,8 +1384,12 @@ class Handler(BaseHTTPRequestHandler):
                                  "/api/customer/enquiry/items")
         catalogue = path.startswith(("/media/", "/products/"))
         if admin_only and not self._identity("admin"):
-            self._json(401, {"message": "请先登录管理后台"})
-            return False
+            staff_ok = bool(self._identity("staff")) and (
+                (method == "GET" and (path == "/api/admin/products" or path.startswith("/api/admin/products/") or path == "/api/assets" or path == "/api/admin/overview")) or
+                (method == "POST" and path in ("/api/admin/products/save", "/api/admin/products/edit", "/api/admin/products/status", "/api/admin/products/featured", "/api/admin/products/category", "/api/assets/upload", "/api/admin/ai/generate-listing")))
+            if not staff_ok:
+                self._json(401 if not self._identity("staff") else 403, {"message": "请先登录管理后台" if not self._identity("staff") else "上货员账号无此权限"})
+                return False
         if customer_only and not self._identity("customer"):
             self._json(401, {"message": "请先登录顾客账号"})
             return False
@@ -1497,7 +1501,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"customer": cust, "customerName": cname})
         if path == "/api/admin/auth/session":
             configured = ACCOUNTS.admin_configured()
-            return self._json(200, {"admin": self._identity("admin"),
+            return self._json(200, {"admin": self._identity("admin"), "staff": self._identity("staff"),
                                     "setup": not configured and self._local(), "adminConfigured": configured})
         if path == "/api/customer/activity":
             customer = self._identity("customer")
@@ -1552,7 +1556,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/featured":
             with _state_lock:
                 feats = []
-                for p in _products:
+                for p in _products.values():
                     if p.get("featured") and visible(p):
                         c0 = (p.get("colors") or [{}])[0]
                         cover = p.get("coverImage") or ((c0.get("images") or {}).get("main") or "")
@@ -1702,6 +1706,27 @@ class Handler(BaseHTTPRequestHandler):
             return self._auth_action(path.rsplit("/", 1)[-1], body, "customer")
         if path.startswith("/api/admin/auth/"):
             return self._auth_action(path.rsplit("/", 1)[-1], body, "admin")
+        if path.startswith("/api/staff/auth/"):
+            body = dict(body)
+            body["email"] = body.get("username") or body.get("email") or ""
+            return self._auth_action(path.rsplit("/", 1)[-1], body, "staff")
+        if path == "/api/admin/staff":
+            return self._json(200, {"staff": ACCOUNTS.list_staff()})
+        if path.startswith("/api/admin/staff/"):
+            action = path.rsplit("/", 1)[-1]
+            username = str(body.get("username") or "").strip().lower()
+            try:
+                if action == "create":
+                    ACCOUNTS.create("staff", username, str(body.get("password") or ""))
+                elif action == "status":
+                    ACCOUNTS.set_status("staff", username, "disabled" if body.get("disabled") else "active")
+                elif action == "delete":
+                    ACCOUNTS.delete_user("staff", username)
+                else:
+                    return self._json(404, {"message": "接口不存在"})
+            except ValueError as exc:
+                return self._json(400, {"message": str(exc)})
+            return self._json(200, {"ok": True})
         if path == "/api/admin/products/archive":
             return self._json(*archive_product(body))
         if path == "/api/admin/products/purge":
@@ -1725,7 +1750,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(*set_product_status(body))
         if path == "/api/admin/products/category":
             with _state_lock:
-                for p in _products:
+                for p in _products.values():
                     if p.get("id") == body.get("id"):
                         p["category"] = str(body.get("category") or "")
                         save_products()
@@ -1733,7 +1758,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"message": "商品不存在"})
         if path == "/api/admin/products/featured":
             with _state_lock:
-                for p in _products:
+                for p in _products.values():
                     if p.get("id") == body.get("id"):
                         p["featured"] = bool(body.get("featured"))
                         save_products()

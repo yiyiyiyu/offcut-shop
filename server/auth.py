@@ -9,7 +9,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 
 
-ROLES = ("admin", "customer")
+ROLES = ("admin", "customer", "staff")
 STATUSES = ("active", "disabled")
 LIFETIME = {"admin": 8 * 3600, "customer": 14 * 86400}
 EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
@@ -38,6 +38,10 @@ def _normalize_identifier(role, identifier):
     ident = str(identifier or "").strip().lower()
     if role == "admin":
         return "admin"
+    if role == "staff":
+        if not re.fullmatch(r"[a-z0-9_.-]{3,32}", ident):
+            raise ValueError("上货员用户名需 3-32 位字母/数字")
+        return ident
     if len(ident) > 254 or not EMAIL.fullmatch(ident):
         raise ValueError("请输入有效的邮箱地址")
     return ident
@@ -100,7 +104,32 @@ class Accounts:
                 "SELECT password, status FROM accounts WHERE role = ? AND identifier = ?",
                 (role, ident),
             ).fetchone()
-        salt, expected = row[0].split(":") if row else ("00" * 16, "00" * 64)
+        stored = row[0] if row else ""
+        # Legacy hashes migrated from the Cloudflare D1 fallback backend:
+        # "pbkdf2$<iterations>$<salt_hex>$<hash_hex>" (PBKDF2-HMAC-SHA256).
+        # Verify once, then transparently upgrade to scrypt so migrated
+        # buyers keep their existing password with no reset needed.
+        if stored.startswith("pbkdf2$"):
+            try:
+                _, iters, salt_hex, expected = stored.split("$", 3)
+                digest = hashlib.pbkdf2_hmac(
+                    "sha256", password.encode(), bytes.fromhex(salt_hex), int(iters)).hex()
+                valid = hmac.compare_digest(digest, expected)
+            except (ValueError, TypeError):
+                valid = False
+            if not valid:
+                return False
+            if row[1] != "active":
+                raise ValueError("该账号已被禁用，请联系管理员")
+            salt = secrets.token_bytes(16)
+            upgraded = salt.hex() + ":" + _hash(password, salt)
+            with closing(self.database.connect()) as conn, conn:
+                conn.execute(
+                    "UPDATE accounts SET password = ? WHERE role = ? AND identifier = ?",
+                    (upgraded, role, ident),
+                )
+            return True
+        salt, expected = stored.split(":") if row and ":" in stored else ("00" * 16, "00" * 64)
         valid = hmac.compare_digest(_hash(password, bytes.fromhex(salt)), expected)
         if not (row is not None and valid):
             return False
@@ -199,6 +228,14 @@ class Accounts:
             if not cur.rowcount:
                 raise ValueError("用户账号不存在")
         return ident
+
+    def list_staff(self):
+        self.initialize()
+        with sqlite3.connect(self.database) as conn:
+            rows = conn.execute(
+                "SELECT identifier, status, created_at FROM accounts WHERE role = 'staff' ORDER BY created_at"
+            ).fetchall()
+        return [{"username": r[0], "disabled": r[1] != "active", "createdAt": r[2]} for r in rows]
 
     def list_users(self):
         now = int(time.time())
