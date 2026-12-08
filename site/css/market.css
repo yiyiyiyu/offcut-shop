@@ -410,3 +410,13 @@ body { background: #f6f3ec; }
 .tail-showcase .grid { grid-template-columns: repeat(auto-fill, minmax(240px, 320px)); }
 .category-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 @media (max-width: 860px) { .sk-row { grid-template-columns: 1fr; } .sk-hero { height: 240px; } }
+
+/* Mobile topbar: keep enquiry count visible, no clipping */
+@media (max-width: 720px) {
+  .topbar-right { gap: 8px; min-width: 0; }
+  .selection-btn { padding: 9px 10px; white-space: nowrap; }
+  .selection-btn span { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+  .orders-nav-btn { padding: 9px 12px; white-space: nowrap; }
+  .account-link { white-space: nowrap; }
+  .market-heading .link-btn { white-space: nowrap; }
+}
