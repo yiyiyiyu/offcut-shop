@@ -359,6 +359,24 @@ export default {
         const lang = ZH.includes(country) ? 'zh' : ES.includes(country) ? 'es' : FR.includes(country) ? 'fr' : 'en';
         return json(200, { country: country || null, lang });
       }
+      if (method === 'GET' && path === '/api/fx') {
+        const FX_TTL = 6 * 3600 * 1000;
+        let cache = await kvGet(db, 'fxCache', null);
+        if (!cache || !cache.rates || Date.now() - (cache.updatedAt || 0) > FX_TTL) {
+          try {
+            const r = await fetch('https://open.er-api.com/v6/latest/CNY');
+            if (r.ok) {
+              const d = await r.json();
+              if (d && d.rates && d.rates.USD) {
+                cache = { base: 'CNY', rates: d.rates, updatedAt: Date.now(), source: 'open.er-api.com' };
+                await kvSet(db, 'fxCache', cache);
+              }
+            }
+          } catch (e) { /* keep stale cache */ }
+        }
+        if (!cache || !cache.rates) cache = { base: 'CNY', rates: { CNY: 1, USD: 0.14, EUR: 0.13, GBP: 0.11, JPY: 21, KRW: 190, AUD: 0.21, CAD: 0.19, SGD: 0.18, HKD: 1.09, TWD: 4.4, MYR: 0.62, THB: 4.8, VND: 3500, PHP: 8.2, IDR: 2250, INR: 11.8, AED: 0.51, SAR: 0.53, BRL: 0.85, MXN: 2.4 }, updatedAt: 0, source: 'fallback' };
+        return json(200, cache);
+      }
 
       // --- customer auth ---
       if (method === 'GET' && path === '/api/auth/session') {
