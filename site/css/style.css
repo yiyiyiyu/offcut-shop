@@ -915,3 +915,30 @@ body:has(.sel-bar) { padding-bottom: 72px; }
 .pd-tiers{margin:10px 0 4px;border:1px solid #e5e0d5;border-radius:10px;padding:12px 14px;max-width:340px}
 .pd-tiers h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em}
 .pd-tier-row{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+
+/* Home advantages sections */
+.adv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.adv-card { background: var(--surface, #fff); border: 1px solid var(--border, #e5e0d8); border-radius: 14px; padding: 20px; }
+.adv-card h3 { margin: 8px 0 8px; font-size: 1.05rem; }
+.adv-card p { margin: 0; color: var(--muted, #6b665e); line-height: 1.55; }
+.aud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.aud-card { background: #14342a; color: #eef4ef; border-radius: 14px; padding: 18px; }
+.aud-card h3 { margin: 0 0 8px; font-size: 1rem; color: #ffd98a; }
+.aud-card p { margin: 0; line-height: 1.55; opacity: .92; }
+.how-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.how-card { border: 1px dashed var(--border, #d8d2c6); border-radius: 14px; padding: 18px; }
+.how-num { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #14342a; color: #fff; align-items: center; justify-content: center; font-size: .85rem; font-weight: 700; }
+.how-card h3 { margin: 10px 0 6px; font-size: 1rem; }
+.how-card p { margin: 0; color: var(--muted, #6b665e); line-height: 1.55; }
+.faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.faq-item { border-bottom: 1px solid var(--border, #e5e0d8); padding: 6px 0 14px; }
+.faq-item h3 { margin: 0 0 6px; font-size: 1rem; }
+.faq-item p { margin: 0; color: var(--muted, #6b665e); line-height: 1.55; }
+.cta-band { background: #14342a; color: #eef4ef; border-radius: 18px; padding: 30px; text-align: center; margin: 8px 0 28px; }
+.cta-band h2 { margin: 0 0 10px; }
+.cta-band p { margin: 0 auto 18px; max-width: 560px; line-height: 1.6; opacity: .92; }
+.cta-band .market-actions { justify-content: center; }
+@media (max-width: 860px) {
+  .adv-grid, .aud-grid, .how-grid, .faq-list { grid-template-columns: 1fr; }
+  .aud-grid, .how-grid { grid-template-columns: 1fr 1fr; }
+}

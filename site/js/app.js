@@ -952,9 +952,9 @@
   function viewHome() {
     var copy = {
       en: {
-        kicker: 'SS26 SHOWROOM · DIRECT FACTORY SUPPLY',
-        h1: 'Wholesale apparel, curated for modern retail.',
-        lead: 'Mixed small-batch wholesale with transparent stock. Pick any colours and sizes, build your selection, and receive a formal quote within 48 hours.',
+        kicker: 'SOUTHEAST ASIA TRENDS · MIXED SMALL-BATCH · FACTORY DIRECT',
+        h1: 'Trending styles, fast. Mixed wholesale from 100 pcs.',
+        lead: 'OFFCUT supplies secondary wholesalers, regional distributors, retail shops and new sellers: Southeast Asia best-sellers, 100 pcs mixed across styles, from 5 pcs per size — no single-style bulk lock-in. Quote within 48 hours on WhatsApp.',
         catTitle: 'Shop by category',
         catSub: 'Explore ready-to-order wholesale lines',
         latestTitle: 'Latest wholesale arrivals',
@@ -963,16 +963,40 @@
         tailSub: 'Limited deadstock pieces — graded, measured, ready to ship. Sold out means gone.',
         tailEmpty: 'New deadstock pieces are inspected and added regularly.',
         pillars: [
-          ['Fabric & QC', 'Every style graded with clear spec sheets'],
-          ['Size Matrix', 'Order across colours and sizes in one click'],
-          ['48h Quote', 'Direct factory pricing & flexible lead times'],
-          ['Deadstock', 'Verified limited deadstock at clear prices']
-        ]
+          ['Trend-fast, in batches', 'Weekly Southeast Asia best-sellers, sourced in bulk so you sell this season — not trial-and-error alone on cross-border platforms.'],
+          ['No single-style bulk lock-in', 'Traditional wholesale wants hundreds per style. We mix 100 pcs across styles, from 5 pcs per size. Restock what sells.'],
+          ['Built for small buyers', 'Start with a small test order. WhatsApp quotes in 48h; register to see the full range and tier pricing.']
+        ],
+        advTitle: 'Why buyers switch to OFFCUT',
+        audTitle: 'Who we supply',
+        aud: [
+          ['Secondary wholesalers', 'A ready pool of trending styles for fast turnover.'],
+          ['Regional distributors', 'Mixed batches that cover many small downstream shops.'],
+          ['Retail shop owners', 'Small quantities, many styles — shelves stay fresh.'],
+          ['New sellers', 'Test with 100 pcs first, scale what works.']
+        ],
+        howTitle: 'How ordering works',
+        steps: [
+          ['Pick styles', 'Add colours and sizes to your enquiry list.'],
+          ['Send enquiry', 'Submit here or message us on WhatsApp.'],
+          ['Quote in 48h', 'Tiered EXW pricing and lead time, confirmed with you.'],
+          ['Ship', 'Dispatch 3-5 working days after confirmation.']
+        ],
+        faqTitle: 'Common questions',
+        faqs: [
+          ['What is the minimum order?', '100 pcs per order, mixed across styles, at least 5 pcs per size.'],
+          ['How do I see prices?', 'Registered buyers see tier pricing. Or ask on WhatsApp — we reply within 48 hours.'],
+          ['Can deadstock join a wholesale order?', 'Yes. Deadstock pieces ship together with wholesale styles in the same 100-pc order.'],
+          ['How do payment and shipping work?', 'We confirm the order and payment with you on WhatsApp, then dispatch in 3-5 working days.']
+        ],
+        ctaTitle: 'Ready to stock this week’s trends?',
+        ctaBody: 'Browse the styles, build a 100-pc mixed order, or just ask us on WhatsApp what is selling now.',
+        waBtn: 'Ask on WhatsApp'
       },
       zh: {
-        kicker: 'SS26 服装陈列室 · 工厂直供',
-        h1: '面向全球买手的服装批发与尾货精选。',
-        lead: '散批混批、现货库存透明可见。颜色尺码自由搭配加入采购清单，整单 100 件起，48 小时内提供正式阶梯报价与交期。',
+        kicker: '东南亚爆款 · 散批混批 · 工厂直供',
+        h1: '爆款更新快，散批混批 100 件起。',
+        lead: 'OFFCUT 专为二批、三批、零售店主和创业新人供货：紧跟东南亚热销款，整单 100 件可多款混批，每码 5 件起，不用单款压大货。WhatsApp 询价，48 小时内报价。',
         catTitle: '按品类探索',
         catSub: '快速筛选常青现货与季节主力款',
         latestTitle: '批发上新精选',
@@ -981,16 +1005,40 @@
         tailSub: '限量现货，已完成成色分级与实拍，付款即发，售完不补。',
         tailEmpty: '新一期孤品尾货正在整理质检中，敬请期待。',
         pillars: [
-          ['严选面料品控', '成分、版型与成色透明标注'],
-          ['色码矩阵下单', '多色全码批量录入，高效提交询盘'],
-          ['48小时快速报价', '工厂直供阶梯价，支持全球多币种'],
-          ['尾货限量现货', '明码实价，确认订单即预留库存']
-        ]
+          ['跟款快，批量拿现货', '每周上新东南亚热销款，我们批量跟款备货，你直接卖当季，不用一个人去跨境平台试错找款。'],
+          ['不用单款压大货', '传统批发单款几百件起订；我们整单 100 件多款混批，每码 5 件起，卖动再补。'],
+          ['小本也能起步', '先小单试款，WhatsApp 48 小时内报价；注册后看全部款式与阶梯价。']
+        ],
+        advTitle: '为什么买家转来 OFFCUT',
+        audTitle: '我们服务谁',
+        aud: [
+          ['二批批发商', '爆款现货池，快速周转。'],
+          ['三批 / 区域分销', '多款混批，覆盖下游小店。'],
+          ['零售店主', '小批量多款式，货架常新。'],
+          ['创业新人', '100 件起先试单，验证后再放大。']
+        ],
+        howTitle: '下单流程',
+        steps: [
+          ['选款', '把颜色尺码加入询盘清单。'],
+          ['发询盘', '站内提交，或 WhatsApp 直接问。'],
+          ['48 小时报价', '阶梯 EXW 价与交期，和你确认。'],
+          ['发货', '确认后 3-5 个工作日发出。']
+        ],
+        faqTitle: '常见问题',
+        faqs: [
+          ['起订量是多少？', '整单 100 件，可多款混批；每码至少 5 件。'],
+          ['价格怎么看？', '注册买家可看阶梯价；也可 WhatsApp 直接询价，48 小时内回复。'],
+          ['尾货能和批发款一起下单吗？', '可以，尾货与批发款同单凑满 100 件一起发。'],
+          ['付款和发货怎么走？', 'WhatsApp 确认订单与付款后发货，交期一般 3-5 个工作日。']
+        ],
+        ctaTitle: '想上这周的爆款？',
+        ctaBody: '浏览款式凑一单 100 件混批，或直接 WhatsApp 问我们现在什么好卖。',
+        waBtn: 'WhatsApp 咨询'
       },
       es: {
-        kicker: 'SHOWROOM SS26 · SUMINISTRO DIRECTO',
-        h1: 'Moda al por mayor pensada para tu tienda.',
-        lead: 'Tallas completas, varios colores y stock real. Selecciona tus variantes y recibe presupuesto en 48 horas.',
+        kicker: 'TENDENCIAS DEL SUDESTE ASIÁTICO · VENTA MIXTA · DIRECTO DE FÁBRICA',
+        h1: 'Modelos en tendencia, rápido. Venta mixta desde 100 uds.',
+        lead: 'OFFCUT abastece a mayoristas secundarios, distribuidores, tiendas y nuevos vendedores: éxitos del sudeste asiático, 100 uds mezcladas entre modelos, desde 5 por talla. Presupuesto en 48 horas por WhatsApp.',
         catTitle: 'Explorar por categoría',
         catSub: 'Líneas mayoristas listas para pedido',
         latestTitle: 'Novedades al por mayor',
@@ -999,16 +1047,40 @@
         tailSub: 'Piezas únicas verificadas, medidas y listas para envío.',
         tailEmpty: 'Nuevas piezas únicas en preparación.',
         pillars: [
-          ['Control de calidad', 'Fichas claras de tejido y acabado'],
-          ['Matriz de tallas', 'Pedido rápido por color y talla'],
-          ['Presupuesto 48h', 'Precios directos de fábrica'],
-          ['Piezas únicas', 'Stock limitado con precio cerrado']
-        ]
+          ['Tendencias rápidas, por lotes', 'Éxitos semanales del sudeste asiático, comprados en volumen para que vendas esta temporada.'],
+          ['Sin stock enorme por modelo', 'El mayorista tradicional pide cientos por modelo. Nosotros mezclamos 100 uds entre modelos, desde 5 por talla.'],
+          ['Pensado para pequeños compradores', 'Empieza con un pedido de prueba. Presupuesto por WhatsApp en 48 h; regístrate para ver precios por volumen.']
+        ],
+        advTitle: 'Por qué los compradores eligen OFFCUT',
+        audTitle: 'A quién abastecemos',
+        aud: [
+          ['Mayoristas secundarios', 'Modelos en tendencia listos para rotar rápido.'],
+          ['Distribuidores regionales', 'Lotes mixtos para muchas tiendas pequeñas.'],
+          ['Tiendas minoristas', 'Pocas unidades, muchos modelos: estanterías siempre nuevas.'],
+          ['Nuevos vendedores', 'Prueba con 100 uds y escala lo que funciona.']
+        ],
+        howTitle: 'Cómo pedir',
+        steps: [
+          ['Elige modelos', 'Añade colores y tallas a tu lista de consulta.'],
+          ['Envía la consulta', 'Desde la web o por WhatsApp.'],
+          ['Presupuesto en 48 h', 'Precio EXW por volumen y plazo, confirmados contigo.'],
+          ['Envío', 'Salida en 3-5 días laborables tras confirmar.']
+        ],
+        faqTitle: 'Preguntas frecuentes',
+        faqs: [
+          ['¿Cuál es el pedido mínimo?', '100 uds por pedido, mezcladas entre modelos, mínimo 5 por talla.'],
+          ['¿Cómo veo los precios?', 'Los compradores registrados ven precios por volumen. O pregunta por WhatsApp: respondemos en 48 horas.'],
+          ['¿El deadstock puede ir con el pedido?', 'Sí, viaja junto a los modelos mayoristas en el mismo pedido de 100 uds.'],
+          ['¿Pago y envío?', 'Confirmamos pedido y pago por WhatsApp y enviamos en 3-5 días laborables.']
+        ],
+        ctaTitle: '¿Listo para vender las tendencias de esta semana?',
+        ctaBody: 'Explora los modelos, arma un pedido mixto de 100 uds o pregúntanos por WhatsApp qué se vende ahora.',
+        waBtn: 'Preguntar por WhatsApp'
       },
       fr: {
-        kicker: 'SHOWROOM SS26 · APPROVISIONNEMENT DIRECT',
-        h1: 'Prêt-à-porter de gros pour boutiques exigeantes.',
-        lead: 'Tailles complètes, plusieurs coloris et stock vérifié. Composez votre sélection et recevez un devis sous 48h.',
+        kicker: 'TENDANCES ASIE DU SUD-EST · VENTE MIXTE · DIRECT USINE',
+        h1: 'Les modèles tendance, vite. Vente mixte dès 100 pcs.',
+        lead: 'OFFCUT approvisionne grossistes secondaires, distributeurs, boutiques et nouveaux vendeurs : best-sellers d’Asie du Sud-Est, 100 pcs mélangées entre modèles, dès 5 par taille. Devis sous 48 h sur WhatsApp.',
         catTitle: 'Parcourir par catégorie',
         catSub: 'Collections de gros disponibles',
         latestTitle: 'Nouveautés en gros',
@@ -1017,11 +1089,35 @@
         tailSub: 'Pièces individuelles contrôlées, mesurées et prêtes à expédier.',
         tailEmpty: 'De nouvelles pièces uniques arrivent bientôt.',
         pillars: [
-          ['Qualité vérifiée', 'Matières et coupes documentées'],
-          ['Matrice complète', 'Sélection rapide par couleur et taille'],
-          ['Devis sous 48h', 'Tarifs directs atelier'],
-          ['Pièces uniques', 'Stock limité à prix net']
-        ]
+          ['Tendances rapides, par lots', 'Best-sellers hebdomadaires d’Asie du Sud-Est, achetés en volume pour vendre cette saison.'],
+          ['Pas de gros stock par modèle', 'Le gros traditionnel exige des centaines par modèle. Nous mélangeons 100 pcs entre modèles, dès 5 par taille.'],
+          ['Pensé pour les petits acheteurs', 'Commencez par une commande test. Devis WhatsApp sous 48 h ; inscrivez-vous pour les prix par volume.']
+        ],
+        advTitle: 'Pourquoi les acheteurs choisissent OFFCUT',
+        audTitle: 'Qui nous approvisionnons',
+        aud: [
+          ['Grossistes secondaires', 'Des modèles tendance prêts à tourner vite.'],
+          ['Distributeurs régionaux', 'Des lots mixtes pour de nombreuses petites boutiques.'],
+          ['Boutiques de détail', 'Petites quantités, beaucoup de modèles : des rayons toujours frais.'],
+          ['Nouveaux vendeurs', 'Testez avec 100 pcs, développez ce qui marche.']
+        ],
+        howTitle: 'Comment commander',
+        steps: [
+          ['Choisissez', 'Ajoutez coloris et tailles à votre liste de demande.'],
+          ['Envoyez la demande', 'Sur le site ou via WhatsApp.'],
+          ['Devis sous 48 h', 'Prix EXW par volume et délai, confirmés avec vous.'],
+          ['Expédition', 'Départ sous 3-5 jours ouvrés après confirmation.']
+        ],
+        faqTitle: 'Questions fréquentes',
+        faqs: [
+          ['Quel est le minimum de commande ?', '100 pcs par commande, mélangées entre modèles, minimum 5 par taille.'],
+          ['Comment voir les prix ?', 'Les acheteurs inscrits voient les prix par volume. Ou demandez sur WhatsApp : réponse sous 48 heures.'],
+          ['Le deadstock peut-il rejoindre la commande ?', 'Oui, il part avec les modèles de gros dans la même commande de 100 pcs.'],
+          ['Paiement et livraison ?', 'Nous confirmons commande et paiement sur WhatsApp, puis expédions sous 3-5 jours ouvrés.']
+        ],
+        ctaTitle: 'Prêt à vendre les tendances de la semaine ?',
+        ctaBody: 'Parcourez les modèles, composez une commande mixte de 100 pcs ou demandez-nous sur WhatsApp ce qui se vend.',
+        waBtn: 'Demander sur WhatsApp'
       }
     }[state.lang] || {};
     var regStyles = state.products.filter(function (p) { return p.zone === 'regular' && isVisible(p); });
@@ -1041,6 +1137,7 @@
           '<div class="market-actions">' +
             '<a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
             '<a class="btn btn-ghost" href="#/enquiry">' + esc(t('nav.enquiry')) + (enquiryCount() ? ' (' + enquiryCount() + ')' : '') + '</a>' +
+            '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.waBtn) + '</a>' +
           '</div>' +
           '<div class="showroom-stats">' +
             '<div><b>' + regStyles.length + '</b><span>' + esc(t('nav.collection')) + '</span></div>' +
@@ -1054,11 +1151,26 @@
         '</div>' +
       '</section>' +
 
-      '<section class="pillars-strip">' +
+      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.advTitle) + '</h2></div></div>' +
+      '<div class="adv-grid">' +
         copy.pillars.map(function (item, idx) {
-          return '<div class="pillar-card"><span class="pillar-num">0' + (idx + 1) + '</span><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
+          return '<div class="adv-card"><span class="pillar-num">0' + (idx + 1) + '</span><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
         }).join('') +
-      '</section>' +
+      '</div></section>' +
+
+      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.audTitle) + '</h2></div></div>' +
+      '<div class="aud-grid">' +
+        copy.aud.map(function (item) {
+          return '<div class="aud-card"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
+        }).join('') +
+      '</div></section>' +
+
+      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.howTitle) + '</h2></div></div>' +
+      '<div class="how-grid">' +
+        copy.steps.map(function (item, idx) {
+          return '<div class="how-card"><span class="how-num">' + (idx + 1) + '</span><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
+        }).join('') +
+      '</div></section>' +
 
       (categories.length ? '<section class="market-section">' +
         '<div class="market-heading"><div><h2>' + esc(copy.catTitle) + '</h2><p class="muted">' + esc(copy.catSub) + '</p></div></div>' +
@@ -1083,6 +1195,17 @@
         '<a class="btn btn-ghost" href="#/tail">' + esc(t('nav.deadstock')) + ' →</a></div>' +
         (tailStyles.length ? '<div class="grid">' + tailStyles.slice(0, 4).map(card).join('') + '</div>' :
           '<div class="market-stock"><div><p class="muted">' + esc(copy.tailEmpty) + '</p></div><a class="btn btn-ghost" href="#/tail">' + esc(t('nav.deadstock')) + ' →</a></div>') +
+
+      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.faqTitle) + '</h2></div></div>' +
+      '<div class="faq-list">' +
+        copy.faqs.map(function (item) {
+          return '<div class="faq-item"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
+        }).join('') +
+      '</div></section>' +
+
+      '<section class="cta-band"><h2>' + esc(copy.ctaTitle) + '</h2><p>' + esc(copy.ctaBody) + '</p>' +
+      '<div class="market-actions"><a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
+      '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.waBtn) + '</a></div></section>' +
       '</section>' +
     '</div>';
   }
