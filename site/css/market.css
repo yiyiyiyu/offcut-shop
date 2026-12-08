@@ -427,3 +427,6 @@ body { background: #f6f3ec; }
 .newcomer-copy h2 { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 34px); margin: 0 0 10px; color: #ffd98a; }
 .newcomer-copy p { margin: 0; line-height: 1.65; opacity: .94; font-size: 15.5px; }
 .newcomer-band .btn { flex-shrink: 0; }
+
+/* Hero headline: balanced line breaks */
+.showroom-copy h1 { text-wrap: balance; }
