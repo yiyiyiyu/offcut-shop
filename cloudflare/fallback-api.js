@@ -92,6 +92,13 @@ async function sessionUser(db, req, role) {
   const th = await sha256hex(token);
   const row = await db.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ? AND role = ?').bind(th, role).first();
   if (!row || row.expires_at < Math.floor(Date.now() / 1000)) return null;
+  if (role === 'customer') {
+    const u = await db.prepare('SELECT disabled FROM users WHERE email = ?').bind(row.email).first();
+    if (!u || u.disabled) {
+      await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(th).run();
+      return null;
+    }
+  }
   return row.email;
 }
 async function startSession(db, role, email, ttl) {
@@ -302,7 +309,7 @@ export default {
         const row = await db.prepare('SELECT mime, data FROM assets WHERE id = ?').bind(id).first();
         if (!row) return new Response('not found', { status: 404 });
         const bytes = Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0));
-        return new Response(bytes, { headers: { 'content-type': row.mime || 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+        return new Response(bytes, { headers: { 'content-type': row.mime || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
       }
       if (method === 'POST' && req.headers.get('sec-fetch-site') === 'cross-site')
         return json(403, { message: '请在店铺页面内操作' });
@@ -580,8 +587,18 @@ export default {
           const rows = await db.prepare('SELECT email, created_at, disabled FROM users ORDER BY created_at DESC').all();
           const counts = await db.prepare('SELECT customer, COUNT(*) AS n FROM enquiries GROUP BY customer').all();
           const cmap = Object.fromEntries(counts.results.map((r) => [r.customer, r.n]));
-          const users = rows.results.map((u) => ({ email: u.email, createdAt: u.created_at, disabled: !!u.disabled, enquiries: cmap[u.email] || 0 }));
-          return json(200, { users, summary: { total: users.length, disabled: users.filter((u) => u.disabled).length } });
+          const ocounts = await db.prepare('SELECT customer, COUNT(*) AS n FROM orders GROUP BY customer').all();
+          const omap = Object.fromEntries(ocounts.results.map((r) => [r.customer, r.n]));
+          const nowSec = Math.floor(Date.now() / 1000);
+          const scounts = await db.prepare("SELECT email, COUNT(*) AS n FROM sessions WHERE role = 'customer' AND expires_at > ? GROUP BY email").bind(nowSec).all();
+          const smap = Object.fromEntries(scounts.results.map((r) => [r.email, r.n]));
+          let users = rows.results.map((u) => ({ email: u.email, createdAt: u.created_at, disabled: !!u.disabled, status: u.disabled ? 'disabled' : 'active', enquiries: cmap[u.email] || 0, enquiryCount: cmap[u.email] || 0, orderCount: omap[u.email] || 0, activeSessions: smap[u.email] || 0 }));
+          const summary = { total: users.length, active: users.filter((u) => !u.disabled).length, disabled: users.filter((u) => u.disabled).length };
+          const qStatus = url.searchParams.get('status') || '';
+          const qText = (url.searchParams.get('q') || '').toLowerCase();
+          if (qStatus) users = users.filter((u) => u.status === qStatus);
+          if (qText) users = users.filter((u) => u.email.toLowerCase().includes(qText));
+          return json(200, { users, summary });
         }
         if (method === 'GET' && path === '/api/admin/settings')
           return json(200, { minPieces: settings.minPieces, bankInstructions: settings.bankInstructions, fullRun: false, fallback: true });
@@ -788,10 +805,16 @@ export default {
           const action = path.slice('/api/admin/users/'.length);
           const email = String(body.email || '').trim().toLowerCase();
           if (action === 'status') {
-            await db.prepare('UPDATE users SET disabled = ? WHERE email = ?').bind(body.disabled ? 1 : 0, email).run();
+            const disabled = body.status !== undefined ? body.status === 'disabled' : !!body.disabled;
+            await db.prepare('UPDATE users SET disabled = ? WHERE email = ?').bind(disabled ? 1 : 0, email).run();
+            if (disabled) await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'customer'").bind(email).run();
+            return json(200, { ok: true, status: disabled ? 'disabled' : 'active' });
+          }
+          if (action === 'delete') {
+            await db.prepare('DELETE FROM users WHERE email = ?').bind(email).run();
+            await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'customer'").bind(email).run();
             return json(200, { ok: true });
           }
-          if (action === 'delete') { await db.prepare('DELETE FROM users WHERE email = ?').bind(email).run(); return json(200, { ok: true }); }
           if (action === 'create' || action === 'password') {
             const password = String(body.password || '');
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 8) return json(400, { message: '邮箱或密码无效（密码至少 8 位）' });
