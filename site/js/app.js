@@ -414,6 +414,9 @@
     return (role === 'admin' ? '/api/admin/auth/' : '/api/auth/') + action;
   }
 
+  function isStaff() { return !state.auth.admin && !!state.auth.staff; }
+  function canAdmin() { return !!state.auth.admin || !!state.auth.staff; }
+
   function refreshSession() {
     return api('GET', authPath(adminPage ? 'admin' : 'customer', 'session')).then(function (r) {
       if (r.status !== 200) throw new Error('无法读取登录状态');
@@ -1740,7 +1743,8 @@
   };
 
   function loadAdmin(force) {
-    if (state.mode !== 'api' || state.route.name !== 'admin' || !state.auth.admin) return Promise.resolve();
+    if (state.mode !== 'api' || state.route.name !== 'admin' || !canAdmin()) return Promise.resolve();
+    if (isStaff() && ['products', 'upload', 'preview'].indexOf(state.route.param) < 0) { location.hash = '#/admin/products'; return Promise.resolve(); }
     var tab = state.route.param;
     if (tab !== 'preview' && !Object.prototype.hasOwnProperty.call(adminTabs, tab)) return Promise.resolve();
     var admin = state.admin;
@@ -2065,7 +2069,8 @@
     var setup = admin && state.auth.setup;
     var register = !admin && state.registerMode;
     var copy = customerCopy[state.lang] || customerCopy.zh;
-    var title = admin ? (setup ? '设置管理员密码' : '管理员登录') : (register ? copy.register : copy.customer);
+    var staffMode = admin && state.staffMode;
+    var title = admin ? (setup ? '设置管理员密码' : staffMode ? '上货员登录' : '管理员登录') : (register ? copy.register : copy.customer);
     var message = state.mode !== 'api' ? copy.service :
       (admin && !state.auth.adminConfigured && !setup ? '请先在运行店铺服务的电脑上设置管理员密码。' : '');
     var caption = admin ? (setup ? '首次使用。管理员账号为 admin。' : '使用管理员账号访问商品、询盘和订单。') :
@@ -2074,7 +2079,8 @@
       '<div class="auth-panel"><h1>' + title + '</h1><p class="muted">' + caption + '</p>' +
       (message ? '<p role="status">' + esc(message) + '</p>' : '<form id="authForm" data-role="' + role +
         '" data-auth-action="' + (setup ? 'setup' : register ? 'register' : 'login') + '">' +
-        (admin ? '<label>账号<input name="email" value="admin" readonly autocomplete="username"></label>' :
+        (staffMode ? '<label>上货员账号<input name="email" required autocomplete="username" placeholder="如 merch01"></label>' :
+          admin ? '<label>账号<input name="email" value="admin" readonly autocomplete="username"></label>' :
           '<label>' + copy.email + '<input name="email" type="email" maxlength="254" required autocomplete="username"></label>') +
         '<label>' + (admin ? '密码' : copy.password) + '<input name="password" type="password" maxlength="128" required' +
         (setup || register ? ' minlength="10"' : '') + ' autocomplete="' +
@@ -2085,6 +2091,7 @@
         (setup ? '设置并登录' : (admin ? '登录' : register ? copy.register : copy.login)) + '</button>' +
         (!admin ? '<button type="button" class="btn btn-ghost" data-action="auth-mode">' +
           (register ? copy.login : copy.register) + '</button>' : '') +
+        (admin && !setup ? '<button type="button" class="btn btn-ghost" data-action="staff-mode">' + (staffMode ? '管理员登录' : '上货员登录') + '</button>' : '') +
         '</div></form>') + (admin ? '<a class="link-btn" href="/">返回店铺</a>' : '') + '</div></section>';
   }
 
@@ -2113,9 +2120,10 @@
     var buttons = Array.from(form.querySelectorAll('button'));
     buttons.forEach(function (button) { button.disabled = true; });
     error.textContent = '';
-    api('POST', authPath(role, action), {
-      role: role, email: fields.get('email'), password: password, currentPassword: fields.get('currentPassword')
-    }).then(function (r) {
+    var staffLogin = role === 'admin' && state.staffMode && action === 'login';
+    api('POST', staffLogin ? '/api/staff/auth/login' : authPath(role, action), staffLogin
+      ? { username: fields.get('email'), password: password }
+      : { role: role, email: fields.get('email'), password: password, currentPassword: fields.get('currentPassword') }).then(function (r) {
       if (r.status >= 400) throw new Error(r.data.message || '登录失败');
       if (action === 'password') {
         cleanSession(role);
@@ -2147,7 +2155,8 @@
   }
 
   function logout(role) {
-    api('POST', authPath(role, 'logout'), { role: role }).then(function (r) {
+    var staffOut = role === 'admin' && isStaff();
+    api('POST', staffOut ? '/api/staff/auth/logout' : authPath(role, 'logout'), { role: role }).then(function (r) {
       if (r.status !== 200) throw new Error(r.data.message || '退出失败');
       cleanSession(role);
       return refreshSession();
@@ -2264,6 +2273,28 @@
       '<div class="wb-card"><span>已禁用账号</span><strong>' + Number(sum.disabled || 0) + '</strong></div>' +
     '</div>';
 
+    if (!state.admin.staffList && !state.admin.staffLoading) {
+      state.admin.staffLoading = true;
+      api('GET', '/api/admin/staff').then(function (r) {
+        state.admin.staffLoading = false;
+        state.admin.staffList = (r.data && r.data.staff) || [];
+        render(true);
+      }).catch(function () { state.admin.staffLoading = false; state.admin.staffList = []; });
+    }
+    var staffCard = '<details class="wb-card" style="margin-bottom:14px" open>' +
+      '<summary><b>上货员账号（只能上下架商品，不能删除/改设置）</b></summary>' +
+      '<form id="createStaffForm" class="form-grid" style="margin-top:12px">' +
+        '<label><span>用户名（3-32 位字母/数字）</span><input name="username" maxlength="32" required placeholder="merch01"></label>' +
+        '<label><span>初始密码（至少 8 位）</span><input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>' +
+        '<div class="listing-actions" style="align-items:end"><button class="wb-tool primary">创建上货员</button><p class="form-error" role="alert"></p></div>' +
+      '</form>' +
+      ((state.admin.staffList || []).map(function (s) {
+        return '<div class="manage-row"><div><b>' + esc(s.username) + '</b> <span class="muted">' + (s.disabled ? '已停用' : '正常') + '</span></div><div>' +
+          '<button class="wb-tool" data-action="staff-status" data-id="' + esc(s.username) + '" data-disabled="' + (s.disabled ? '0' : '1') + '">' + (s.disabled ? '启用' : '停用') + '</button> ' +
+          '<button class="wb-tool danger" data-action="staff-delete" data-id="' + esc(s.username) + '">删除账号</button></div></div>';
+      }).join('') || '<p class="muted">暂无上货员账号</p>') +
+    '</details>';
+
     var createCard = '<details class="wb-card" style="margin-bottom:14px">' +
       '<summary><b>＋ 新增顾客账号</b></summary>' +
       '<form id="createUserForm" class="form-grid" style="margin-top:12px">' +
@@ -2312,7 +2343,7 @@
       '</div>';
     }).join('') || '<p class="wb-empty">暂无注册用户</p>';
 
-    return header + createCard + toolbar + rowsHtml + '</div>';
+    return header + staffCard + createCard + toolbar + rowsHtml + '</div>';
   }
 
   function adminOverview() {
@@ -2370,9 +2401,9 @@
   }
 
   function viewAdmin(tab) {
-    if (!state.auth.admin) return authView('admin');
+    if (!canAdmin()) return authView('admin');
     if (tab !== 'preview' && !Object.prototype.hasOwnProperty.call(adminTabs, tab)) return notFound();
-    var nav = Object.keys(adminTabs).map(function (key) {
+    var nav = Object.keys(adminTabs).filter(function (key) { return !isStaff() || key === 'products' || key === 'upload'; }).map(function (key) {
       return '<a href="#/admin/' + key + '"' + (tab === key ? ' aria-current="page"' : '') + '>' + adminTabs[key] + '</a>';
     }).join('');
     var content;
@@ -2398,6 +2429,7 @@
     return '<div class="admin-shell wrap"><header class="admin-top"><strong>OFFCUT 管理后台</strong>' +
       '<div class="session-links"><a href="/">返回店铺</a>' +
       '<button type="button" class="link-btn" data-action="logout" data-role="admin">退出</button></div></header><div class="admin-layout"><nav aria-label="后台菜单">' +
+      (isStaff() ? '<p class="muted" style="padding:0 4px 8px">上货员账号：' + esc(state.auth.staff) + '（仅商品上下架）</p>' : '') +
       nav + '</nav><div class="admin-content"><div class="admin-heading"><h1>' + (tab === 'preview' ? '商品页预览' : adminTabs[tab]) + '</h1>' +
       (state.mode === 'api' && tab !== 'upload' && tab !== 'security' ? '<button class="wb-tool" data-action="admin-reload">刷新</button>' : '') +
       '</div>' + content + '</div></div></div>';
@@ -2442,10 +2474,10 @@
         '<a class="wb-tool" href="#/admin/preview/' + encodeURIComponent(p.id) + '">预览</a> ' +
         (p.status !== 'locked' && p.status !== 'sold' && p.status !== 'archived'
           ? '<button class="wb-tool" data-action="admin-edit" data-id="' + esc(p.id) + '">编辑</button> ' : '') +
-        (p.status !== 'locked' ? '<button class="wb-tool" data-action="product-archive" data-id="' +
+        (!isStaff() && p.status !== 'locked' ? '<button class="wb-tool" data-action="product-archive" data-id="' +
           esc(p.id) + '" data-restore="' + (p.status === 'archived') + '">' +
           (p.status === 'archived' ? '恢复' : '删除') + '</button> ' : '') +
-        (p.status === 'archived' ? '<button class="wb-tool danger" data-action="product-purge" data-id="' + esc(p.id) + '">彻底删除</button> ' : '') +
+        (!isStaff() && p.status === 'archived' ? '<button class="wb-tool danger" data-action="product-purge" data-id="' + esc(p.id) + '">彻底删除</button> ' : '') +
         (adjustable
           ? '<button class="wb-tool" data-action="product-status" data-id="' + esc(p.id) + '" data-status="' +
             target + '">' + (target === 'on_sale' ? '上架' : '下架') + '</button> ' : '') +
@@ -2478,9 +2510,9 @@
       '<label><input type="checkbox" id="wbSelectAll"> 选择筛选结果</label>' +
       '<button class="wb-tool" data-action="admin-batch-status" data-status="on_sale">批量上架</button>' +
       '<button class="wb-tool" data-action="admin-batch-status" data-status="off_sale">批量下架</button>' +
-      '<button class="wb-tool" data-action="product-archive" data-restore="' + (state.wb.productStatus === 'archived') + '">' +
+      (isStaff() ? '' : '<button class="wb-tool" data-action="product-archive" data-restore="' + (state.wb.productStatus === 'archived') + '">' +
       (state.wb.productStatus === 'archived' ? '批量恢复' : '批量删除') + '</button>' +
-      (state.wb.productStatus === 'archived' ? '<button class="wb-tool danger" data-action="product-purge">批量彻底删除</button>' : '') + '</div>' +
+      (state.wb.productStatus === 'archived' ? '<button class="wb-tool danger" data-action="product-purge">批量彻底删除</button>' : '')) + '</div>' +
       '<div id="wbProducts">' + managedProducts() + '</div></section>';
   }
 
@@ -3068,6 +3100,7 @@
         downloadQuotePdf(enq);
         return;
       }
+      if (action === 'staff-mode') { state.staffMode = !state.staffMode; render(true); return; }
       if (action === 'auth-mode') { state.registerMode = !state.registerMode; render(true); return; }
       if (action === 'logout') { logout(el.dataset.role); return; }
       if (action === 'lang-set') { setLang(el.getAttribute('data-code')); return; }
@@ -3150,6 +3183,17 @@
           .then(function (result) {
             if (result) return Promise.all([loadAll(), loadAdmin(true)]);
           });
+        return;
+      }
+      if (action === 'staff-status' || action === 'staff-delete') {
+        if (action === 'staff-delete' && !window.confirm('确定删除上货员账号「' + el.dataset.id + '」？')) return;
+        el.disabled = true;
+        api('POST', '/api/admin/staff/' + (action === 'staff-delete' ? 'delete' : 'status'), { username: el.dataset.id, disabled: el.dataset.disabled === '1' })
+          .then(function (r) {
+            if (r.status >= 400) throw new Error(r.data.message);
+            state.admin.staffList = null;
+            render(true);
+          }).catch(function (err) { el.disabled = false; toast(String(err.message || err), 'warn'); });
         return;
       }
       if (action === 'product-featured') {
@@ -3486,6 +3530,21 @@
           toast('起订量已更新为 ' + state.minPieces + ' 件', 'ok');
           loadAdmin(true);
         }).catch(function (err) { moqError.textContent = err.message; });
+        return;
+      }
+      if (e.target.id === 'createStaffForm') {
+        e.preventDefault();
+        var sf = e.target;
+        var sfd = new FormData(sf);
+        var serr = sf.querySelector('.form-error');
+        serr.textContent = '';
+        api('POST', '/api/admin/staff/create', { username: sfd.get('username'), password: sfd.get('password') }).then(function (r) {
+          if (r.status >= 400) throw new Error(r.data.message || '创建失败');
+          toast('上货员已创建', 'ok');
+          state.admin.staffList = null;
+          sf.reset();
+          render(true);
+        }).catch(function (err) { serr.textContent = err.message; });
         return;
       }
       if (e.target.id === 'createUserForm') {
