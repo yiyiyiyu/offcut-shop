@@ -34,6 +34,7 @@
     pdQty: {},
     logs: [],
     taxonomy: null,
+    fx: { rates: null, currency: 'CNY' },
     admin: { tab: '', loading: false, error: '', records: {}, summary: {}, userSummary: {}, userFilter: { status: '', q: '' }, orderFilter: { status: '', kind: '', q: '' }, userResetEmail: '' },
     auth: { admin: null, customer: null, setup: false, adminConfigured: false },
     account: { activity: null, loading: false, error: '' },
@@ -128,7 +129,30 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function money(n) { return (state.checkout && state.checkout.currency || 'CNY') + ' ' + Number(n || 0).toLocaleString(state.lang); }
+  var CCY_LIST = ['CNY','USD','EUR','GBP','JPY','KRW','AUD','CAD','SGD','HKD','TWD','MYR','THB','VND','PHP','IDR','INR','AED','SAR','BRL','MXN','ZAR','TRY','RUB'];
+  var COUNTRY_CCY = { US:'USD', GB:'GBP', JP:'JPY', KR:'KRW', AU:'AUD', CA:'CAD', SG:'SGD', HK:'HKD', TW:'TWD', MY:'MYR', TH:'THB', VN:'VND', PH:'PHP', ID:'IDR', IN:'INR', AE:'AED', SA:'SAR', BR:'BRL', MX:'MXN', ZA:'ZAR', TR:'TRY', RU:'RUB', CN:'CNY', MO:'CNY',
+    DE:'EUR', FR:'EUR', ES:'EUR', IT:'EUR', NL:'EUR', BE:'EUR', AT:'EUR', PT:'EUR', IE:'EUR', FI:'EUR', GR:'EUR', LU:'EUR', MT:'EUR', CY:'EUR', EE:'EUR', LV:'EUR', LT:'EUR', SK:'EUR', SI:'EUR', HR:'EUR' };
+  var ZERO_DEC = { JPY:1, KRW:1, VND:1, IDR:1 };
+  function fxRate() {
+    var fx = state.fx || {};
+    if (!fx.rates || !fx.currency || fx.currency === 'CNY') return 0;
+    var r = Number(fx.rates[fx.currency]);
+    return r > 0 ? r : 0;
+  }
+  function moneyCny(n) { return 'CNY ' + Number(n || 0).toLocaleString(state.lang); }
+  function money(n) {
+    if (adminPage) return moneyCny(n);
+    var r = fxRate();
+    if (!r) return moneyCny(n);
+    var v = Number(n || 0) * r;
+    var dec = ZERO_DEC[state.fx.currency] ? 0 : 2;
+    return state.fx.currency + ' \u2248' + v.toLocaleString(state.lang, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  function fxNote() {
+    if (adminPage || !fxRate()) return '';
+    var L = { zh: '\u6c47\u7387\u53c2\u8003\u4ef7\uff0c\u7ed3\u7b97\u4ee5\u4eba\u6c11\u5e01\u62a5\u4ef7\u4e3a\u51c6', en: 'Indicative FX rate \u2014 invoiced in CNY', es: 'Tipo de cambio orientativo \u2014 facturado en CNY', fr: 'Taux indicatif \u2014 factur\u00e9 en CNY' };
+    return '<p class="small muted">' + esc(L[state.lang] || L.en) + '</p>';
+  }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function int(v, d) { var n = parseInt(v, 10); return isNaN(n) ? (d || 0) : n; }
@@ -312,6 +336,7 @@
     var lc = $('#langCurrent');
     if (lc) lc.textContent = cur.label;
     renderLangMenu();
+    renderCcyMenu();
     syncHeader();
   }
 
@@ -323,6 +348,25 @@
         '" data-action="lang-set" data-code="' + l.code + '">' + '<span>' + esc(l.name) +
         '</span><small>' + esc(l.code.toUpperCase()) + '</small></button>';
     }).join('');
+  }
+
+  function renderCcyMenu() {
+    var menu = $('#ccyMenu');
+    var cur = $('#ccyCurrent');
+    if (cur) cur.textContent = (state.fx && state.fx.currency) || 'CNY';
+    if (!menu) return;
+    menu.innerHTML = CCY_LIST.map(function (c) {
+      return '<button class="lang-item' + (c === state.fx.currency ? ' on' : '') +
+        '" data-action="ccy-set" data-code="' + c + '"><span>' + c + '</span></button>';
+    }).join('');
+  }
+
+  function setCcy(code) {
+    if (CCY_LIST.indexOf(code) < 0) return;
+    state.fx.currency = code;
+    try { localStorage.setItem('offcut_ccy', code); } catch (e) { /* noop */ }
+    var wrap = $('#ccyWrap'); if (wrap) wrap.classList.remove('open');
+    applyChrome(); render(true);
   }
 
   function setLang(code) {
@@ -384,8 +428,17 @@
     bindEvents();
     var hasStoredLang = false;
     try { hasStoredLang = I.valid(localStorage.getItem(LANG_KEY)); } catch (e) { hasStoredLang = false; }
-    var localeP = hasStoredLang ? Promise.resolve() : api('GET', '/api/locale').then(function (r) {
-      if (r.status === 200 && r.data && I.valid(r.data.lang)) state.lang = r.data.lang;
+    var storedCcy = null;
+    try { storedCcy = localStorage.getItem('offcut_ccy'); } catch (e) { storedCcy = null; }
+    if (storedCcy && CCY_LIST.indexOf(storedCcy) >= 0) state.fx.currency = storedCcy;
+    if (!adminPage) api('GET', '/api/fx').then(function (r) {
+      if (r.status === 200 && r.data && r.data.rates) { state.fx.rates = r.data.rates; renderCcyMenu(); render(true); }
+    }).catch(function () {});
+    var localeP = api('GET', '/api/locale').then(function (r) {
+      if (r.status === 200 && r.data) {
+        if (!hasStoredLang && I.valid(r.data.lang)) state.lang = r.data.lang;
+        if (!storedCcy && r.data.country && COUNTRY_CCY[r.data.country]) state.fx.currency = COUNTRY_CCY[r.data.country];
+      }
     }).catch(function () {
       var nav = String(navigator.language || '').toLowerCase();
       if (nav.indexOf('zh') === 0) state.lang = 'zh';
@@ -1447,7 +1500,7 @@
       var tiers = (p.priceTiers || []).slice().sort(function (a, b) { return a.minQty - b.minQty; });
       var tierHtml = tiers.length ? '<div class="pd-tiers"><h3>' + esc(t('product.tierTitle')) + '</h3>' +
         tiers.map(function (x) { return '<div class="pd-tier-row"><span>≥ ' + esc(x.minQty) + ' ' + esc(t('product.pcs')) + '</span><b>EXW ' + money(x.price) + '</b></div>'; }).join('') + '</div>' : '';
-      return '<div class="pd-price">EXW ' + money(p.price) + '</div>' + tierHtml;
+      return '<div class="pd-price">EXW ' + money(p.price) + '</div>' + tierHtml + fxNote();
     }
     if (ps === 'login') return '<div class="pd-price poa">' + esc(t('product.loginPrice')) + '</div>' +
       '<p class="small muted"><a href="#/account">' + esc(t('guest.ctaRegister')) + '</a> · ' + esc(t('product.loginPriceHint')) + '</p>';
@@ -1884,7 +1937,7 @@
               '<span class="commerce-badge">' + esc(o.kind === 'mixed' ? '批发+尾货 (EXW)' : (o.kind === 'wholesale' ? '批发 (EXW)' : '尾货直购')) + '</span>' +
               '<span class="commerce-badge state-' + esc(o.status) + '">' + esc(stateNames[o.status] || o.status) + '</span>' +
             '</div>' +
-            '<strong class="order-amount">' + esc(o.amountMinor == null ? money(o.amount) : currencyAmount(o.currency, o.amountMinor)) + '</strong>' +
+            '<strong class="order-amount">' + esc(o.amountMinor == null ? moneyCny(o.amount) : currencyAmount(o.currency, o.amountMinor)) + '</strong>' +
           '</div>' +
           '<p class="muted small">' + esc(o.createdAt || '') + ' · ' + esc(o.provider ? payLabel(o.provider) : '其他方式') +
             (o.paymentReference ? ' · 凭证: ' + esc(o.paymentReference) : '') + '</p>' +
@@ -2141,7 +2194,7 @@
       var online = item.provider === 'stripe' || item.provider === 'paypal';
       return '<article class="commerce-record"><strong>' + esc(item.id) + '</strong><span class="commerce-badge state-' + esc(item.status) + '">' +
         esc(orderStates[item.status] || item.status) + '</span><p>EXW ' + esc(item.amountMinor != null ?
-        currencyAmount(item.currency, item.amountMinor) : money(item.amount)) + ' · ' +
+        currencyAmount(item.currency, item.amountMinor) : moneyCny(item.amount)) + ' · ' +
         esc(payLabel(item.provider)) + '</p>' +
         (item.status === 'awaiting_confirm' ? '<p class="muted small">' + esc(isZh ? '订单已提交，等待商家确认后即可付款。' : 'Order submitted. Waiting for merchant confirmation.') + '</p>' : '') +
         (item.tracking ? '<p>' + esc(item.carrier + ' · ' + item.tracking) + '</p>' : '') +
@@ -2949,6 +3002,8 @@
       var langWrap = $('#langWrap');
       if (e.target.closest('#langTrigger')) { if (langWrap) langWrap.classList.toggle('open'); return; }
       if (langWrap && !e.target.closest('.lang-menu')) langWrap.classList.remove('open');
+      var ccyWrap = $('#ccyWrap');
+      if (ccyWrap && !e.target.closest('#ccyWrap')) ccyWrap.classList.remove('open');
 
       var el = e.target.closest('[data-action]');
       if (!el) return;
@@ -2970,6 +3025,8 @@
       if (action === 'auth-mode') { state.registerMode = !state.registerMode; render(true); return; }
       if (action === 'logout') { logout(el.dataset.role); return; }
       if (action === 'lang-set') { setLang(el.getAttribute('data-code')); return; }
+      if (action === 'ccy-set') { setCcy(el.getAttribute('data-code')); return; }
+      if (action === 'ccy-toggle') { var cw = $('#ccyWrap'); if (cw) cw.classList.toggle('open'); return; }
       if (action === 'close-modal') {
         if (e.target.closest('[data-stop]') && el === $('.modal-mask')) return;
         $('#modalRoot').innerHTML = ''; return;
