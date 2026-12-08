@@ -962,9 +962,9 @@
   function viewHome() {
     var copy = {
       en: {
-        kicker: 'SOUTHEAST ASIA TRENDS · MIXED SMALL-BATCH · FACTORY DIRECT',
-        h1: 'Trending styles, fast. Mixed wholesale from 100 pcs.',
-        lead: 'OFFCUT supplies secondary wholesalers, regional distributors, retail shops and new sellers: Southeast Asia best-sellers, 100 pcs mixed across styles, from 5 pcs per size — no single-style bulk lock-in. Quote within 48 hours on WhatsApp.',
+        kicker: 'GLOBAL WHOLESALE · MIXED SMALL-BATCH · FACTORY DIRECT',
+        h1: 'An efficient, fast, stable and affordable supply channel.',
+        lead: 'OFFCUT supplies wholesalers and retail shops worldwide: trending styles refreshed constantly, mixed small batches with flexible minimums — no single-style bulk lock-in. Ask on WhatsApp for our fastest quote.',
         catTitle: 'Shop by category',
         catSub: 'Explore ready-to-order wholesale lines',
         latestTitle: 'Latest wholesale arrivals',
@@ -973,40 +973,36 @@
         tailSub: 'Limited deadstock pieces — graded, measured, ready to ship. Sold out means gone.',
         tailEmpty: 'New deadstock pieces are inspected and added regularly.',
         pillars: [
-          ['Trend-fast, in batches', 'Weekly Southeast Asia best-sellers, sourced in bulk so you sell this season — not trial-and-error alone on cross-border platforms.'],
-          ['No single-style bulk lock-in', 'Traditional wholesale wants hundreds per style. We mix 100 pcs across styles, from 5 pcs per size. Restock what sells.'],
-          ['Built for small buyers', 'Start with a small test order. WhatsApp quotes in 48h; register to see the full range and tier pricing.']
+          ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — not trial-and-error alone on cross-border platforms.'],
+          ['No single-style bulk lock-in', 'Traditional wholesale wants big volume per style. We mix styles in one order with flexible quantities. Restock what sells, keep inventory light.'],
+          ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing.']
         ],
         advTitle: 'Why buyers switch to OFFCUT',
-        audTitle: 'Who we supply',
-        aud: [
-          ['Secondary wholesalers', 'A ready pool of trending styles for fast turnover.'],
-          ['Regional distributors', 'Mixed batches that cover many small downstream shops.'],
-          ['Retail shop owners', 'Small quantities, many styles — shelves stay fresh.'],
-          ['New sellers', 'Test with 100 pcs first, scale what works.']
-        ],
+        audTitle: 'Thinking of starting your own business?',
+        audBody: 'You do not need a warehouse of stock to begin. Pick a few styles you believe in and ask us the price on WhatsApp — asking costs nothing. Test small, then scale what sells.',
+        audCta: 'Ask a price on WhatsApp',
         howTitle: 'How ordering works',
         steps: [
           ['Pick styles', 'Add colours and sizes to your enquiry list.'],
           ['Send enquiry', 'Submit here or message us on WhatsApp.'],
-          ['Quote in 48h', 'Tiered EXW pricing and lead time, confirmed with you.'],
-          ['Ship', 'Dispatch 3-5 working days after confirmation.']
+          ['Fast quote', 'Tiered EXW pricing and lead time, confirmed with you at our fastest speed.'],
+          ['Ship', 'Dispatched promptly after confirmation.']
         ],
         faqTitle: 'Common questions',
         faqs: [
-          ['What is the minimum order?', '100 pcs per order, mixed across styles, at least 5 pcs per size.'],
-          ['How do I see prices?', 'Registered buyers see tier pricing. Or ask on WhatsApp — we reply within 48 hours.'],
-          ['Can deadstock join a wholesale order?', 'Yes. Deadstock pieces ship together with wholesale styles in the same 100-pc order.'],
-          ['How do payment and shipping work?', 'We confirm the order and payment with you on WhatsApp, then dispatch in 3-5 working days.']
+          ['What is the minimum order?', 'Minimums are low and mixed batches are welcome — ask us and we will quote the best setup for your order.'],
+          ['How do I see prices?', 'Registered buyers see tier pricing. Or ask on WhatsApp for our fastest reply.'],
+          ['Can deadstock join a wholesale order?', 'Yes. Deadstock pieces ship together with wholesale styles in the same order.'],
+          ['How do payment and shipping work?', 'We confirm the order and payment with you on WhatsApp, then dispatch promptly.']
         ],
-        ctaTitle: 'Ready to stock this week’s trends?',
-        ctaBody: 'Browse the styles, build a 100-pc mixed order, or just ask us on WhatsApp what is selling now.',
-        waBtn: 'Ask on WhatsApp', statStyles: 'styles in stock', statMoq: 'pcs mixed MOQ', statQuote: 'quote turnaround', floatTag: 'WHOLESALE & ONE-OFF'
+        ctaTitle: 'Why not ask for a price?',
+        ctaBody: 'Browse the styles, or just message us on WhatsApp — tell us what you sell and we will point you to what is moving now.',
+        waBtn: 'Ask on WhatsApp', statStyles: 'styles in stock', statMoq: 'mixed batches', statMoqB: 'FLEX', statQuote: 'fastest quote', statQuoteB: 'FAST', floatTag: 'WHOLESALE & ONE-OFF'
       },
       zh: {
-        kicker: '东南亚爆款 · 散批混批 · 工厂直供',
-        h1: '爆款更新快，散批混批 100 件起。',
-        lead: 'OFFCUT 专为二批、三批、零售店主和创业新人供货：紧跟东南亚热销款，整单 100 件可多款混批，每码 5 件起，不用单款压大货。WhatsApp 询价，48 小时内报价。',
+        kicker: '全球批发 · 散批混批 · 工厂直供',
+        h1: '高效、快捷、稳定、实惠的进货渠道。',
+        lead: 'OFFCUT 专为批发商和零售店供货：全球热销款持续上新，散批混批、灵活起订，不用单款压大货。WhatsApp 询价，最快速度报价。',
         catTitle: '按品类探索',
         catSub: '快速筛选常青现货与季节主力款',
         latestTitle: '批发上新精选',
@@ -1015,40 +1011,36 @@
         tailSub: '限量现货，已完成成色分级与实拍，付款即发，售完不补。',
         tailEmpty: '新一期孤品尾货正在整理质检中，敬请期待。',
         pillars: [
-          ['跟款快，批量拿现货', '每周上新东南亚热销款，我们批量跟款备货，你直接卖当季，不用一个人去跨境平台试错找款。'],
-          ['不用单款压大货', '传统批发单款几百件起订；我们整单 100 件多款混批，每码 5 件起，卖动再补。'],
-          ['小本也能起步', '先小单试款，WhatsApp 48 小时内报价；注册后看全部款式与阶梯价。']
+          ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用一个人去跨境平台试错找款。'],
+          ['不用单款压大货', '传统批发单款大批量起订；我们支持多款混批、灵活配货，卖动再补，库存压力小。'],
+          ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式与阶梯价。']
         ],
         advTitle: '为什么买家转来 OFFCUT',
-        audTitle: '我们服务谁',
-        aud: [
-          ['二批批发商', '爆款现货池，快速周转。'],
-          ['三批 / 区域分销', '多款混批，覆盖下游小店。'],
-          ['零售店主', '小批量多款式，货架常新。'],
-          ['创业新人', '100 件起先试单，验证后再放大。']
-        ],
+        audTitle: '想自己做生意？先问个价。',
+        audBody: '不用先囤一仓库货。挑几款你看好的，WhatsApp 问我们价格——问价不要钱，合适再下单。低成本试错，卖动了再放大。',
+        audCta: 'WhatsApp 问价格',
         howTitle: '下单流程',
         steps: [
           ['选款', '把颜色尺码加入询盘清单。'],
           ['发询盘', '站内提交，或 WhatsApp 直接问。'],
-          ['48 小时报价', '阶梯 EXW 价与交期，和你确认。'],
-          ['发货', '确认后 3-5 个工作日发出。']
+          ['快速报价', '阶梯 EXW 价与交期，以最快速度和你确认。'],
+          ['发货', '确认后尽快发出。']
         ],
         faqTitle: '常见问题',
         faqs: [
-          ['起订量是多少？', '整单 100 件，可多款混批；每码至少 5 件。'],
-          ['价格怎么看？', '注册买家可看阶梯价；也可 WhatsApp 直接询价，48 小时内回复。'],
-          ['尾货能和批发款一起下单吗？', '可以，尾货与批发款同单凑满 100 件一起发。'],
-          ['付款和发货怎么走？', 'WhatsApp 确认订单与付款后发货，交期一般 3-5 个工作日。']
+          ['起订量是多少？', '门槛很低，支持多款混批，具体以报价为准——先问价不吃亏。'],
+          ['价格怎么看？', '注册买家可看阶梯价；也可 WhatsApp 直接询价，快速回复。'],
+          ['尾货能和批发款一起下单吗？', '可以，尾货与批发款同单一起发。'],
+          ['付款和发货怎么走？', 'WhatsApp 确认订单与付款后尽快发货。']
         ],
-        ctaTitle: '想上这周的爆款？',
-        ctaBody: '浏览款式凑一单 100 件混批，或直接 WhatsApp 问我们现在什么好卖。',
-        waBtn: 'WhatsApp 咨询', statStyles: '款在售', statMoq: '件混批起订', statQuote: '报价时效', floatTag: '批发 · 尾货'
+        ctaTitle: '为什么不试着来问一下价格？',
+        ctaBody: '浏览款式，或直接 WhatsApp 告诉我们你卖什么，我们帮你挑现在好卖的。',
+        waBtn: 'WhatsApp 咨询', statStyles: '款在售', statMoq: '多款混批', statMoqB: '灵活', statQuote: '极速报价', statQuoteB: '极速', floatTag: '批发 · 尾货'
       },
       es: {
-        kicker: 'TENDENCIAS DEL SUDESTE ASIÁTICO · VENTA MIXTA · DIRECTO DE FÁBRICA',
-        h1: 'Modelos en tendencia, rápido. Venta mixta desde 100 uds.',
-        lead: 'OFFCUT abastece a mayoristas secundarios, distribuidores, tiendas y nuevos vendedores: éxitos del sudeste asiático, 100 uds mezcladas entre modelos, desde 5 por talla. Presupuesto en 48 horas por WhatsApp.',
+        kicker: 'MAYORISTA GLOBAL · VENTA MIXTA · DIRECTO DE FÁBRICA',
+        h1: 'Un canal de suministro eficiente, rápido, estable y económico.',
+        lead: 'OFFCUT abastece a mayoristas y tiendas en todo el mundo: modelos en tendencia siempre renovados, lotes mixtos con mínimos flexibles. Pide precio por WhatsApp y te respondemos lo antes posible.',
         catTitle: 'Explorar por categoría',
         catSub: 'Líneas mayoristas listas para pedido',
         latestTitle: 'Novedades al por mayor',
@@ -1057,40 +1049,36 @@
         tailSub: 'Piezas únicas verificadas, medidas y listas para envío.',
         tailEmpty: 'Nuevas piezas únicas en preparación.',
         pillars: [
-          ['Tendencias rápidas, por lotes', 'Éxitos semanales del sudeste asiático, comprados en volumen para que vendas esta temporada.'],
-          ['Sin stock enorme por modelo', 'El mayorista tradicional pide cientos por modelo. Nosotros mezclamos 100 uds entre modelos, desde 5 por talla.'],
-          ['Pensado para pequeños compradores', 'Empieza con un pedido de prueba. Presupuesto por WhatsApp en 48 h; regístrate para ver precios por volumen.']
+          ['Tendencias rápidas, por lotes', 'Éxitos globales siempre renovados, comprados en volumen para que vendas esta temporada.'],
+          ['Sin stock enorme por modelo', 'El mayorista tradicional pide mucho por modelo. Nosotros mezclamos modelos con cantidades flexibles.'],
+          ['Empieza con poco', 'Prueba con un pedido pequeño. Pregunta precios por WhatsApp; regístrate para ver precios por volumen.']
         ],
         advTitle: 'Por qué los compradores eligen OFFCUT',
-        audTitle: 'A quién abastecemos',
-        aud: [
-          ['Mayoristas secundarios', 'Modelos en tendencia listos para rotar rápido.'],
-          ['Distribuidores regionales', 'Lotes mixtos para muchas tiendas pequeñas.'],
-          ['Tiendas minoristas', 'Pocas unidades, muchos modelos: estanterías siempre nuevas.'],
-          ['Nuevos vendedores', 'Prueba con 100 uds y escala lo que funciona.']
-        ],
+        audTitle: '¿Quieres empezar tu propio negocio?',
+        audBody: 'No necesitas un almacén lleno para empezar. Elige unos modelos y pregúntanos el precio por WhatsApp: preguntar no cuesta nada. Prueba en pequeño y escala lo que se vende.',
+        audCta: 'Preguntar precio por WhatsApp',
         howTitle: 'Cómo pedir',
         steps: [
           ['Elige modelos', 'Añade colores y tallas a tu lista de consulta.'],
           ['Envía la consulta', 'Desde la web o por WhatsApp.'],
-          ['Presupuesto en 48 h', 'Precio EXW por volumen y plazo, confirmados contigo.'],
-          ['Envío', 'Salida en 3-5 días laborables tras confirmar.']
+          ['Presupuesto rápido', 'Precio EXW por volumen y plazo, confirmados lo antes posible.'],
+          ['Envío', 'Salida inmediata tras confirmar.']
         ],
         faqTitle: 'Preguntas frecuentes',
         faqs: [
-          ['¿Cuál es el pedido mínimo?', '100 uds por pedido, mezcladas entre modelos, mínimo 5 por talla.'],
-          ['¿Cómo veo los precios?', 'Los compradores registrados ven precios por volumen. O pregunta por WhatsApp: respondemos en 48 horas.'],
-          ['¿El deadstock puede ir con el pedido?', 'Sí, viaja junto a los modelos mayoristas en el mismo pedido de 100 uds.'],
-          ['¿Pago y envío?', 'Confirmamos pedido y pago por WhatsApp y enviamos en 3-5 días laborables.']
+          ['¿Cuál es el pedido mínimo?', 'Mínimos bajos y lotes mixtos bienvenidos: pregúntanos y te cotizamos la mejor opción.'],
+          ['¿Cómo veo los precios?', 'Los compradores registrados ven precios por volumen. O pregunta por WhatsApp.'],
+          ['¿El deadstock puede ir con el pedido?', 'Sí, viaja junto a los modelos mayoristas en el mismo pedido.'],
+          ['¿Pago y envío?', 'Confirmamos pedido y pago por WhatsApp y enviamos enseguida.']
         ],
-        ctaTitle: '¿Listo para vender las tendencias de esta semana?',
-        ctaBody: 'Explora los modelos, arma un pedido mixto de 100 uds o pregúntanos por WhatsApp qué se vende ahora.',
-        waBtn: 'Preguntar por WhatsApp', statStyles: 'modelos en stock', statMoq: 'uds pedido mixto', statQuote: 'presupuesto', floatTag: 'MAYORISTA · STOCK ÚNICO'
+        ctaTitle: '¿Por qué no preguntas el precio?',
+        ctaBody: 'Explora los modelos o escríbenos por WhatsApp: cuéntanos qué vendes y te mostramos lo que se mueve ahora.',
+        waBtn: 'Preguntar por WhatsApp', statStyles: 'modelos en stock', statMoq: 'lotes mixtos', statMoqB: 'FLEX', statQuote: 'respuesta rápida', statQuoteB: 'RÁPIDO', floatTag: 'MAYORISTA · STOCK ÚNICO'
       },
       fr: {
-        kicker: 'TENDANCES ASIE DU SUD-EST · VENTE MIXTE · DIRECT USINE',
-        h1: 'Les modèles tendance, vite. Vente mixte dès 100 pcs.',
-        lead: 'OFFCUT approvisionne grossistes secondaires, distributeurs, boutiques et nouveaux vendeurs : best-sellers d’Asie du Sud-Est, 100 pcs mélangées entre modèles, dès 5 par taille. Devis sous 48 h sur WhatsApp.',
+        kicker: 'GROS MONDIAL · VENTE MIXTE · DIRECT USINE',
+        h1: 'Un canal d’approvisionnement efficace, rapide, stable et abordable.',
+        lead: 'OFFCUT approvisionne grossistes et boutiques dans le monde entier : modèles tendance renouvelés en continu, lots mixtes aux minimums flexibles. Demandez un prix sur WhatsApp, réponse au plus vite.',
         catTitle: 'Parcourir par catégorie',
         catSub: 'Collections de gros disponibles',
         latestTitle: 'Nouveautés en gros',
@@ -1099,35 +1087,31 @@
         tailSub: 'Pièces individuelles contrôlées, mesurées et prêtes à expédier.',
         tailEmpty: 'De nouvelles pièces uniques arrivent bientôt.',
         pillars: [
-          ['Tendances rapides, par lots', 'Best-sellers hebdomadaires d’Asie du Sud-Est, achetés en volume pour vendre cette saison.'],
-          ['Pas de gros stock par modèle', 'Le gros traditionnel exige des centaines par modèle. Nous mélangeons 100 pcs entre modèles, dès 5 par taille.'],
-          ['Pensé pour les petits acheteurs', 'Commencez par une commande test. Devis WhatsApp sous 48 h ; inscrivez-vous pour les prix par volume.']
+          ['Tendances rapides, par lots', 'Best-sellers mondiaux renouvelés en continu, achetés en volume pour vendre cette saison.'],
+          ['Pas de gros stock par modèle', 'Le gros traditionnel exige beaucoup par modèle. Nous mélangeons les modèles en quantités flexibles.'],
+          ['Commencez petit', 'Testez avec une petite commande. Demandez les prix sur WhatsApp ; inscrivez-vous pour les prix par volume.']
         ],
         advTitle: 'Pourquoi les acheteurs choisissent OFFCUT',
-        audTitle: 'Qui nous approvisionnons',
-        aud: [
-          ['Grossistes secondaires', 'Des modèles tendance prêts à tourner vite.'],
-          ['Distributeurs régionaux', 'Des lots mixtes pour de nombreuses petites boutiques.'],
-          ['Boutiques de détail', 'Petites quantités, beaucoup de modèles : des rayons toujours frais.'],
-          ['Nouveaux vendeurs', 'Testez avec 100 pcs, développez ce qui marche.']
-        ],
+        audTitle: 'Envie de lancer votre affaire ?',
+        audBody: 'Pas besoin d’un entrepôt plein pour commencer. Choisissez quelques modèles et demandez-nous le prix sur WhatsApp : demander ne coûte rien. Testez petit, développez ce qui marche.',
+        audCta: 'Demander un prix sur WhatsApp',
         howTitle: 'Comment commander',
         steps: [
           ['Choisissez', 'Ajoutez coloris et tailles à votre liste de demande.'],
           ['Envoyez la demande', 'Sur le site ou via WhatsApp.'],
-          ['Devis sous 48 h', 'Prix EXW par volume et délai, confirmés avec vous.'],
-          ['Expédition', 'Départ sous 3-5 jours ouvrés après confirmation.']
+          ['Devis rapide', 'Prix EXW par volume et délai, confirmés au plus vite.'],
+          ['Expédition', 'Départ rapide après confirmation.']
         ],
         faqTitle: 'Questions fréquentes',
         faqs: [
-          ['Quel est le minimum de commande ?', '100 pcs par commande, mélangées entre modèles, minimum 5 par taille.'],
-          ['Comment voir les prix ?', 'Les acheteurs inscrits voient les prix par volume. Ou demandez sur WhatsApp : réponse sous 48 heures.'],
-          ['Le deadstock peut-il rejoindre la commande ?', 'Oui, il part avec les modèles de gros dans la même commande de 100 pcs.'],
-          ['Paiement et livraison ?', 'Nous confirmons commande et paiement sur WhatsApp, puis expédions sous 3-5 jours ouvrés.']
+          ['Quel est le minimum de commande ?', 'Minimums bas et lots mixtes bienvenus : demandez-nous, nous vous proposerons la meilleure formule.'],
+          ['Comment voir les prix ?', 'Les acheteurs inscrits voient les prix par volume. Ou demandez sur WhatsApp.'],
+          ['Le deadstock peut-il rejoindre la commande ?', 'Oui, il part avec les modèles de gros dans la même commande.'],
+          ['Paiement et livraison ?', 'Nous confirmons commande et paiement sur WhatsApp, puis expédions rapidement.']
         ],
-        ctaTitle: 'Prêt à vendre les tendances de la semaine ?',
-        ctaBody: 'Parcourez les modèles, composez une commande mixte de 100 pcs ou demandez-nous sur WhatsApp ce qui se vend.',
-        waBtn: 'Demander sur WhatsApp', statStyles: 'modèles en stock', statMoq: 'pcs commande mixte', statQuote: 'délai de devis', floatTag: 'GROS · PIÈCES UNIQUES'
+        ctaTitle: 'Pourquoi ne pas demander un prix ?',
+        ctaBody: 'Parcourez les modèles ou écrivez-nous sur WhatsApp : dites-nous ce que vous vendez, nous vous montrerons ce qui marche.',
+        waBtn: 'Demander sur WhatsApp', statStyles: 'modèles en stock', statMoq: 'lots mixtes', statMoqB: 'FLEX', statQuote: 'réponse rapide', statQuoteB: 'RAPIDE', floatTag: 'GROS · PIÈCES UNIQUES'
       }
     }[state.lang] || {};
     var regStyles = state.products.filter(function (p) { return p.zone === 'regular' && isVisible(p); });
@@ -1151,8 +1135,8 @@
           '</div>' +
           '<div class="showroom-stats">' +
             '<div><b>' + (state.totalAll || (regStyles.length + tailStyles.length)) + '</b><span>' + esc(copy.statStyles) + '</span></div>' +
-            '<div><b>100</b><span>' + esc(copy.statMoq) + '</span></div>' +
-            '<div><b>48h</b><span>' + esc(copy.statQuote) + '</span></div>' +
+            '<div><b>' + esc(copy.statMoqB) + '</b><span>' + esc(copy.statMoq) + '</span></div>' +
+            '<div><b>' + esc(copy.statQuoteB) + '</b><span>' + esc(copy.statQuote) + '</span></div>' +
           '</div>' +
         '</div>' +
         '<div class="showroom-hero-media">' +
@@ -1168,12 +1152,8 @@
         }).join('') +
       '</div></section>' +
 
-      '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.audTitle) + '</h2></div></div>' +
-      '<div class="aud-grid">' +
-        copy.aud.map(function (item) {
-          return '<div class="aud-card"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
-        }).join('') +
-      '</div></section>' +
+      '<section class="newcomer-band"><div class="newcomer-copy"><h2>' + esc(copy.audTitle) + '</h2><p>' + esc(copy.audBody) + '</p></div>' +
+      '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.audCta) + '</a></section>' +
 
       '<section class="market-section"><div class="market-heading"><div><h2>' + esc(copy.howTitle) + '</h2></div></div>' +
       '<div class="how-grid">' +

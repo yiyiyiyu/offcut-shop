@@ -420,3 +420,10 @@ body { background: #f6f3ec; }
   .account-link { white-space: nowrap; }
   .market-heading .link-btn { white-space: nowrap; }
 }
+
+/* Newcomer band */
+.newcomer-band { margin-top: 54px; background: linear-gradient(135deg, #14342a, #1d4a3a); color: #eef4ef; border-radius: 20px; padding: clamp(24px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; box-shadow: 0 14px 36px rgba(20,52,42,.22); }
+.newcomer-copy { max-width: 640px; }
+.newcomer-copy h2 { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 34px); margin: 0 0 10px; color: #ffd98a; }
+.newcomer-copy p { margin: 0; line-height: 1.65; opacity: .94; font-size: 15.5px; }
+.newcomer-band .btn { flex-shrink: 0; }
