@@ -75,11 +75,15 @@ WHITELIST = CONFIG["whitelistFields"]
 
 
 def min_pieces():
-    """每笔订单的最低起订件数，可在后台设置。"""
+    """每笔订单的最低起订件数，可在后台设置（settings 优先，其次 config）。"""
     try:
-        value = int(CONFIG.get("order", {}).get("minPieces", 100))
+        return site_settings()["minPieces"]
+    except Exception:
+        pass
+    try:
+        value = int(CONFIG.get("order", {}).get("minPieces", 30))
     except (TypeError, ValueError):
-        value = 100
+        value = 30
     return max(1, min(100000, value))
 
 
@@ -199,6 +203,7 @@ def load_data():
     _orders = data["orders"]
     _enquiries = list(data["enquiries"].values())
     _logs = list(data["activity"].values())
+    _init_parity_storage()
     release_expired_locks()
 
 
@@ -207,13 +212,16 @@ def save_products():
 
 
 def save_logs():
-    DB.save(activity=dict(enumerate(_logs[-200:])))
+    DB.save(activity=dict(enumerate(_logs[-300:])))
 
 
 def add_log(kind, detail, order_id="", product_id="", result="ok"):
     entry = {
         "time": now_iso(),
+        "at": now_iso(),
         "kind": kind,
+        "action": kind,
+        "actor": "admin",
         "orderId": order_id,
         "productId": product_id,
         "result": result,
@@ -221,9 +229,391 @@ def add_log(kind, detail, order_id="", product_id="", result="ok"):
     }
     with _state_lock:
         _logs.append(entry)
-        del _logs[:-200]
+        del _logs[:-300]
         save_logs()
     return entry
+
+
+# ---------------- 生产一致性层（与 Cloudflare Worker 行为对齐） ----------------
+
+def _kv_get(key, default=None):
+    try:
+        with DB.connect() as conn:
+            row = conn.execute("SELECT data FROM settings WHERE id = ?", (key,)).fetchone()
+        return json.loads(row[0]) if row else default
+    except Exception:
+        return default
+
+
+def _kv_set(key, value):
+    with DB.connect() as conn, conn:
+        conn.execute(
+            "INSERT INTO settings(id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data",
+            (key, json.dumps(value, ensure_ascii=False)),
+        )
+
+
+def _init_parity_storage():
+    with DB.connect() as conn, conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS assets ("
+            "id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL DEFAULT 'image/jpeg',"
+            " data TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT '')"
+        )
+
+
+def site_settings():
+    s = _kv_get("siteSettings", {}) or {}
+    try:
+        mp = int(s.get("minPieces") or 0)
+    except (TypeError, ValueError):
+        mp = 0
+    if mp < 1:
+        try:
+            mp = int(CONFIG.get("order", {}).get("minPieces", 30))
+        except (TypeError, ValueError):
+            mp = 30
+    email = str(s.get("contactEmail") or "").strip() or "yzjyuyuyu@gmail.com"
+    whatsapp = str(s.get("whatsapp") or "").strip() or "+86 19857119953"
+    bank = s.get("bankInstructions")
+    if not isinstance(bank, str) or not bank:
+        bank = gateways.setting("BANK_INSTRUCTIONS") or ""
+    return {"minPieces": max(1, min(100000, mp)), "contactEmail": email,
+            "whatsapp": whatsapp, "bankInstructions": bank,
+            "whatsappDigits": re.sub(r"\D", "", whatsapp)}
+
+
+def public_contact():
+    s = site_settings()
+    return {"email": s["contactEmail"], "whatsapp": s["whatsapp"], "whatsappDigits": s["whatsappDigits"]}
+
+
+def bank_instructions():
+    return site_settings()["bankInstructions"]
+
+
+def _public_origin():
+    origin = os.environ.get("OFFCUT_PUBLIC_ORIGIN", "").strip().rstrip("/")
+    if origin:
+        return origin
+    hosts = [h.strip() for h in os.environ.get("OFFCUT_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    return "https://" + hosts[0] if hosts else "https://offcutwholesale.com"
+
+
+def _valid_lang(v):
+    return v if v in ("zh", "en", "es", "fr") else "en"
+
+
+def store_asset(data_url, name=""):
+    """与 Worker storeAsset 一致：校验 data URL mime 与大小，存入 assets 表，返回 /media/<id> 或 ''。"""
+    import base64 as _b64
+    m = re.match(r"^data:([^;]+);base64,(.*)$", str(data_url or ""), re.S)
+    if not m:
+        return ""
+    mime = m.group(1).strip().lower()
+    if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        return ""
+    b64 = m.group(2)
+    if len(b64) > 4_500_000:
+        return ""
+    try:
+        _b64.b64decode(b64, validate=True)
+    except (ValueError, binascii.Error):
+        return ""
+    aid = "A" + secrets.token_hex(8).upper()
+    with DB.connect() as conn, conn:
+        conn.execute("INSERT INTO assets(id, name, mime, data, created_at) VALUES (?, ?, ?, ?, ?)",
+                     (aid, str(name or "")[:120], mime, b64, now_iso()))
+    return "/media/" + aid
+
+
+def _asset_bytes(aid):
+    import base64 as _b64
+    with DB.connect() as conn:
+        row = conn.execute("SELECT mime, data FROM assets WHERE id = ?", (aid,)).fetchone()
+    if not row:
+        return None, None
+    try:
+        return row[0] or "image/jpeg", _b64.b64decode(row[1])
+    except (ValueError, binascii.Error):
+        return None, None
+
+
+def _referenced_asset_ids():
+    refs = set()
+    for p in _products.values():
+        for m in re.finditer(r"/media/([A-Za-z0-9]+)", json.dumps(p, ensure_ascii=False)):
+            refs.add(m.group(1))
+    return refs
+
+
+NOTIFY_TEMPLATES = {'quote': {'zh': ['报价已发送', '询盘 {id} 已报价：{amount} {currency}（EXW）。请登录查看明细并确认。'], 'en': ['Your quote is ready', 'Enquiry {id} has been quoted: {amount} {currency} (EXW). Sign in to review and accept.'], 'es': ['Tu presupuesto está listo', 'La consulta {id} ha sido cotizada: {amount} {currency} (EXW). Inicia sesión para revisar y aceptar.'], 'fr': ['Votre devis est prêt', 'La demande {id} a été chiffrée : {amount} {currency} (EXW). Connectez-vous pour vérifier et accepter.']}, 'reply': {'zh': ['商家回复了你的询盘', '询盘 {id} 有新回复，请登录查看。'], 'en': ['We replied to your enquiry', 'Enquiry {id} has a new reply. Sign in to read it.'], 'es': ['Respondimos a tu consulta', 'La consulta {id} tiene una nueva respuesta.'], 'fr': ['Nous avons répondu à votre demande', 'La demande {id} a une nouvelle réponse.']}, 'order_submitted': {'zh': ['订单已提交', '订单 {id} 已提交，等待商家确认。'], 'en': ['Order submitted', 'Order {id} has been submitted and is awaiting confirmation.'], 'es': ['Pedido enviado', 'El pedido {id} fue enviado y espera confirmación.'], 'fr': ['Commande envoyée', 'La commande {id} a été envoyée et attend confirmation.']}, 'order_confirmed': {'zh': ['订单已确认，请付款', '订单 {id} 已确认，金额 {amount} {currency}。银行收款信息已显示在你的账户订单页，请按信息汇款。'], 'en': ['Order confirmed — payment details ready', 'Order {id} is confirmed: {amount} {currency}. Bank payment details are now shown on your account order page.'], 'es': ['Pedido confirmado: datos de pago listos', 'El pedido {id} está confirmado: {amount} {currency}. Los datos bancarios ya están en tu página de pedidos.'], 'fr': ['Commande confirmée — paiement', 'La commande {id} est confirmée : {amount} {currency}. Les coordonnées bancaires sont sur votre page de commande.']}, 'paid': {'zh': ['付款已确认', '订单 {id} 付款已确认，我们将尽快备货发货。'], 'en': ['Payment received', 'Payment for order {id} is confirmed. We will prepare and ship soon.'], 'es': ['Pago recibido', 'El pago del pedido {id} está confirmado. Prepararemos el envío pronto.'], 'fr': ['Paiement reçu', 'Le paiement de la commande {id} est confirmé. Préparation en cours.']}, 'shipped': {'zh': ['订单已发货', '订单 {id} 已发货。承运商 {carrier}，运单号 {tracking}。'], 'en': ['Your order has shipped', 'Order {id} has shipped. Carrier {carrier}, tracking {tracking}.'], 'es': ['Tu pedido fue enviado', 'El pedido {id} fue enviado. Transportista {carrier}, seguimiento {tracking}.'], 'fr': ['Votre commande est expédiée', 'La commande {id} est expédiée. Transporteur {carrier}, suivi {tracking}.']}, 'completed': {'zh': ['订单已完成', '订单 {id} 已完成，感谢合作。'], 'en': ['Order completed', 'Order {id} is completed. Thank you for your business.'], 'es': ['Pedido completado', 'El pedido {id} está completado. Gracias.'], 'fr': ['Commande terminée', 'La commande {id} est terminée. Merci.']}, 'cancelled': {'zh': ['订单已取消', '订单 {id} 已取消，询盘已恢复议价，可重新报价。'], 'en': ['Order cancelled', 'Order {id} was cancelled. Your enquiry is back to negotiation and can be re-quoted.'], 'es': ['Pedido cancelado', 'El pedido {id} fue cancelado. Tu consulta volvió a negociación.'], 'fr': ['Commande annulée', 'La commande {id} a été annulée. Votre demande est de retour en négociation.']}, 'expired': {'zh': ['订单已过期', '订单 {id} 已过期取消，询盘已恢复议价，可重新报价。'], 'en': ['Order expired', 'Order {id} expired and was cancelled. Your enquiry is back to negotiation and can be re-quoted.'], 'es': ['Pedido vencido', 'El pedido {id} venció y fue cancelado. Tu consulta volvió a negociación.'], 'fr': ['Commande expirée', 'La commande {id} a expiré et a été annulée. Votre demande est de retour en négociation.']}, 'sr_reply': {'zh': ['找款咨询有回复', '你的找款咨询 {id} 有新回复，请登录查看。'], 'en': ['Reply to your style request', 'Your style request {id} has a new reply. Sign in to read it.'], 'es': ['Respuesta a tu búsqueda', 'Tu búsqueda {id} tiene una nueva respuesta.'], 'fr': ['Réponse à votre recherche', 'Votre recherche {id} a une nouvelle réponse.']}, 'sr_found': {'zh': ['你要找的款找到了', '找款咨询 {id} 已找到对应款式 {product}，请登录查看并询价。'], 'en': ['We found your style', 'Style request {id}: we found a match ({product}). Sign in to view and enquire.'], 'es': ['Encontramos tu modelo', 'Búsqueda {id}: encontramos una opción ({product}). Inicia sesión para verla.'], 'fr': ['Modèle trouvé', 'Recherche {id} : modèle trouvé ({product}). Connectez-vous pour le voir.']}, 'sr_notfound': {'zh': ['找款结果通知', '找款咨询 {id} 暂时没有找到合适的款式，我们已在咨询中说明，可继续留言补充需求。'], 'en': ['Style request update', 'Style request {id}: no suitable match yet. See our reply and add more details if you like.'], 'es': ['Resultado de búsqueda', 'Búsqueda {id}: aún sin opción adecuada. Revisa nuestra respuesta.'], 'fr': ['Résultat de recherche', 'Recherche {id} : pas encore de modèle adapté. Voir notre réponse.']}, 'refunded': {'zh': ['订单已退款', '订单 {id} 已退款，询盘已恢复议价。'], 'en': ['Order refunded', 'Order {id} has been refunded. Your enquiry is back to negotiation.'], 'es': ['Pedido reembolsado', 'El pedido {id} fue reembolsado. Tu consulta volvió a negociación.'], 'fr': ['Commande remboursée', 'La commande {id} a été remboursée. Votre demande est de retour en négociation.']}}
+
+
+def _fill_tpl(t, vars_):
+    return re.sub(r"\{(\w+)\}", lambda m: str(vars_[m.group(1)]) if vars_ and vars_.get(m.group(1)) is not None else m.group(0), str(t))
+
+
+def notify_customer(email, type_, vars_=None, ctx=None):
+    """站内通知 + 邮件/WhatsApp 发件箱（与 Worker notifyCustomer 一致）；永不抛错。"""
+    try:
+        if not email or type_ not in NOTIFY_TEMPLATES:
+            return
+        lang = _valid_lang((ctx or {}).get("lang"))
+        tpl = NOTIFY_TEMPLATES[type_].get(lang) or NOTIFY_TEMPLATES[type_]["en"]
+        title = _fill_tpl(tpl[0], vars_)
+        body = _fill_tpl(tpl[1], vars_)
+        s = site_settings()
+        link = _public_origin() + "/#/account"
+        nid = "N" + secrets.token_hex(6).upper()
+        notes = _kv_get("notifications", []) or []
+        notes.insert(0, {"id": nid, "email": email, "type": type_, "title": title, "body": body,
+                         "link": "#/account", "at": now_iso(), "read": False})
+        _kv_set("notifications", notes[:600])
+        outbox = _kv_get("outbox", []) or []
+        outbox.insert(0, {"id": nid + "E", "channel": "email", "to": email,
+                          "subject": title + " · OFFCUT",
+                          "body": body + "\n\n" + link + "\nWhatsApp: https://wa.me/" + s["whatsappDigits"] + "\n— OFFCUT",
+                          "status": "pending", "createdAt": now_iso(), "ref": nid})
+        digits = re.sub(r"\D", "", str((ctx or {}).get("phone") or ""))
+        if 7 <= len(digits) <= 15:
+            outbox.insert(0, {"id": nid + "W", "channel": "whatsapp", "phone": digits,
+                              "text": "OFFCUT: " + title + "\n" + body + "\n" + link,
+                              "status": "pending", "createdAt": now_iso(), "ref": nid})
+        _kv_set("outbox", outbox[:400])
+    except Exception:
+        pass
+
+
+def notify_admin(text):
+    try:
+        outbox = _kv_get("outbox", []) or []
+        outbox.insert(0, {"id": "A" + secrets.token_hex(6).upper(), "channel": "admin",
+                          "text": str(text)[:500], "status": "pending", "createdAt": now_iso()})
+        _kv_set("outbox", outbox[:400])
+    except Exception:
+        pass
+
+
+def enq_ctx(enq):
+    return {"lang": (enq or {}).get("lang") or "en",
+            "phone": ((enq or {}).get("contact") or {}).get("whatsapp") or ""}
+
+
+def order_ctx(order):
+    return {"lang": (order or {}).get("lang") or "en",
+            "phone": ((order or {}).get("shipping") or {}).get("phone") or ""}
+
+
+def sr_ctx(sr):
+    return {"lang": (sr or {}).get("lang") or "en", "phone": (sr or {}).get("whatsapp") or ""}
+
+
+def rollback_enquiry_after_cancel(order):
+    """订单取消/退款/过期后，把已接受的询盘恢复为议价中并清除报价（与 Worker 一致）。"""
+    eid = (order or {}).get("enquiryId")
+    if not eid:
+        return
+    for enq in _enquiries:
+        if enq.get("id") == eid and enq.get("status") == "accepted":
+            enq["status"] = "negotiating"
+            enq.pop("quote", None)
+            enq.setdefault("messages", []).append(
+                {"sender": "system", "text": "订单已取消，询盘已恢复为议价中，可重新报价。", "time": now_iso()})
+            enq["updatedAt"] = now_iso()
+            save_enquiries()
+            return
+
+
+def audit(action, detail="", order_id="", product_id="", actor="admin", extra=None):
+    entry = add_log(action, detail, order_id, product_id)
+    entry["actor"] = actor or "admin"
+    entry["action"] = action
+    entry["at"] = entry.get("time")
+    if extra:
+        entry.update(extra)
+    with _state_lock:
+        save_logs()
+    return entry
+
+
+FX_FALLBACK = {"USD": 0.14, "EUR": 0.13, "GBP": 0.11, "JPY": 21, "KRW": 190, "AUD": 0.21,
+               "CAD": 0.19, "SGD": 0.18, "HKD": 1.09, "TWD": 4.4, "MYR": 0.62, "THB": 4.8,
+               "VND": 3500, "PHP": 8.2, "IDR": 2250, "INR": 11.8, "AED": 0.51, "SAR": 0.53,
+               "BRL": 0.85, "MXN": 2.4, "ZAR": 2.55, "TRY": 4.85, "RUB": 13.5, "CNY": 1}
+
+
+def fx_payload():
+    cache = _kv_get("fxCache", None)
+    now_ms = int(time.time() * 1000)
+    if cache and cache.get("rates") and now_ms - int(cache.get("updatedAt") or 0) < 6 * 3600 * 1000:
+        return cache
+    try:
+        import urllib.request
+        req = urllib.request.Request("https://open.er-api.com/v6/latest/CNY",
+                                     headers={"User-Agent": "OFFCUT/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        rates = data.get("rates") or {}
+        if rates.get("USD"):
+            cache = {"base": "CNY", "rates": rates, "updatedAt": now_ms, "source": "open.er-api.com"}
+            _kv_set("fxCache", cache)
+            return cache
+    except Exception:
+        pass
+    if cache and cache.get("rates"):
+        return cache
+    return {"base": "CNY", "rates": FX_FALLBACK, "updatedAt": 0, "source": "fallback"}
+
+
+LOCALE_ZH = {"CN", "TW", "HK", "MO", "SG", "MY"}
+LOCALE_ES = {"ES", "MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN",
+             "PY", "SV", "NI", "CR", "PA", "UY", "PR"}
+LOCALE_FR = {"FR", "BE", "CH", "CA", "LU", "MC", "SN", "CI", "CM", "ML", "BF", "NE", "TD",
+             "MG", "CD", "CG", "GA", "BJ", "TG", "GN", "RW"}
+
+
+def locale_payload(country):
+    c = str(country or "").strip().upper()
+    lang = "zh" if c in LOCALE_ZH else ("es" if c in LOCALE_ES else ("fr" if c in LOCALE_FR else "en"))
+    return {"country": c or None, "lang": lang}
+
+
+_sr_attempts = {}
+_sr_lock = threading.Lock()
+
+
+def _sr_rate_ok(email):
+    now = time.monotonic()
+    with _sr_lock:
+        for k in [k for k, (_, dl) in _sr_attempts.items() if dl <= now]:
+            del _sr_attempts[k]
+        count, deadline = _sr_attempts.get(email, (0, now + 3600))
+        if count >= 10:
+            return False
+        _sr_attempts[email] = (count + 1, deadline)
+        return True
+
+
+def _style_requests():
+    return _kv_get("styleRequests", []) or []
+
+
+def _save_style_requests(items):
+    _kv_set("styleRequests", items[:300])
+
+
+def create_style_request(body, customer):
+    if not _sr_rate_ok(customer):
+        return 429, {"message": "提交过于频繁，请稍后再试"}
+    desc = str(body.get("description") or "").strip()[:2000]
+    if len(desc) < 5:
+        return 400, {"message": "请简单描述你想找的款式"}
+    image = ""
+    if body.get("image"):
+        image = store_asset(body.get("image"), "style-request")
+        if not image:
+            return 400, {"message": "图片无效或过大（仅 JPG/PNG/WebP，3MB 内）"}
+    try:
+        qty = max(0, min(100000, int(body.get("qty") or 0)))
+    except (TypeError, ValueError):
+        qty = 0
+    sr = {
+        "id": "SR" + datetime.now().strftime("%Y%m%d%H%M%S") + secrets.token_hex(2).upper(),
+        "customer": customer, "description": desc, "image": image,
+        "category": str(body.get("category") or "")[:60], "qty": qty,
+        "targetPrice": str(body.get("targetPrice") or "")[:60],
+        "whatsapp": str(body.get("whatsapp") or "")[:40],
+        "lang": _valid_lang(body.get("lang")), "status": "new", "foundProductId": "",
+        "messages": [], "createdAt": now_iso(), "updatedAt": now_iso(),
+    }
+    with _state_lock:
+        items = _style_requests()
+        items.insert(0, sr)
+        _save_style_requests(items)
+    notify_admin("新找款咨询 {}（{}）：{}".format(sr["id"], customer, desc[:120]))
+    return 201, {"id": sr["id"], "status": "new"}
+
+
+def style_request_message(body, customer):
+    with _state_lock:
+        items = _style_requests()
+        sr = next((x for x in items if x.get("id") == body.get("id") and x.get("customer") == customer), None)
+        if not sr:
+            return 404, {"message": "找款咨询不存在"}
+        if sr.get("status") == "closed":
+            return 409, {"message": "该咨询已关闭。"}
+        text = str(body.get("text") or "").strip()[:2000]
+        if not text:
+            return 400, {"message": "请输入留言内容"}
+        sr.setdefault("messages", []).append({"sender": "customer", "text": text, "time": now_iso()})
+        sr["updatedAt"] = now_iso()
+        _save_style_requests(items)
+    notify_admin("找款咨询 {} 有新留言：{}".format(sr["id"], text[:100]))
+    return 200, {"id": sr["id"], "status": sr["status"], "messages": sr["messages"]}
+
+
+def sourcing_list():
+    items = _style_requests()
+    summary = {"total": len(items)}
+    for st in ("new", "searching", "found", "notfound", "closed"):
+        summary[st] = sum(1 for x in items if x.get("status") == st)
+    return 200, {"sourcing": items, "summary": summary}
+
+
+def sourcing_reply(body, actor):
+    with _state_lock:
+        items = _style_requests()
+        sr = next((x for x in items if x.get("id") == body.get("id")), None)
+        if not sr:
+            return 404, {"message": "找款咨询不存在"}
+        if sr.get("status") == "closed":
+            return 409, {"message": "该咨询已关闭。"}
+        text = str(body.get("text") or "").strip()[:2000]
+        if not text:
+            return 400, {"message": "请输入回复内容"}
+        sender = "staff" if str(actor).startswith("staff:") else "admin"
+        sr.setdefault("messages", []).append({"sender": sender, "text": text, "time": now_iso()})
+        if sr.get("status") == "new":
+            sr["status"] = "searching"
+        sr["updatedAt"] = now_iso()
+        _save_style_requests(items)
+        audit("sourcing.reply", text[:60], sr["id"], actor=actor)
+    notify_customer(sr.get("customer"), "sr_reply", {"id": sr["id"]}, sr_ctx(sr))
+    return 200, {"id": sr["id"], "status": sr["status"], "messages": sr["messages"]}
+
+
+def sourcing_status(body, actor):
+    status = body.get("status")
+    if status not in ("searching", "found", "notfound", "closed"):
+        return 400, {"message": "状态无效"}
+    with _state_lock:
+        items = _style_requests()
+        sr = next((x for x in items if x.get("id") == body.get("id")), None)
+        if not sr:
+            return 404, {"message": "找款咨询不存在"}
+        if status == "found":
+            pid = str(body.get("productId") or "").strip()
+            if pid not in _products:
+                return 400, {"message": "请填写已上架的商品款号"}
+            sr["foundProductId"] = pid
+        sr["status"] = status
+        sr["updatedAt"] = now_iso()
+        _save_style_requests(items)
+        audit("sourcing.status", status, sr["id"], actor=actor,
+              extra={"to": status, "productId": sr.get("foundProductId", "")})
+    if status == "found":
+        notify_customer(sr.get("customer"), "sr_found",
+                        {"id": sr["id"], "product": sr.get("foundProductId", "")}, sr_ctx(sr))
+    elif status == "notfound":
+        notify_customer(sr.get("customer"), "sr_notfound", {"id": sr["id"]}, sr_ctx(sr))
+    return 200, {"id": sr["id"], "status": status, "foundProductId": sr.get("foundProductId", "")}
+
+
+def _text_field(v, limit=500):
+    if isinstance(v, dict):
+        v = v.get("zh") or v.get("en") or ""
+    return str(v or "")[:limit]
 
 
 def public_view(p, is_member=False):
@@ -241,7 +631,9 @@ def public_view(p, is_member=False):
 
 
 def visible(p):
-    return p.get("status") == "on_sale" and stock_of(p) > 0
+    if p.get("status") != "on_sale":
+        return False
+    return stock_of(p) > 0 if (p.get("zone") or "regular") == "tail" else True
 
 
 def release_expired_locks():
@@ -250,35 +642,43 @@ def release_expired_locks():
         _expire_orders()
 
 
+def _parse_dt(v):
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone(timedelta(hours=8)))
+
+
 def _expire_orders():
-    now = datetime.now(timezone(timedelta(hours=8)))
+    now = datetime.now(timezone.utc)
     changed = False
+    expired = []
     for oid, order in list(_orders.items()):
         if order.get("captureStarted"):
             continue
         status = order.get("status")
-        if status not in ("pending", "awaiting_confirm"):
-            continue
-        lock_until = order.get("lockUntil")
-        if lock_until:
-            until = datetime.fromisoformat(lock_until)
-            if until.tzinfo is None:
-                until = until.replace(tzinfo=timezone(timedelta(hours=8)))
+        due = False
+        if status == "pending":
+            until = _parse_dt(order.get("lockUntil"))
+            due = bool(until and now > until)
         elif status == "awaiting_confirm":
-            created = datetime.fromisoformat(order.get("createdAt") or now.isoformat())
-            if created.tzinfo is None:
-                created = created.replace(tzinfo=timezone(timedelta(hours=8)))
-            until = created + timedelta(days=7)
-        else:
-            continue
-        if now > until:
+            enq = next((e for e in _enquiries if e.get("id") == order.get("enquiryId")), None)
+            q_exp = _parse_dt(((enq or {}).get("quote") or {}).get("expiresAt"))
+            created = _parse_dt(order.get("createdAt"))
+            due = bool((q_exp and now > q_exp) or (created and now > created + timedelta(days=7)))
+        if due:
             order["status"] = "expired"
             order["closedAt"] = now_iso()
             commerce._release_tail_locks(sys.modules[__name__], order)
             changed = True
+            expired.append(order)
             add_log("lock_expired", "订单超时未付款，库存释放", oid, ",".join(order.get("items") or []))
     if changed:
         save_products()
+    for order in expired:
+        rollback_enquiry_after_cancel(order)
+        notify_customer(order.get("customer"), "expired", {"id": order["id"]}, order_ctx(order))
 
 
 def list_products(params, is_member=False):
@@ -324,6 +724,8 @@ def list_products(params, is_member=False):
         items = [p for p in items if lo <= p.get("price", 0) <= hi]
 
     sort_by = (params.get("sort") or ["newest"])[0]
+    if not is_member:
+        sort_by = "newest"
     if sort_by == "price_asc":
         items.sort(key=lambda x: x.get("price", 0))
     elif sort_by == "price_desc":
@@ -397,7 +799,7 @@ def order_color_image(pid, color):
 
 def order_view(order):
     """对外输出的订单副本：补齐每个颜色对应的缩略图。"""
-    data = {k: v for k, v in order.items() if k != "token"}
+    data = {k: v for k, v in order.items() if k not in ("token", "reserved", "tailReserved")}
     details = []
     for item in order.get("itemDetails") or []:
         row = dict(item)
@@ -554,13 +956,15 @@ def _clean_enquiry_items(items):
         if type(qty) is not int or qty <= 0 or variant in variants:
             return None, (400, {"message": "请检查询盘数量和重复规格。"})
         variants.add(variant)
-        matched_stock = 0
+        matched_stock = None
         for c in prod.get("colors") or []:
             if c.get("code") == color:
                 for s in c.get("sizes") or []:
                     if s.get("code") == size:
                         matched_stock = int(s.get("stock", 0) or 0)
-        if matched_stock <= 0:
+        if matched_stock is None:
+            return None, (409, {"message": f"{prod['id']} ({color}/{size}) 规格不存在，请更新后再提交。"})
+        if zone == "tail" and matched_stock <= 0:
             return None, (409, {"message": f"{prod['id']} ({color}/{size}) 暂无库存，请更新后再提交。"})
         if zone == "tail" and qty > matched_stock:
             return None, (409, {"message": f"尾货 {prod['id']} ({color}/{size}) 当前库存仅 {matched_stock} 件。"})
@@ -591,7 +995,7 @@ def _clean_enquiry_items(items):
                             "message": f"每笔订单至少 {minimum} 件（可多款混批），当前 {total_qty} 件。"})
     if tail_qty > 0 and wholesale_qty == 0:
         return None, (400, {"error": "tail_requires_wholesale",
-                            "message": "尾货须与批发款一起下单，请先加入批发款。"})
+                            "message": "尾货须与批发款凑单，请至少加入一款批发商品。"})
     if True:
         runs = {}
         for it in cleaned:
@@ -599,15 +1003,14 @@ def _clean_enquiry_items(items):
                 runs.setdefault((it["styleId"], it["color"]), {})[it["size"]] = it["qty"]
         for (style_id, color), by_size in runs.items():
             prod = _products.get(style_id) or {}
-            in_stock_sizes = []
+            all_sizes = []
             for c in prod.get("colors") or []:
                 if c.get("code") == color:
-                    in_stock_sizes = [str(s.get("code", "")).upper() for s in c.get("sizes") or []
-                                      if int(s.get("stock", 0) or 0) > 0]
-            qtys = [by_size.get(size, 0) for size in in_stock_sizes]
+                    all_sizes = [str(s.get("code", "")).upper() for s in c.get("sizes") or []]
+            qtys = [by_size.get(size, 0) for size in all_sizes]
             if qtys and (any(q <= 0 for q in qtys) or len(set(qtys)) != 1):
                 return None, (400, {"error": "full_run",
-                                    "message": f"该款为齐码整手：{style_id}（{color}）各尺码数量须一致且齐码。"})
+                                    "message": f"{style_id} ({color}) 为齐码整手款（每个尺码数量一致）。"})
     return {
         "items": cleaned,
         "totalQty": total_qty,
@@ -636,7 +1039,10 @@ def create_enquiry(body, customer=None):
         "contact": {k: str(contact.get(k) or "").strip()[:2000] for k in ("name", "company", "email", "whatsapp", "country", "destination", "timeline", "note")},
         "status": "new",
         "createdAt": now_iso(),
+        "updatedAt": now_iso(),
         "customer": customer,
+        "lang": _valid_lang(body.get("lang")),
+        "messages": [],
     }
     with _state_lock:
         _enquiries.append(enq)
@@ -666,13 +1072,29 @@ def update_enquiry_items(body, customer):
             return 409, {"message": "该询盘已转订单或已关闭，不能修改。"}
         cleaned, err = _clean_enquiry_items(body.get("items") or [])
         if err:
-            return err
-        enq.update(cleaned)
+            invalid = []
+            for it in body.get("items") or []:
+                if not isinstance(it, dict):
+                    continue
+                prod = _products.get(it.get("styleId"))
+                size_ok = bool(prod) and any(
+                    c.get("code") == str(it.get("color", "")) and
+                    any(s.get("code") == str(it.get("size", "")).upper() for s in c.get("sizes") or [])
+                    for c in prod.get("colors") or [])
+                if not prod or not visible(prod) or not size_ok:
+                    invalid.append({"styleId": it.get("styleId"), "color": it.get("color"),
+                                    "size": it.get("size"), "reason": "已下架或规格不存在"})
+            code, payload = err
+            if invalid:
+                payload = {**payload, "invalidLines": invalid}
+            return code, payload
+        enq["itemsBackup"] = enq.get("items")
         if enq.get("quote"):
-            enq.pop("quote", None)
+            enq["quoteBackup"] = enq.pop("quote")
             note = "客户修改了数量/款式，原报价作废，请重新报价。"
         else:
             note = "客户更新了询盘清单。"
+        enq.update(cleaned)
         enq["status"] = "negotiating"
         enq.setdefault("messages", []).append({"sender": "customer", "text": note, "time": now_iso()})
         enq["updatedAt"] = now_iso()
@@ -713,38 +1135,56 @@ def add_enquiry_message(body, sender, customer=None):
             return 404, {"message": "询盘不存在"}
         if sender == "customer" and record.get("customer") != customer:
             return 404, {"message": "询盘不存在"}
-        if record["status"] in ("accepted", "closed"):
+        if record["status"] in ("accepted", "closed", "invalid"):
             return 409, {"message": "该询盘已转订单或已关闭"}
         msgs = record.setdefault("messages", [])
         msgs.append({"sender": sender, "text": text, "time": now_iso()})
         if sender == "customer" and record["status"] == "quoted":
             record["status"] = "negotiating"
+        if sender != "customer" and record["status"] == "new":
+            record["status"] = "contacted"
         record["updatedAt"] = now_iso()
         save_enquiries()
         add_log("enquiry_message", f"{sender}: {text[:40]}", eid)
+        if sender != "customer":
+            notify_customer(record.get("customer"), "reply", {"id": eid}, enq_ctx(record))
         return 200, {"id": eid, "status": record["status"], "messages": msgs}
 
 
-def set_enquiry_status(body):
+ENQUIRY_TRANSITIONS = {
+    "new": ("contacted", "closed", "invalid"),
+    "contacted": ("quoted", "negotiating", "closed", "invalid"),
+    "quoted": ("negotiating", "closed", "invalid"),
+    "negotiating": ("quoted", "closed", "invalid"),
+    "accepted": ("closed",),
+    "closed": ("negotiating",),
+    "invalid": ("new",),
+}
+
+
+def set_enquiry_status(body, actor="admin"):
     status = body.get("status")
-    if status not in ("new", "contacted", "closed"):
+    if status not in ("new", "contacted", "quoted", "negotiating", "accepted", "closed", "invalid"):
         return 400, {"message": "询盘状态无效"}
     with _state_lock:
         record = next((e for e in _enquiries if e["id"] == body.get("id")), None)
         if record is None:
             return 404, {"message": "询盘不存在"}
-        if record.get("archivedAt") or record["status"] == "accepted" or (
-                record["status"] == "quoted" and status != "closed"):
-            return 409, {"message": "此询盘状态不能这样修改。"}
-        if record["status"] != status:
+        frm = record["status"]
+        if frm != status and status not in ENQUIRY_TRANSITIONS.get(frm, ()):
+            return 409, {"message": f"询盘当前为 {frm}，不能直接改为 {status}。"}
+        if status == "quoted" and not record.get("quote"):
+            return 409, {"message": "该询盘还没有报价，请先报价。"}
+        if frm != status:
             record["status"] = status
             record["updatedAt"] = now_iso()
             save_enquiries()
-            add_log("enquiry_status", status, record["id"])
+            audit("enquiry.status", f"{frm} -> {status}", record["id"], actor=actor,
+                  extra={"from": frm, "to": status})
         return 200, {"id": record["id"], "status": status}
 
 
-def edit_catalogue_product(body):
+def edit_catalogue_product(body, staff_user=None, actor="admin"):
     pid = body.get("id")
     if not isinstance(pid, str):
         return 400, {"message": "款号无效"}
@@ -755,6 +1195,8 @@ def edit_catalogue_product(body):
             return 404, {"message": "商品不存在"}
         if p.get("status") in ("locked", "sold", "archived"):
             return 409, {"message": "已锁定、已售罄或已删除的商品不可编辑"}
+        if body.get("baseUpdatedAt") and p.get("updatedAt") and str(body["baseUpdatedAt"]) != str(p["updatedAt"]):
+            return 409, {"message": "该商品刚被他人修改，请刷新后重试，以免覆盖。"}
         title, stocks = body.get("title"), body.get("stocks")
         if not isinstance(title, dict) or not isinstance(stocks, list):
             return 400, {"message": "商品资料格式无效"}
@@ -774,7 +1216,7 @@ def edit_catalogue_product(body):
         if proposed.keys() != variants.keys():
             return 400, {"message": "规格已变化，请刷新后重试"}
         total = sum(proposed.values()) if variants else stock_of(p)
-        if p["zone"] == "tail":
+        if p["zone"] == "tail" and not staff_user:
             price = body.get("price")
             if type(price) is not int or price <= 0:
                 return 400, {"message": "尾货需要有效 EXW 售价"}
@@ -785,8 +1227,9 @@ def edit_catalogue_product(body):
         p["totalStock"] = total
         p["sizes"] = size_codes_of(p)
         p["sizeCode"] = derive_size_code(p)
-        if total == 0:
+        if total == 0 and p["zone"] == "tail":
             p["status"] = "off_sale"
+        p["updatedAt"] = now_iso()
         save_products()
         if p.get("assetId"):
             with ASSETS._LOCK:
@@ -813,7 +1256,7 @@ def _image_extension(raw_bytes):
     from PIL import Image as _Image
     try:
         with _Image.open(io.BytesIO(raw_bytes)) as pic:
-            ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}.get(pic.format)
+            ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif"}.get(pic.format)
             pic.verify()
     except (OSError, ValueError, SyntaxError, struct.error, binascii.Error,
             _Image.DecompressionBombError):
@@ -883,7 +1326,7 @@ def generate_packshots(body):
     return 200, {"images": out, "engine": "comfyui", "count": len(out)}
 
 
-def save_direct_product(body):
+def save_direct_product(body, staff_user=None, actor="admin"):
     """一体化商品新建/编辑/上架：图片直接转存到当前目录 products/<SKU>/<color>/ 下。"""
     import base64 as _b64
     import re as _re
@@ -929,6 +1372,11 @@ def save_direct_product(body):
 
 
     publish = body.get("publish") is True
+    if staff_user and not existing:
+        publish = False
+    if existing and body.get("baseUpdatedAt") and existing.get("updatedAt") and \
+            str(body["baseUpdatedAt"]) != str(existing["updatedAt"]):
+        return 409, {"message": "该商品刚被他人修改，请刷新后重试，以免覆盖。"}
     try:
         price = float(body.get("price") or 0)
     except (TypeError, ValueError):
@@ -939,6 +1387,10 @@ def save_direct_product(body):
             return 400, {"message": "尾货须填写大于 0 的售价"}
     visibility = "member" if body.get("visibility") == "member" else "public"
     price_visibility = body.get("priceVisibility") if body.get("priceVisibility") in ("public", "member", "hidden") else ("public" if zone == "tail" else "hidden")
+    if staff_user and existing:
+        price = existing.get("price") or 0
+        visibility = existing.get("visibility") or "public"
+        price_visibility = existing.get("priceVisibility") or price_visibility
     if price_visibility != "hidden" and price <= 0:
         return 400, {"message": "价格设为公开/注册可见时须填写大于 0 的批发价"}
     pack_rule = "full_run" if body.get("packRule") == "full_run" else "free"
@@ -955,6 +1407,8 @@ def save_direct_product(body):
                 continue
             if mq > 0 and tp > 0:
                 price_tiers.append({"minQty": mq, "price": tp})
+    if staff_user and existing:
+        price_tiers = existing.get("priceTiers") or []
 
     seen_codes = set()
     total_bytes = 0
@@ -978,7 +1432,8 @@ def save_direct_product(body):
         entries = []
         for img_item in imgs_in:
             if isinstance(img_item, dict) and img_item.get("url"):
-                entries.append({"url": str(img_item["url"]).lstrip("/")})
+                u = str(img_item["url"])
+                entries.append({"url": u if u.startswith("/media/") else u.lstrip("/")})
                 continue
             b64_raw = img_item.get("data") if isinstance(img_item, dict) else str(img_item)
             if not b64_raw:
@@ -989,6 +1444,8 @@ def save_direct_product(body):
                 raw_bytes = _b64.b64decode(b64_raw, validate=True)
             except (TypeError, ValueError, binascii.Error):
                 return 400, {"message": "存在损坏或不支持的图片文件"}
+            if len(raw_bytes) > 3_400_000:
+                return 400, {"message": "单张图片不能超过 3MB"}
             total_bytes += len(raw_bytes)
             if total_bytes > 24 * 1024 * 1024:
                 return 400, {"message": "单款图片总大小不能超过 24 MB"}
@@ -1004,13 +1461,13 @@ def save_direct_product(body):
         for sz in c_in.get("sizes") or []:
             sz_code = str(sz.get("code") or "").strip().upper()
             try:
-                qty = int(sz.get("stock") or 0)
+                qty = max(0, int(sz.get("stock") or 0))
             except (TypeError, ValueError):
                 qty = 0
-            if sz_code and qty > 0:
+            if sz_code:
                 sizes_out.append({"code": sz_code, "stock": qty})
         if not sizes_out:
-            return 400, {"message": f"颜色 {c_code} 请至少填写一个有库存的尺码"}
+            return 400, {"message": f"颜色 {c_code} 请至少填写一个尺码"}
         plan.append((c_code, entries, sizes_out, c_in.get("mainIndex")))
 
     built_colors = []
@@ -1054,6 +1511,11 @@ def save_direct_product(body):
                 raw_c = _b64.b64decode(b64_c, validate=True)
             except (TypeError, ValueError, binascii.Error):
                 return 400, {"message": "封面图损坏或格式不支持"}
+            if len(raw_c) > 3_400_000:
+                return 400, {"message": "单张图片不能超过 3MB"}
+            total_bytes += len(raw_c)
+            if total_bytes > 24 * 1024 * 1024:
+                return 400, {"message": "单款图片总大小不能超过 24 MB"}
             try:
                 ext_c = _image_extension(raw_c)
             except ValueError:
@@ -1106,10 +1568,11 @@ def save_direct_product(body):
             "minPerVariant": min_per_variant,
             "priceTiers": price_tiers,
             "measurements": body.get("measurements") if isinstance(body.get("measurements"), (str, dict, list)) else "",
-            "materialNote": str(body.get("materialNote") or "")[:500],
-            "leadTime": str(body.get("leadTime") or "")[:200],
+            "materialNote": _text_field(body.get("materialNote"), 500),
+            "leadTime": _text_field(body.get("leadTime"), 200),
             "status": "on_sale" if publish else ((existing or {}).get("status") or "draft"),
             "addedAt": (existing or {}).get("addedAt") or now_iso(),
+            "updatedAt": now_iso(),
             "tags": ["new_arrival"] if zone == "tail" else ["core"],
             "listing": {"description": descriptions},
         }
@@ -1121,11 +1584,13 @@ def save_direct_product(body):
             prod["originalRetail"] = int(float(body.get("originalRetail") or 0))
         _products[pid] = prod
         DB.upsert_one("products", pid, prod)
-        add_log("product_saved", f"{'上架' if publish else '保存草稿'} -> products/{pid}/", product_id=pid)
-    return 200, {"product": prod, "message": "商品已成功上架！" if publish else "已保存为草稿"}
+        audit("product.save", f"{'上架' if publish else '保存草稿'} -> products/{pid}/", product_id=pid,
+              actor=actor, extra={"publish": publish})
+    return 200, {"product": prod, "id": pid, "updatedAt": prod["updatedAt"],
+                 "message": "商品已成功上架！" if publish else "已保存为草稿"}
 
 
-def set_product_status(body):
+def set_product_status(body, actor="admin"):
     ids, status = body.get("ids", [body.get("id")]), body.get("status")
     if not isinstance(ids, list) or not ids or not all(isinstance(pid, str) for pid in ids) or status not in ("on_sale", "off_sale", "draft"):
         return 400, {"message": "商品或目标状态无效"}
@@ -1135,19 +1600,21 @@ def set_product_status(body):
         products = [_products.get(pid) for pid in ids]
         if any(p is None for p in products):
             return 404, {"message": "部分商品不存在，请刷新后重试"}
-        if any(p["status"] not in ("on_sale", "off_sale", "draft") or stock_of(p) <= 0 for p in products):
-            return 409, {"message": "锁定、售罄或无库存商品不能上下架"}
+        if any(p["status"] not in ("on_sale", "off_sale", "draft") for p in products):
+            return 409, {"message": "锁定或售罄商品不能上下架"}
         changed = [p for p in products if p["status"] != status]
         if changed:
+            changes = [{"id": p["id"], "from": p["status"], "to": status} for p in changed]
             for p in changed:
                 p["status"] = status
+                p["updatedAt"] = now_iso()
             save_products()
-            add_log("product_status", "上架" if status == "on_sale" else "下架",
-                    product_id=",".join(p["id"] for p in changed))
+            audit("product.status", "上架" if status == "on_sale" else "下架",
+                  product_id=",".join(p["id"] for p in changed), actor=actor, extra={"changes": changes})
         return 200, {"id": ids[0], "ids": ids, "status": status, "updated": len(changed)}
 
 
-def archive_product(body):
+def archive_product(body, actor="admin"):
     ids = archive_ids(body)
     if not ids:
         return 400, {"message": "请选择要处理的商品。"}
@@ -1178,6 +1645,8 @@ def archive_product(body):
                 if p["status"] != "archived":
                     p["archivedStatus"] = p["status"]
                     p["status"] = "archived"
+        for p in products:
+            p["updatedAt"] = now_iso()
         save_products()
         asset_ids = [p.get("assetId") for p in products if p.get("assetId")]
         if asset_ids:
@@ -1193,7 +1662,7 @@ def archive_product(body):
                             d["productId"] = ""
                             ASSETS.validate_style(d, PIPE_CFG)
                 ASSETS.save_state(PIPE_CFG, st)
-        add_log("product_archive", "恢复" if restore else "删除", product_id=",".join(ids))
+        audit("product.archive", "恢复" if restore else "删除", product_id=",".join(ids), actor=actor)
         return 200, {"ids": ids, "status": products[0]["status"]}
 
 
@@ -1295,21 +1764,40 @@ def archive_draft(body):
     return 200, {"ids": ids}
 
 
-def archive_enquiries(body):
+def archive_enquiries(body, actor="admin"):
     ids = archive_ids(body)
     if not ids:
         return 400, {"message": "请选择询盘。"}
+    restore = body.get("restore") is True
     with _state_lock:
         records = {e["id"]: e for e in _enquiries}
         if any(eid not in records for eid in ids):
             return 404, {"message": "有询盘已不存在，请刷新。"}
+        if not restore:
+            blocked = [eid for eid in ids if any(
+                o.get("enquiryId") == eid and o.get("status") in ("awaiting_confirm", "pending", "paid", "shipped")
+                for o in _orders.values())]
+            if blocked:
+                return 409, {"message": "以下询盘有进行中的订单，不能归档：" + "、".join(blocked)}
         for eid in ids:
-            if body.get("restore") is True:
+            if restore:
                 records[eid].pop("archivedAt", None)
             else:
                 records[eid]["archivedAt"] = now_iso()
         save_enquiries()
+        audit("enquiry.restore" if restore else "enquiry.archive", ",".join(ids), ",".join(ids), actor=actor)
     return 200, {"ids": ids}
+
+
+def unarchive_enquiry(body, actor="admin"):
+    with _state_lock:
+        record = next((e for e in _enquiries if e["id"] == body.get("id")), None)
+        if record is None:
+            return 404, {"message": "询盘不存在"}
+        record.pop("archivedAt", None)
+        save_enquiries()
+        audit("enquiry.restore", record["id"], record["id"], actor=actor)
+        return 200, {"ok": True, "id": record["id"], "status": record["status"]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1362,7 +1850,30 @@ class Handler(BaseHTTPRequestHandler):
     def _identity(self, role):
         if role not in self._identities:
             self._identities[role] = ACCOUNTS.who(role, self._token(role))
+            if role == "admin" and not self._identities[role]:
+                ops = os.environ.get("OFFCUT_OPS_TOKEN", "")
+                given = self.headers.get("x-ops-token", "")
+                if ops and given and secrets.compare_digest(given, ops):
+                    self._identities[role] = "ops"
         return self._identities[role]
+
+    def _actor(self):
+        admin = self._identity("admin")
+        if admin == "ops":
+            return "ops"
+        if admin:
+            return "admin"
+        staff = self._identity("staff")
+        return "staff:" + staff if staff else "admin"
+
+    def _send_bytes(self, data, mime, cache="no-cache"):
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self._cors()
+        self.end_headers()
+        self.wfile.write(data)
 
     def _cookie(self, role, token):
         result = "offcut_{}={}; Path=/; Max-Age={}; HttpOnly; SameSite=Strict".format(
@@ -1392,12 +1903,14 @@ class Handler(BaseHTTPRequestHandler):
         customer_only = path in ("/api/enquiries", "/api/customer/activity",
                                  "/api/checkout/resume", "/api/checkout/paypal/capture",
                                  "/api/checkout/cancel", "/api/customer/quote", "/api/customer/enquiry/message",
-                                 "/api/customer/enquiry/items")
-        catalogue = path.startswith(("/media/", "/products/"))
+                                 "/api/customer/enquiry/items", "/api/style-requests",
+                                 "/api/style-requests/message", "/api/notifications",
+                                 "/api/notifications/read")
+        catalogue = path.startswith("/products/")
         if admin_only and not self._identity("admin"):
             staff_ok = bool(self._identity("staff")) and (
-                (method == "GET" and (path == "/api/admin/products" or path.startswith("/api/admin/products/") or path == "/api/assets" or path == "/api/admin/overview")) or
-                (method == "POST" and path in ("/api/admin/products/save", "/api/admin/products/edit", "/api/admin/products/status", "/api/admin/products/featured", "/api/admin/products/category", "/api/assets/upload", "/api/admin/ai/generate-listing")))
+                (method == "GET" and (path == "/api/admin/products" or path.startswith("/api/admin/products/") or path == "/api/assets" or path == "/api/admin/overview" or path == "/api/admin/sourcing")) or
+                (method == "POST" and path in ("/api/admin/products/save", "/api/admin/products/edit", "/api/admin/products/status", "/api/admin/products/featured", "/api/admin/products/category", "/api/assets/upload", "/api/admin/ai/generate-listing", "/api/admin/sourcing/reply", "/api/admin/sourcing/status")))
             if not staff_ok:
                 self._json(401 if not self._identity("staff") else 403, {"message": "请先登录管理后台" if not self._identity("staff") else "上货员账号无此权限"})
                 return False
@@ -1405,15 +1918,18 @@ class Handler(BaseHTTPRequestHandler):
             self._json(401, {"message": "请先登录顾客账号"})
             return False
         if catalogue and not self._identity("admin"):
-            name = path.removeprefix("/media/") if path.startswith("/media/") else path.lstrip("/")
+            name = path.lstrip("/")
+            def _norm(u):
+                u = str(u or "").lstrip("/")
+                return u[len("media/"):] if u.startswith("media/") else u
             with _state_lock:
                 published = any(visible(p) and (
-                    name == (p.get("coverImage") or "").lstrip("/") or
+                    name == _norm(p.get("coverImage")) or
                     any(
                         name in [
-                            (imgs.get("main") or "").lstrip("/"),
-                            (imgs.get("outline") or "").lstrip("/"),
-                            *[str(d or "").lstrip("/") for d in (imgs.get("details") or [])]
+                            _norm((imgs.get("main") or "")),
+                            _norm((imgs.get("outline") or "")),
+                            *[_norm(d) for d in (imgs.get("details") or [])]
                         ]
                         for imgs in (c.get("images") or {} for c in p.get("colors", []))
                     )
@@ -1525,8 +2041,8 @@ class Handler(BaseHTTPRequestHandler):
                                    if item.get("quote") else []}
                                   for item in reversed(_enquiries)
                                   if item.get("customer") == customer and not item.get("archivedAt")],
-                    "bankInstructions": gateways.setting("BANK_INSTRUCTIONS") if any(
-                        o.get("customer") == customer and o.get("provider") == "bank" and o["status"] == "pending"
+                    "bankInstructions": bank_instructions() if any(
+                        o.get("customer") == customer and o["status"] == "pending"
                         for o in _orders.values()) else "",
                 })
         if path == "/api/health":
@@ -1536,9 +2052,43 @@ class Handler(BaseHTTPRequestHandler):
                 "defaultLang": CONFIG.get("i18n", {}).get("defaultLang", "zh"),
                 "assets": True, "minPieces": min_pieces(),
                 "currency": CONFIG["site"]["currency"], "time": now_iso(),
+                "contact": public_contact(),
             })
+        if path == "/api/contact":
+            return self._json(200, public_contact())
+        if path == "/api/fx":
+            return self._json(200, fx_payload())
+        if path == "/api/locale":
+            return self._json(200, locale_payload(self.headers.get("CF-IPCountry") or self.headers.get("cf-ipcountry")))
+        if path.startswith("/media/"):
+            mime, data = _asset_bytes(path[len("/media/"):])
+            if data is not None:
+                return self._send_bytes(data, mime, "public, max-age=31536000, immutable")
+            return self._serve_static(path)
+        if path == "/api/notifications":
+            customer = self._identity("customer")
+            mine = [n for n in (_kv_get("notifications", []) or []) if n.get("email") == customer][:50]
+            return self._json(200, {"notifications": mine,
+                                    "unread": sum(1 for n in mine if not n.get("read"))})
+        if path == "/api/style-requests":
+            customer = self._identity("customer")
+            return self._json(200, {"styleRequests": [x for x in _style_requests()
+                                                      if x.get("customer") == customer]})
+        if path == "/api/admin/sourcing":
+            return self._json(*sourcing_list())
+        if path == "/api/admin/outbox":
+            pending = [o for o in (_kv_get("outbox", []) or []) if o.get("status") == "pending"]
+            return self._json(200, {"pending": pending, "total": len(pending)})
+        if path == "/api/admin/audit":
+            return self._json(200, {"log": list(reversed(_logs[-300:]))})
         if path == "/api/assets":
-            return self._json(200, assets_snapshot())
+            snap = assets_snapshot()
+            refs = _referenced_asset_ids()
+            with DB.connect() as conn:
+                rows = conn.execute("SELECT id, name, mime, created_at FROM assets ORDER BY created_at DESC").fetchall()
+            snap["assets"] = [{"id": r[0], "url": "/media/" + r[0], "name": r[1], "mime": r[2],
+                               "createdAt": r[3], "referenced": r[0] in refs} for r in rows]
+            return self._json(200, snap)
         if path == "/api/admin/ai/test":
             return self._json(200, AUTOMATION.test_connection(PIPE_CFG))
         if path == "/api/taxonomy":
@@ -1553,22 +2103,29 @@ class Handler(BaseHTTPRequestHandler):
                     "wholesale": sum(p["zone"] == "regular" and visible(p) for p in _products.values()),
                     "tail": sum(p["zone"] == "tail" and visible(p) for p in _products.values()),
                     "offSale": sum(p.get("status") == "off_sale" for p in _products.values()),
+                    "drafts": sum(p.get("status") == "draft" for p in _products.values()),
                     "enquiries": sum(e["status"] in ("new", "contacted", "quoted", "negotiating") and not e.get("archivedAt") for e in _enquiries),
+                    "sourcingNew": sum(1 for x in _style_requests() if x.get("status") == "new"),
                     "awaitingConfirm": sum(o["status"] == "awaiting_confirm" for o in _orders.values()),
                     "pending": sum(o["status"] == "pending" for o in _orders.values()),
                     "paid": sum(o["status"] == "paid" for o in _orders.values()),
-                    "shipped": sum(o["status"] in ("shipped", "completed") for o in _orders.values()),
+                    "shipped": sum(o["status"] == "shipped" for o in _orders.values()),
+                    "completed": sum(o["status"] == "completed" for o in _orders.values()),
                     "users": len(ACCOUNTS.list_users()),
                     "minPieces": min_pieces(),
+                    "contactEmail": site_settings()["contactEmail"],
+                    "whatsapp": site_settings()["whatsapp"],
+                    "bankInstructions": bank_instructions(),
                     "stripe": bool(gateways.setting("STRIPE_KEY") and gateways.setting("STRIPE_WEBHOOK_SECRET") and gateways.origin()),
                     "paypal": bool(gateways.setting("PAYPAL_CLIENT_ID") and gateways.setting("PAYPAL_SECRET") and gateways.origin()),
-                    "bank": bool(gateways.setting("BANK_INSTRUCTIONS")),
+                    "bank": bool(bank_instructions()),
                 }})
         if path == "/api/featured":
+            is_member = bool(self._identity("customer"))
             with _state_lock:
                 feats = []
                 for p in _products.values():
-                    if p.get("featured") and visible(p):
+                    if p.get("featured") and visible(p) and (is_member or p.get("visibility") != "member"):
                         c0 = (p.get("colors") or [{}])[0]
                         cover = p.get("coverImage") or ((c0.get("images") or {}).get("main") or "")
                         feats.append({"id": p["id"], "title": p.get("title"), "category": p.get("category"), "cover": cover, "visibility": p.get("visibility") or "public"})
@@ -1608,12 +2165,14 @@ class Handler(BaseHTTPRequestHandler):
                 users = [u for u in users if q_filter in u["email"]]
             return self._json(200, {"users": users, "summary": summary})
         if path == "/api/admin/settings":
-            return self._json(200, {"minPieces": min_pieces(),
+            s = site_settings()
+            return self._json(200, {"minPieces": s["minPieces"],
                                     "fullRun": bool(CONFIG.get("order", {}).get("fullRun", True)),
                                     "currency": CONFIG["site"]["currency"],
-                                    "bankInstructions": gateways.setting("BANK_INSTRUCTIONS")})
+                                    "contactEmail": s["contactEmail"], "whatsapp": s["whatsapp"],
+                                    "bankInstructions": s["bankInstructions"], "fallback": True})
         if path == "/api/admin/logs":
-            return self._json(200, {"logs": list(reversed(_logs[-60:]))})
+            return self._json(200, {"logs": list(reversed(_logs[-300:]))})
         if path == "/api/admin/products":
             with _state_lock:
                 release_expired_locks()
@@ -1655,13 +2214,9 @@ class Handler(BaseHTTPRequestHandler):
                 if kind_filter:
                     filtered = [o for o in filtered if o.get("kind") == kind_filter]
                 if q_filter:
-                    filtered = [o for o in filtered if q_filter in " ".join([
-                        str(o.get("id", "")),
-                        str(o.get("customer", "")),
-                        str(o.get("tracking", "")),
-                        str((o.get("shipping") or {}).get("name", "")),
-                    ]).lower()]
-                return self._json(200, {"orders": filtered, "summary": summary})
+                    filtered = [o for o in filtered
+                                if q_filter in json.dumps(o, ensure_ascii=False).lower()]
+                return self._json(200, {"orders": filtered, "summary": summary, "total": len(filtered)})
         return self._serve_static(path)
 
     def _post(self):
@@ -1680,7 +2235,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(*commerce.stripe_webhook(shop, self.rfile.read(length),
                                                       self.headers.get("Stripe-Signature", "")))
         body = self._read_body(25_000_000 if path in (
-            "/api/admin/products/save", "/api/admin/ai/generate-listing", "/api/admin/ai/packshot") else 1_000_000)
+            "/api/admin/products/save", "/api/admin/ai/generate-listing", "/api/admin/ai/packshot")
+            else 6_000_000 if path in ("/api/style-requests", "/api/assets/upload") else 1_000_000)
         if path == "/api/checkout/cancel":
             return self._json(*commerce.cancel(shop, body, self._identity("customer")))
         if path in ("/api/checkout/resume", "/api/checkout/paypal/capture"):
@@ -1691,8 +2247,44 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(*add_enquiry_message(body, "customer", self._identity("customer")))
         if path == "/api/customer/enquiry/items":
             return self._json(*update_enquiry_items(body, self._identity("customer")))
+        if path == "/api/notifications/read":
+            customer = self._identity("customer")
+            notes = _kv_get("notifications", []) or []
+            ids = body.get("ids") if isinstance(body.get("ids"), list) else None
+            for n in notes:
+                if n.get("email") == customer and not n.get("read") and (body.get("all") is True or (ids and n.get("id") in ids)):
+                    n["read"] = True
+            _kv_set("notifications", notes)
+            return self._json(200, {"ok": True})
+        if path == "/api/style-requests":
+            return self._json(*create_style_request(body, self._identity("customer")))
+        if path == "/api/style-requests/message":
+            return self._json(*style_request_message(body, self._identity("customer")))
+        if path == "/api/admin/sourcing/reply":
+            return self._json(*sourcing_reply(body, self._actor()))
+        if path == "/api/admin/sourcing/status":
+            return self._json(*sourcing_status(body, self._actor()))
+        if path == "/api/admin/outbox/ack":
+            outbox = _kv_get("outbox", []) or []
+            entry = next((o for o in outbox if o.get("id") == body.get("id")), None)
+            if not entry:
+                return self._json(404, {"message": "发件箱条目不存在"})
+            status = body.get("status") if body.get("status") in ("sent", "handed", "skipped", "failed") else "sent"
+            entry["status"] = status
+            entry["ackedAt"] = now_iso()
+            if body.get("note") is not None:
+                entry["note"] = str(body.get("note"))[:300]
+            _kv_set("outbox", outbox)
+            return self._json(200, {"ok": True, "id": entry["id"], "status": status})
+        if path == "/api/assets/upload":
+            url = store_asset(body.get("data"), body.get("name") or "")
+            if not url:
+                return self._json(400, {"message": "图片数据无效"})
+            return self._json(200, {"ok": True, "url": url})
         if path == "/api/admin/enquiries/reply":
             return self._json(*add_enquiry_message(body, "admin"))
+        if path == "/api/admin/enquiries/unarchive":
+            return self._json(*unarchive_enquiry(body, self._actor()))
         if path == "/api/admin/quote":
             return self._json(*commerce.quote(shop, body))
         if path == "/api/admin/orders/confirm-order":
@@ -1738,14 +2330,20 @@ class Handler(BaseHTTPRequestHandler):
                 if re.search(r"便宜|低价|cheap|budget", kw) and prod.get("category") in ("tshirts", "shorts"):
                     s += 2
                 return s
+            is_member = bool(self._identity("customer"))
             with _state_lock:
-                ranked = sorted((p for p in _products.values() if visible(p)), key=_score, reverse=True)[:4]
+                ranked = sorted((p for p in _products.values()
+                                 if visible(p) and (is_member or p.get("visibility") != "member")),
+                                key=_score, reverse=True)[:4]
                 products = []
                 for prod in ranked:
                     c0 = (prod.get("colors") or [{}])[0]
                     cover = prod.get("coverImage") or ((c0.get("images") or {}).get("main") or "")
                     products.append({"id": prod["id"], "title": prod.get("title"), "category": prod.get("category"), "cover": cover, "visibility": prod.get("visibility") or "public", "colors": len(prod.get("colors") or [])})
-            reply = "按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。" if lang == "zh" else "Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote."
+            reply = {"zh": "按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。",
+                     "es": "Según tus preferencias, aquí tienes algunos modelos que vale la pena ver: ábrelos y añádelos a tu consulta para pedir precio.",
+                     "fr": "Selon vos préférences, voici quelques modèles à regarder : ouvrez-en un et ajoutez-le à votre demande de devis."}.get(
+                         lang, "Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote.")
             return self._json(200, {"reply": reply, "products": products, "engine": "scoring"})
         if path.startswith("/api/staff/auth/"):
             body = dict(body)
@@ -1767,49 +2365,78 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(404, {"message": "接口不存在"})
             except ValueError as exc:
                 return self._json(400, {"message": str(exc)})
+            audit("staff." + action, username, actor=self._actor())
             return self._json(200, {"ok": True})
         if path == "/api/admin/products/archive":
-            return self._json(*archive_product(body))
+            return self._json(*archive_product(body, self._actor()))
         if path == "/api/admin/products/purge":
             return self._json(*purge_products(body))
         if path == "/api/admin/enquiries/archive":
-            return self._json(*archive_enquiries(body))
+            return self._json(*archive_enquiries(body, self._actor()))
         if path == "/api/admin/enquiries/purge":
             return self._json(*purge_enquiries(body))
         if path == "/api/assets/archive":
             return self._json(*archive_draft(body))
         if path == "/api/assets/purge":
-            return self._json(*purge_drafts(body))
+            ids = archive_ids(body)
+            refs = _referenced_asset_ids()
+            with DB.connect() as conn:
+                all_ids = [r[0] for r in conn.execute("SELECT id FROM assets").fetchall()]
+            targets = [i.lstrip("/").removeprefix("media/") for i in ids] if ids else list(all_ids)
+            media_targets = [t for t in targets if t in all_ids]
+            kept = [t for t in media_targets if t in refs]
+            deleted = [t for t in media_targets if t not in refs]
+            if deleted:
+                with DB.connect() as conn, conn:
+                    conn.executemany("DELETE FROM assets WHERE id = ?", ((t,) for t in deleted))
+            draft_ids = [i for i in ids if i not in media_targets and ("/media/" + i) not in ids]
+            purged = 0
+            if draft_ids:
+                code, payload = purge_drafts({**body, "ids": draft_ids})
+                if code == 200:
+                    purged = payload.get("purged", 0)
+            audit("assets.purge", f"deleted={len(deleted)} kept={len(kept)}", actor=self._actor(),
+                  extra={"deleted": len(deleted), "kept": kept})
+            return self._json(200, {"ok": True, "deleted": len(deleted), "kept": kept,
+                                    "ids": ids, "purged": purged})
 
-        if path == "/api/assets/ai":
+        if path in ("/api/assets/ai", "/api/admin/ai/configure", "/api/admin/ai/settings"):
             try:
                 return self._json(200, AUTOMATION.configure(PIPE_CFG, body))
             except ValueError as exc:
                 return self._json(400, {"error": "invalid_request", "message": str(exc)})
 
         if path == "/api/admin/products/status":
-            return self._json(*set_product_status(body))
+            return self._json(*set_product_status(body, self._actor()))
         if path == "/api/admin/products/category":
             with _state_lock:
                 for p in _products.values():
                     if p.get("id") == body.get("id"):
+                        frm = p.get("category") or ""
                         p["category"] = str(body.get("category") or "")
+                        p["updatedAt"] = now_iso()
                         save_products()
+                        audit("product.category", f"{frm} -> {p['category']}", product_id=p["id"],
+                              actor=self._actor(), extra={"from": frm, "to": p["category"]})
                         return self._json(200, {"ok": True, "category": p["category"]})
             return self._json(404, {"message": "商品不存在"})
         if path == "/api/admin/products/featured":
             with _state_lock:
                 for p in _products.values():
                     if p.get("id") == body.get("id"):
+                        if body.get("featured") and p.get("status") != "on_sale":
+                            return self._json(400, {"message": "只有在售商品可以设为首页主图。"})
                         p["featured"] = bool(body.get("featured"))
+                        p["updatedAt"] = now_iso()
                         save_products()
+                        audit("product.featured", str(p["featured"]), product_id=p["id"], actor=self._actor())
                         return self._json(200, {"ok": True, "featured": p["featured"]})
             return self._json(404, {"message": "商品不存在"})
         if path == "/api/admin/products/save":
-            return self._json(*save_direct_product(body))
+            return self._json(*save_direct_product(body, self._identity("staff"), self._actor()))
         if path == "/api/admin/products/edit":
-            return self._json(*edit_catalogue_product(body))
-        if path == "/api/admin/taxonomy/delete":
+            return self._json(*edit_catalogue_product(body, self._identity("staff"), self._actor()))
+        if path in ("/api/admin/taxonomy/delete", "/api/taxonomy/delete"):
             return self._json(*delete_taxonomy_item(body))
         if path == "/api/admin/ai/packshot":
             return self._json(*generate_packshots(body))
@@ -1826,21 +2453,42 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 return self._json(400, {"message": str(exc)})
         if path == "/api/admin/settings":
-            try:
-                value = int(body.get("minPieces"))
-            except (TypeError, ValueError):
-                return self._json(400, {"message": "起订量必须是整数"})
-            if not 1 <= value <= 100000:
-                return self._json(400, {"message": "起订量需在 1–100000 之间"})
-            CONFIG.setdefault("order", {})["minPieces"] = value
+            current = site_settings()
+            updates = {}
+            if "minPieces" in body:
+                try:
+                    value = int(body.get("minPieces"))
+                except (TypeError, ValueError):
+                    return self._json(400, {"message": "起订量无效"})
+                if not 1 <= value <= 100000:
+                    return self._json(400, {"message": "起订量无效"})
+                updates["minPieces"] = value
+                CONFIG.setdefault("order", {})["minPieces"] = value
+            if "bankInstructions" in body:
+                updates["bankInstructions"] = str(body.get("bankInstructions") or "")[:3000]
+            if "contactEmail" in body:
+                email = str(body.get("contactEmail") or "").strip()[:200]
+                if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                    return self._json(400, {"message": "联系邮箱格式无效"})
+                updates["contactEmail"] = email
+            if "whatsapp" in body:
+                wa = str(body.get("whatsapp") or "").strip()[:40]
+                if wa and not 7 <= len(re.sub(r"\D", "", wa)) <= 15:
+                    return self._json(400, {"message": "WhatsApp 号码无效"})
+                updates["whatsapp"] = wa
             if "fullRun" in body:
-                CONFIG["order"]["fullRun"] = bool(body.get("fullRun"))
+                CONFIG.setdefault("order", {})["fullRun"] = bool(body.get("fullRun"))
+            merged = {**current, **updates}
+            merged.pop("whatsappDigits", None)
+            _kv_set("siteSettings", merged)
             save_config()
-            add_log("settings", f"起订量更新为 {value} 件")
-            return self._json(200, {"minPieces": value,
+            add_log("settings", "站点设置已更新")
+            s = site_settings()
+            return self._json(200, {"ok": True, "minPieces": s["minPieces"],
+                                    "contactEmail": s["contactEmail"], "whatsapp": s["whatsapp"],
                                     "fullRun": bool(CONFIG["order"].get("fullRun", True))})
         if path == "/api/admin/enquiries/status":
-            return self._json(*set_enquiry_status(body))
+            return self._json(*set_enquiry_status(body, self._actor()))
         if path == "/api/admin/users/create":
             try:
                 email = ACCOUNTS.create("customer", body.get("email"), body.get("password"))
@@ -1904,6 +2552,11 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(target) or target == os.path.join(STATIC_DIR, "js", "data.js"):
             return self._json(404, {"error": "not_found", "message": "文件不存在：{}".format(path)})
 
+        if not os.path.isfile(target) and path.startswith("/media/"):
+            for ext_try in (".jpg", ".png", ".webp", ".gif"):
+                if os.path.isfile(target + ext_try):
+                    target = target + ext_try
+                    break
         ext = os.path.splitext(target)[1].lower()
         mime = {
             ".html": "text/html; charset=utf-8",

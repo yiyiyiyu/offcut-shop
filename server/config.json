@@ -68,7 +68,7 @@
     "_note": "整站只显示当前语言；所有文案在 site/js/i18n.js，枚举值在数据里是 key"
   },
   "order": {
-    "minPieces": 100,
+    "minPieces": 30,
     "defaultMinPerVariant": 5
   }
 }
