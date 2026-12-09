@@ -116,6 +116,9 @@ const NOTIFY_TEMPLATES = {
   completed: { zh: ['订单已完成', '订单 {id} 已完成，感谢合作。'], en: ['Order completed', 'Order {id} is completed. Thank you for your business.'], es: ['Pedido completado', 'El pedido {id} está completado. Gracias.'], fr: ['Commande terminée', 'La commande {id} est terminée. Merci.'] },
   cancelled: { zh: ['订单已取消', '订单 {id} 已取消，询盘已恢复议价，可重新报价。'], en: ['Order cancelled', 'Order {id} was cancelled. Your enquiry is back to negotiation and can be re-quoted.'], es: ['Pedido cancelado', 'El pedido {id} fue cancelado. Tu consulta volvió a negociación.'], fr: ['Commande annulée', 'La commande {id} a été annulée. Votre demande est de retour en négociation.'] },
   expired: { zh: ['订单已过期', '订单 {id} 已过期取消，询盘已恢复议价，可重新报价。'], en: ['Order expired', 'Order {id} expired and was cancelled. Your enquiry is back to negotiation and can be re-quoted.'], es: ['Pedido vencido', 'El pedido {id} venció y fue cancelado. Tu consulta volvió a negociación.'], fr: ['Commande expirée', 'La commande {id} a expiré et a été annulée. Votre demande est de retour en négociation.'] },
+  sr_reply: { zh: ['找款咨询有回复', '你的找款咨询 {id} 有新回复，请登录查看。'], en: ['Reply to your style request', 'Your style request {id} has a new reply. Sign in to read it.'], es: ['Respuesta a tu búsqueda', 'Tu búsqueda {id} tiene una nueva respuesta.'], fr: ['Réponse à votre recherche', 'Votre recherche {id} a une nouvelle réponse.'] },
+  sr_found: { zh: ['你要找的款找到了', '找款咨询 {id} 已找到对应款式 {product}，请登录查看并询价。'], en: ['We found your style', 'Style request {id}: we found a match ({product}). Sign in to view and enquire.'], es: ['Encontramos tu modelo', 'Búsqueda {id}: encontramos una opción ({product}). Inicia sesión para verla.'], fr: ['Modèle trouvé', 'Recherche {id} : modèle trouvé ({product}). Connectez-vous pour le voir.'] },
+  sr_notfound: { zh: ['找款结果通知', '找款咨询 {id} 暂时没有找到合适的款式，我们已在咨询中说明，可继续留言补充需求。'], en: ['Style request update', 'Style request {id}: no suitable match yet. See our reply and add more details if you like.'], es: ['Resultado de búsqueda', 'Búsqueda {id}: aún sin opción adecuada. Revisa nuestra respuesta.'], fr: ['Résultat de recherche', 'Recherche {id} : pas encore de modèle adapté. Voir notre réponse.'] },
   refunded: { zh: ['订单已退款', '订单 {id} 已退款，询盘已恢复议价。'], en: ['Order refunded', 'Order {id} has been refunded. Your enquiry is back to negotiation.'], es: ['Pedido reembolsado', 'El pedido {id} fue reembolsado. Tu consulta volvió a negociación.'], fr: ['Commande remboursée', 'La commande {id} a été remboursée. Votre demande est de retour en négociation.'] },
 };
 function enqCtx(enq) { return { lang: (enq && enq.lang) || 'en', phone: (enq && enq.contact && enq.contact.whatsapp) || '' }; }
@@ -142,6 +145,16 @@ async function notifyCustomer(db, email, type, vars, ctx) {
     await kvSet(db, 'outbox', outbox.slice(0, 400));
   } catch (e) { /* notifications must never break writes */ }
 }
+async function notifyAdmin(db, text) {
+  try {
+    const outbox = await kvGet(db, 'outbox', []);
+    outbox.unshift({ id: 'A' + hex(crypto.getRandomValues(new Uint8Array(6))).toUpperCase(), channel: 'admin', text: String(text).slice(0, 500), status: 'pending', createdAt: nowIso() });
+    await kvSet(db, 'outbox', outbox.slice(0, 400));
+  } catch (e) { /* never break writes */ }
+}
+async function getStyleRequests(db) { return kvGet(db, 'styleRequests', []); }
+async function saveStyleRequests(db, list) { await kvSet(db, 'styleRequests', list.slice(0, 300)); }
+function srCtx(sr) { return { lang: (sr && sr.lang) || 'en', phone: (sr && sr.whatsapp) || '' }; }
 async function getSettings(db) {
   const s = await kvGet(db, 'settings', {});
   const whatsapp = typeof s.whatsapp === 'string' && s.whatsapp.trim() ? s.whatsapp.trim() : '+86 19857119953';
@@ -838,6 +851,53 @@ export default {
         await notifyCustomer(db, cust, 'cancelled', { id: order.id }, orderCtx(order));
         return json(200, { ok: true, status: 'cancelled' });
       }
+      if (method === 'POST' && path === '/api/style-requests') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        if (await rateCount(db, `sr:${cust}`, 3600) >= 10) return tooMany();
+        const description = String(body.description || '').trim().slice(0, 2000);
+        if (description.length < 5) return json(400, { message: '请简单描述你想找的款式' });
+        let image = '';
+        if (body.image) { image = await storeAsset(db, body.image, 'style-request'); if (!image) return json(400, { message: '图片无效或过大（仅 JPG/PNG/WebP，3MB 内）' }); }
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        const sr = {
+          id: 'SR' + stamp + hex(crypto.getRandomValues(new Uint8Array(2))).toUpperCase(),
+          customer: cust, description, image,
+          category: String(body.category || '').trim().slice(0, 60),
+          qty: Math.max(0, Math.min(100000, parseInt(body.qty, 10) || 0)),
+          targetPrice: String(body.targetPrice || '').trim().slice(0, 60),
+          whatsapp: String(body.whatsapp || '').trim().slice(0, 40),
+          lang: ['zh', 'en', 'es', 'fr'].includes(body.lang) ? body.lang : 'en',
+          status: 'new', foundProductId: '', messages: [], createdAt: nowIso(), updatedAt: nowIso(),
+        };
+        const list = await getStyleRequests(db);
+        list.unshift(sr);
+        await saveStyleRequests(db, list);
+        await rateHit(db, `sr:${cust}`);
+        await notifyAdmin(db, 'OFFCUT 新找款咨询 ' + sr.id + '（' + cust + '）：' + description.slice(0, 120) + (image ? '（附图）' : '') + '。后台「找款咨询」处理。');
+        return json(201, { id: sr.id, status: sr.status });
+      }
+      if (method === 'GET' && path === '/api/style-requests') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const mine = (await getStyleRequests(db)).filter((x) => x.customer === cust);
+        return json(200, { requests: mine });
+      }
+      if (method === 'POST' && path === '/api/style-requests/message') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const list = await getStyleRequests(db);
+        const sr = list.find((x) => x.id === String(body.id || '') && x.customer === cust);
+        if (!sr) return json(404, { message: '找款咨询不存在。' });
+        if (sr.status === 'closed') return json(409, { message: '该咨询已关闭。' });
+        const text = String(body.text || '').trim().slice(0, 2000);
+        if (!text) return json(400, { message: '请输入留言内容' });
+        sr.messages.push({ sender: 'customer', text, time: nowIso() });
+        sr.updatedAt = nowIso();
+        await saveStyleRequests(db, list);
+        await notifyAdmin(db, 'OFFCUT 找款咨询 ' + sr.id + ' 有客户新留言：' + text.slice(0, 100));
+        return json(200, { ok: true });
+      }
       if (method === 'GET' && path === '/api/notifications') {
         const cust = await sessionUser(db, req, 'customer');
         if (!cust) return json(401, { message: '请先登录顾客账号' });
@@ -891,8 +951,8 @@ export default {
         if (!admin && !staffUser) return json(401, { message: '请先登录管理后台' });
         if (staffUser) {
           const staffOk =
-            (method === 'GET' && (path === '/api/admin/products' || path.startsWith('/api/admin/products/') || path === '/api/assets' || path === '/api/admin/overview')) ||
-            (method === 'POST' && ['/api/admin/products/save', '/api/admin/products/edit', '/api/admin/products/status', '/api/admin/products/featured', '/api/admin/products/category', '/api/assets/upload', '/api/admin/ai/generate-listing'].includes(path));
+            (method === 'GET' && (path === '/api/admin/products' || path.startsWith('/api/admin/products/') || path === '/api/assets' || path === '/api/admin/overview' || path === '/api/admin/sourcing')) ||
+            (method === 'POST' && ['/api/admin/products/save', '/api/admin/products/edit', '/api/admin/products/status', '/api/admin/products/featured', '/api/admin/products/category', '/api/assets/upload', '/api/admin/ai/generate-listing', '/api/admin/sourcing/reply', '/api/admin/sourcing/status'].includes(path));
           if (!staffOk) return json(403, { message: '上货员账号无此权限' });
         }
         const settings = await getSettings(db);
@@ -909,7 +969,7 @@ export default {
             tail: products.filter((p) => p.zone === 'tail' && visible(p)).length,
             offSale: products.filter((p) => p.status === 'off_sale').length,
             drafts: products.filter((p) => p.status === 'draft').length,
-            enquiries: rows.n, awaitingConfirm: oc.awaiting_confirm || 0, pending: oc.pending || 0,
+            enquiries: rows.n, sourcingNew: (await getStyleRequests(db)).filter((x) => x.status === 'new').length, awaitingConfirm: oc.awaiting_confirm || 0, pending: oc.pending || 0,
             paid: oc.paid || 0, shipped: oc.shipped || 0,
             users: users.n, minPieces: settings.minPieces, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, bankInstructions: settings.bankInstructions, stripe: false, paypal: false, bank: !!settings.bankInstructions } });
         }
@@ -942,6 +1002,48 @@ export default {
           return json(200, { total: orders.length, orders, summary });
         }
         if (method === 'GET' && path === '/api/admin/logs') return json(200, { logs: await kvGet(db, 'auditLog', []) });
+        if (method === 'GET' && path === '/api/admin/sourcing') {
+          const list = await getStyleRequests(db);
+          const summary = { total: list.length, new: 0, searching: 0, found: 0, notfound: 0, closed: 0 };
+          for (const x of list) if (summary[x.status] != null) summary[x.status]++;
+          return json(200, { sourcing: list, summary });
+        }
+        if (method === 'POST' && path === '/api/admin/sourcing/reply') {
+          const list = await getStyleRequests(db);
+          const sr = list.find((x) => x.id === String(body.id || ''));
+          if (!sr) return json(404, { message: '找款咨询不存在。' });
+          if (sr.status === 'closed') return json(409, { message: '该咨询已关闭。' });
+          const text = String(body.text || '').trim().slice(0, 2000);
+          if (!text) return json(400, { message: '请输入回复内容' });
+          sr.messages.push({ sender: staffUser ? 'staff' : 'admin', text, time: nowIso() });
+          if (sr.status === 'new') sr.status = 'searching';
+          sr.updatedAt = nowIso();
+          await saveStyleRequests(db, list);
+          await notifyCustomer(db, sr.customer, 'sr_reply', { id: sr.id }, srCtx(sr));
+          await audit(db, { actor: actorName, action: 'sourcing.reply', id: sr.id });
+          return json(200, { ok: true, status: sr.status });
+        }
+        if (method === 'POST' && path === '/api/admin/sourcing/status') {
+          const list = await getStyleRequests(db);
+          const sr = list.find((x) => x.id === String(body.id || ''));
+          if (!sr) return json(404, { message: '找款咨询不存在。' });
+          const next = String(body.status || '');
+          if (!['searching', 'found', 'notfound', 'closed'].includes(next)) return json(400, { message: '状态无效' });
+          if (next === 'found') {
+            const pid = String(body.productId || '').trim();
+            const products = (await kvGet(db, 'products', [])).map(normalize);
+            if (!pid || !products.some((x) => x.id === pid)) return json(400, { message: '请填写已上架的商品款号' });
+            sr.foundProductId = pid;
+          }
+          sr.status = next;
+          sr.updatedAt = nowIso();
+          await saveStyleRequests(db, list);
+          if (next === 'found') await notifyCustomer(db, sr.customer, 'sr_found', { id: sr.id, product: sr.foundProductId }, srCtx(sr));
+          if (next === 'notfound') await notifyCustomer(db, sr.customer, 'sr_notfound', { id: sr.id }, srCtx(sr));
+          await audit(db, { actor: actorName, action: 'sourcing.status', id: sr.id, to: next, productId: sr.foundProductId || '' });
+          return json(200, { ok: true, status: sr.status });
+        }
+
         if (method === 'GET' && path === '/api/admin/outbox') {
           const outbox = await kvGet(db, 'outbox', []);
           return json(200, { pending: outbox.filter((o) => o.status === 'pending'), total: outbox.length });
