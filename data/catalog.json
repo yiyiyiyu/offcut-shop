@@ -1,1057 +1,1058 @@
 {
- "products": [
-  {
-   "id": "RG-CG210A",
-   "zone": "regular",
-   "slug": "rg-cg210a",
-   "title": {
-    "zh": "美式复古多口袋直筒工装裤",
-    "en": "Multi-Pocket Straight Cargo Pants",
-    "es": "Pantalón cargo recto multibolsillos",
-    "fr": "Pantalon cargo droit multi-poches"
-   },
-   "listing": {
-    "description": {
-     "zh": "直筒阔腿多口袋工装裤，中高腰拉链门襟，美式复古工装风。供应商标注纯棉（待样品确认）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
-     "en": "Straight wide-leg cargo pants with multi-pocket utility styling, mid-high waist and zip fly. Supplier-listed 100% cotton (to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
-     "es": "Pantalón cargo recto de pierna ancha con múltiples bolsillos, tiro medio-alto y bragueta con cremallera. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
-     "fr": "Pantalon cargo droit à jambe large, multi-poches, taille mi-haute et braguette zippée. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
+  "products": [
+    {
+      "id": "RG-CG210A",
+      "zone": "regular",
+      "slug": "rg-cg210a",
+      "title": {
+        "zh": "美式复古多口袋直筒工装裤",
+        "en": "Multi-Pocket Straight Cargo Pants",
+        "es": "Pantalón cargo recto multibolsillos",
+        "fr": "Pantalon cargo droit multi-poches"
+      },
+      "listing": {
+        "description": {
+          "zh": "直筒阔腿多口袋工装裤，中高腰拉链门襟，美式复古工装风。供应商标注纯棉（待样品确认）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
+          "en": "Straight wide-leg cargo pants with multi-pocket utility styling, mid-high waist and zip fly. Supplier-listed 100% cotton (to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
+          "es": "Pantalón cargo recto de pierna ancha con múltiples bolsillos, tiro medio-alto y bragueta con cremallera. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
+          "fr": "Pantalon cargo droit à jambe large, multi-poches, taille mi-haute et braguette zippée. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
+        }
+      },
+      "category": "trousers",
+      "style": "utility",
+      "scene": "daily",
+      "fabric": "twill",
+      "gender": "men",
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [],
+      "measurements": "",
+      "materialNote": "斜纹棉（供应商标注纯棉，待样品确认成分）",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "army_green",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            },
+            {
+              "code": "5XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A867E3B8E9603A44A",
+            "details": []
+          }
+        },
+        {
+          "code": "grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            },
+            {
+              "code": "5XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A0C756BD1BF7C2D92",
+            "details": []
+          }
+        },
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            },
+            {
+              "code": "5XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A0EB10CFB06AB2C64",
+            "details": []
+          }
+        },
+        {
+          "code": "coffee",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            },
+            {
+              "code": "5XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A3638A123E9B56C60",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A867E3B8E9603A44A",
+      "status": "on_sale",
+      "addedAt": "2026-12-08T08:04:05+00:00",
+      "totalStock": 2800,
+      "priceState": "quote"
+    },
+    {
+      "id": "RG-LP210A",
+      "zone": "regular",
+      "slug": "rg-lp210a",
+      "title": {
+        "zh": "棉麻抽绳阔腿直筒长裤",
+        "en": "Cotton-Linen Drawstring Wide-Leg Pants",
+        "es": "Pantalón ancho de algodón y lino con cordón",
+        "fr": "Pantalon large coton-lin à cordon"
+      },
+      "listing": {
+        "description": {
+          "zh": "棉麻透气阔腿裤，抽绳腰头，四季好卖的休闲基础款。供应商标注棉麻（待样品确认比例）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
+          "en": "Breathable cotton-linen wide-leg pants with drawstring waist — a year-round warm-weather staple. Supplier-listed cotton-linen (blend ratio to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
+          "es": "Pantalón ancho transpirable de algodón y lino con cintura de cordón, básico de clima cálido todo el año. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
+          "fr": "Pantalon large respirant coton-lin à taille cordon, essentiel des climats chauds toute l’année. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
+        }
+      },
+      "category": "trousers",
+      "style": "minimal",
+      "scene": "resort",
+      "fabric": "linen_blend",
+      "gender": "men",
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [],
+      "measurements": "",
+      "materialNote": "棉麻混纺（供应商标注，待样品确认比例）",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "white",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A76FE1601A50B0D4A",
+            "details": []
+          }
+        },
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AD0FA4A76E6B776BD",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A26819BD1F72317F7",
+            "details": []
+          }
+        },
+        {
+          "code": "wine_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A2AE8263D9FCF57DD",
+            "details": []
+          }
+        },
+        {
+          "code": "khaki",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A7CA470DCFC271AF0",
+            "details": []
+          }
+        },
+        {
+          "code": "light_blue",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A234956400837201D",
+            "details": []
+          }
+        },
+        {
+          "code": "dark_brown",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A5201681B365A9E7F",
+            "details": []
+          }
+        },
+        {
+          "code": "light_brown",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A64CF129B45F809A6",
+            "details": []
+          }
+        },
+        {
+          "code": "army_green",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A0FEDE3B04784E583",
+            "details": []
+          }
+        },
+        {
+          "code": "mustard",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A2DD925B71A3A67A3",
+            "details": []
+          }
+        },
+        {
+          "code": "grey",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A95B833EA37A26F97",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A76FE1601A50B0D4A",
+      "status": "on_sale",
+      "addedAt": "2026-12-08T08:02:25+00:00",
+      "totalStock": 6600,
+      "priceState": "quote"
+    },
+    {
+      "id": "RG-TS260A",
+      "zone": "regular",
+      "slug": "rg-ts260a",
+      "title": {
+        "zh": "260g 重磅纯棉落肩 Oversize 短袖T恤",
+        "en": "260gsm Heavyweight Oversize Drop-Shoulder Tee",
+        "es": "Camiseta oversize gruesa 260gsm hombro caído",
+        "fr": "T-shirt oversize lourd 260gsm épaules tombantes"
+      },
+      "listing": {
+        "description": {
+          "zh": "260g 精梳棉重磅面料，大落肩、圆筒无缝版型，全球街头热销款。供应商标注棉 96% 以上（待样品确认）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
+          "en": "260gsm combed cotton with drop shoulders and a seamless tubular body — a proven global streetwear staple. Supplier-listed 96%+ cotton (to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
+          "es": "Algodón peinado 260gsm, hombro caído y cuerpo tubular sin costuras: un básico streetwear probado en todo el mundo. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
+          "fr": "Coton peigné 260gsm, épaules tombantes et corps tubulaire sans couture : un essentiel streetwear mondial. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
+        }
+      },
+      "category": "tshirts",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [],
+      "measurements": "",
+      "materialNote": "精梳棉 260g（供应商标注棉 96% 以上，待样品确认克重与成分）",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AAB4B9585F1993163",
+            "details": []
+          }
+        },
+        {
+          "code": "white",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A32CCA4297A202FBC",
+            "details": []
+          }
+        },
+        {
+          "code": "sage_green",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AA504F713CC3F2FEE",
+            "details": []
+          }
+        },
+        {
+          "code": "brick_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A37D955C3F0FA07F1",
+            "details": []
+          }
+        },
+        {
+          "code": "khaki",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A254A0C1DA27B904B",
+            "details": []
+          }
+        },
+        {
+          "code": "wheat",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AD2701628B74A312B",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A6BFE3D998826464E",
+            "details": []
+          }
+        },
+        {
+          "code": "deep_green",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AFB575AEFE178A84C",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/AAB4B9585F1993163",
+      "status": "on_sale",
+      "addedAt": "2026-12-08T08:02:24+00:00",
+      "totalStock": 4800,
+      "featured": true,
+      "priceState": "quote"
+    },
+    {
+      "id": "RG-A188A0",
+      "zone": "regular",
+      "slug": "rg-a188a0",
+      "title": {
+        "zh": "复古盘扣立领夹克",
+        "en": "Vintage Frog Button Stand Collar Jacket",
+        "es": "Chaqueta de cuello alto con botones de rana vintage",
+        "fr": "Veste col montant à boutons-paons vintage"
+      },
+      "category": "jackets",
+      "gender": "unisex",
+      "style": "vintage",
+      "scene": "daily",
+      "fabric": "",
+      "colors": [
+        {
+          "code": "caramel",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/caramel/01_ed5cd7.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "white",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/white/01_38ff28.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/black/01_cd75e1.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "indigo",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/indigo/01_406105.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "red",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/red/01_1958d4.jpg",
+            "outline": "",
+            "details": []
+          }
+        },
+        {
+          "code": "brick_red",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 10
+            },
+            {
+              "code": "L",
+              "stock": 10
+            }
+          ],
+          "images": {
+            "main": "products/outerwear/RG-A188A0/brick_red/01_f32a22.jpg",
+            "outline": "",
+            "details": []
+          }
+        }
+      ],
+      "sizeCode": "MULTI",
+      "sizes": [
+        "M",
+        "L"
+      ],
+      "totalStock": 120,
+      "status": "on_sale",
+      "addedAt": "2026-11-27T19:54:07+08:00",
+      "tags": [
+        "core"
+      ],
+      "listing": {
+        "description": {
+          "zh": "融合中式盘扣与运动条纹的复古立领夹克。",
+          "en": "A retro stand-collar jacket blending Chinese frog buttons with sporty stripes.",
+          "es": "Chaqueta retro de cuello alto que combina botones chinos con rayas deportivas.",
+          "fr": "Veste rétro col montant mêlant boutons-paons chinois et rayures sportives."
+        }
+      },
+      "coverImage": "products/outerwear/RG-A188A0/cover_39beb3a3.jpg",
+      "visibility": "public",
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [],
+      "priceState": "quote"
     }
-   },
-   "category": "trousers",
-   "style": "utility",
-   "scene": "daily",
-   "fabric": "twill",
-   "gender": "men",
-   "grade": "A",
-   "reason": "sample",
-   "defectNote": "",
-   "visibility": "public",
-   "priceVisibility": "hidden",
-   "packRule": "free",
-   "minPerVariant": 5,
-   "priceTiers": [],
-   "measurements": "",
-   "materialNote": "斜纹棉（供应商标注纯棉，待样品确认成分）",
-   "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
-   "colors": [
-    {
-     "code": "army_green",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      },
-      {
-       "code": "4XL",
-       "stock": 100
-      },
-      {
-       "code": "5XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A867E3B8E9603A44A",
-      "details": []
-     }
-    },
-    {
-     "code": "grey",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      },
-      {
-       "code": "4XL",
-       "stock": 100
-      },
-      {
-       "code": "5XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A0C756BD1BF7C2D92",
-      "details": []
-     }
-    },
-    {
-     "code": "black",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      },
-      {
-       "code": "4XL",
-       "stock": 100
-      },
-      {
-       "code": "5XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A0EB10CFB06AB2C64",
-      "details": []
-     }
-    },
-    {
-     "code": "coffee",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      },
-      {
-       "code": "4XL",
-       "stock": 100
-      },
-      {
-       "code": "5XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A3638A123E9B56C60",
-      "details": []
-     }
-    }
-   ],
-   "coverImage": "/media/A867E3B8E9603A44A",
-   "status": "on_sale",
-   "addedAt": "2026-12-08T08:04:05+00:00",
-   "totalStock": 2800,
-   "priceState": "quote"
-  },
-  {
-   "id": "RG-LP210A",
-   "zone": "regular",
-   "slug": "rg-lp210a",
-   "title": {
-    "zh": "棉麻抽绳阔腿直筒长裤",
-    "en": "Cotton-Linen Drawstring Wide-Leg Pants",
-    "es": "Pantalón ancho de algodón y lino con cordón",
-    "fr": "Pantalon large coton-lin à cordon"
-   },
-   "listing": {
-    "description": {
-     "zh": "棉麻透气阔腿裤，抽绳腰头，四季好卖的休闲基础款。供应商标注棉麻（待样品确认比例）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
-     "en": "Breathable cotton-linen wide-leg pants with drawstring waist — a year-round warm-weather staple. Supplier-listed cotton-linen (blend ratio to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
-     "es": "Pantalón ancho transpirable de algodón y lino con cintura de cordón, básico de clima cálido todo el año. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
-     "fr": "Pantalon large respirant coton-lin à taille cordon, essentiel des climats chauds toute l’année. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
-    }
-   },
-   "category": "trousers",
-   "style": "minimal",
-   "scene": "resort",
-   "fabric": "linen_blend",
-   "gender": "men",
-   "grade": "A",
-   "reason": "sample",
-   "defectNote": "",
-   "visibility": "public",
-   "priceVisibility": "hidden",
-   "packRule": "free",
-   "minPerVariant": 5,
-   "priceTiers": [],
-   "measurements": "",
-   "materialNote": "棉麻混纺（供应商标注，待样品确认比例）",
-   "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
-   "colors": [
-    {
-     "code": "white",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A76FE1601A50B0D4A",
-      "details": []
-     }
-    },
-    {
-     "code": "black",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/AD0FA4A76E6B776BD",
-      "details": []
-     }
-    },
-    {
-     "code": "navy",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A26819BD1F72317F7",
-      "details": []
-     }
-    },
-    {
-     "code": "wine_red",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A2AE8263D9FCF57DD",
-      "details": []
-     }
-    },
-    {
-     "code": "khaki",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A7CA470DCFC271AF0",
-      "details": []
-     }
-    },
-    {
-     "code": "light_blue",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A234956400837201D",
-      "details": []
-     }
-    },
-    {
-     "code": "dark_brown",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A5201681B365A9E7F",
-      "details": []
-     }
-    },
-    {
-     "code": "light_brown",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A64CF129B45F809A6",
-      "details": []
-     }
-    },
-    {
-     "code": "army_green",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A0FEDE3B04784E583",
-      "details": []
-     }
-    },
-    {
-     "code": "mustard",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A2DD925B71A3A67A3",
-      "details": []
-     }
-    },
-    {
-     "code": "grey",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A95B833EA37A26F97",
-      "details": []
-     }
-    }
-   ],
-   "coverImage": "/media/A76FE1601A50B0D4A",
-   "status": "on_sale",
-   "addedAt": "2026-12-08T08:02:25+00:00",
-   "totalStock": 6600,
-   "priceState": "quote"
-  },
-  {
-   "id": "RG-TS260A",
-   "zone": "regular",
-   "slug": "rg-ts260a",
-   "title": {
-    "zh": "260g 重磅纯棉落肩 Oversize 短袖T恤",
-    "en": "260gsm Heavyweight Oversize Drop-Shoulder Tee",
-    "es": "Camiseta oversize gruesa 260gsm hombro caído",
-    "fr": "T-shirt oversize lourd 260gsm épaules tombantes"
-   },
-   "listing": {
-    "description": {
-     "zh": "260g 精梳棉重磅面料，大落肩、圆筒无缝版型，全球街头热销款。供应商标注棉 96% 以上（待样品确认）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
-     "en": "260gsm combed cotton with drop shoulders and a seamless tubular body — a proven global streetwear staple. Supplier-listed 96%+ cotton (to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
-     "es": "Algodón peinado 260gsm, hombro caído y cuerpo tubular sin costuras: un básico streetwear probado en todo el mundo. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
-     "fr": "Coton peigné 260gsm, épaules tombantes et corps tubulaire sans couture : un essentiel streetwear mondial. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
-    }
-   },
-   "category": "tshirts",
-   "style": "street",
-   "scene": "daily",
-   "fabric": "cotton",
-   "gender": "men",
-   "grade": "A",
-   "reason": "sample",
-   "defectNote": "",
-   "visibility": "public",
-   "priceVisibility": "hidden",
-   "packRule": "free",
-   "minPerVariant": 5,
-   "priceTiers": [],
-   "measurements": "",
-   "materialNote": "精梳棉 260g（供应商标注棉 96% 以上，待样品确认克重与成分）",
-   "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
-   "colors": [
-    {
-     "code": "black",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/AAB4B9585F1993163",
-      "details": []
-     }
-    },
-    {
-     "code": "white",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A32CCA4297A202FBC",
-      "details": []
-     }
-    },
-    {
-     "code": "sage_green",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/AA504F713CC3F2FEE",
-      "details": []
-     }
-    },
-    {
-     "code": "brick_red",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A37D955C3F0FA07F1",
-      "details": []
-     }
-    },
-    {
-     "code": "khaki",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A254A0C1DA27B904B",
-      "details": []
-     }
-    },
-    {
-     "code": "wheat",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/AD2701628B74A312B",
-      "details": []
-     }
-    },
-    {
-     "code": "navy",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/A6BFE3D998826464E",
-      "details": []
-     }
-    },
-    {
-     "code": "deep_green",
-     "sizes": [
-      {
-       "code": "S",
-       "stock": 100
-      },
-      {
-       "code": "M",
-       "stock": 100
-      },
-      {
-       "code": "L",
-       "stock": 100
-      },
-      {
-       "code": "XL",
-       "stock": 100
-      },
-      {
-       "code": "2XL",
-       "stock": 100
-      },
-      {
-       "code": "3XL",
-       "stock": 100
-      }
-     ],
-     "images": {
-      "main": "/media/AFB575AEFE178A84C",
-      "details": []
-     }
-    }
-   ],
-   "coverImage": "/media/AAB4B9585F1993163",
-   "status": "on_sale",
-   "addedAt": "2026-12-08T08:02:24+00:00",
-   "totalStock": 4800,
-   "priceState": "quote"
-  },
-  {
-   "id": "RG-A188A0",
-   "zone": "regular",
-   "slug": "rg-a188a0",
-   "title": {
-    "zh": "复古盘扣立领夹克",
-    "en": "Vintage Frog Button Stand Collar Jacket",
-    "es": "Chaqueta de cuello alto con botones de rana vintage",
-    "fr": "Veste col montant à boutons-paons vintage"
-   },
-   "category": "jackets",
-   "gender": "unisex",
-   "style": "vintage",
-   "scene": "daily",
-   "fabric": "",
-   "colors": [
-    {
-     "code": "caramel",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/caramel/01_ed5cd7.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "white",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/white/01_38ff28.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "black",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/black/01_cd75e1.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "indigo",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/indigo/01_406105.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "red",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/red/01_1958d4.jpg",
-      "outline": "",
-      "details": []
-     }
-    },
-    {
-     "code": "brick_red",
-     "sizes": [
-      {
-       "code": "M",
-       "stock": 10
-      },
-      {
-       "code": "L",
-       "stock": 10
-      }
-     ],
-     "images": {
-      "main": "products/outerwear/RG-A188A0/brick_red/01_f32a22.jpg",
-      "outline": "",
-      "details": []
-     }
-    }
-   ],
-   "sizeCode": "MULTI",
-   "sizes": [
-    "M",
-    "L"
-   ],
-   "totalStock": 120,
-   "status": "on_sale",
-   "addedAt": "2026-11-27T19:54:07+08:00",
-   "tags": [
-    "core"
-   ],
-   "listing": {
-    "description": {
-     "zh": "融合中式盘扣与运动条纹的复古立领夹克。",
-     "en": "A retro stand-collar jacket blending Chinese frog buttons with sporty stripes.",
-     "es": "Chaqueta retro de cuello alto que combina botones chinos con rayas deportivas.",
-     "fr": "Veste rétro col montant mêlant boutons-paons chinois et rayures sportives."
-    }
-   },
-   "coverImage": "products/outerwear/RG-A188A0/cover_39beb3a3.jpg",
-   "visibility": "public",
-   "priceVisibility": "hidden",
-   "packRule": "free",
-   "minPerVariant": 5,
-   "priceTiers": [],
-   "priceState": "quote"
-  }
- ]
+  ]
 }

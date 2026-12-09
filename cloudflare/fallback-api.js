@@ -97,7 +97,7 @@ async function kvGet(db, key, fallback) {
 async function audit(db, entry) {
   try {
     const log = await kvGet(db, 'auditLog', []);
-    log.unshift({ at: new Date().toISOString(), ...entry });
+    log.unshift({ at: new Date().toISOString(), actor: entry.actor || 'admin', ...entry });
     await kvSet(db, 'auditLog', log.slice(0, 300));
   } catch (e) { /* audit must never break writes */ }
 }
@@ -127,7 +127,7 @@ function stockOf(p) {
   for (const c of p.colors) for (const s of c.sizes || []) t += Number(s.stock || 0);
   return t;
 }
-function visible(p) { return p.status === 'on_sale' && stockOf(p) > 0; }
+function visible(p) { return p.status === 'on_sale' && ((p.zone || 'regular') !== 'tail' || stockOf(p) > 0); }
 function sizeCodes(p) {
   const out = [];
   for (const c of p.colors || []) for (const s of c.sizes || []) {
@@ -213,9 +213,10 @@ function cleanItems(products0, items, minimum) {
     const key = `${prod.id}|${color}|${size}`;
     if (!Number.isInteger(qty) || qty <= 0 || seen.has(key)) return { err: [400, { message: '请检查询盘数量和重复规格。' }] };
     seen.add(key);
-    let matched = 0;
-    for (const c of prod.colors || []) if (c.code === color) for (const s of c.sizes || []) if (s.code === size) matched = Number(s.stock || 0);
-    if (matched <= 0) return { err: [409, { message: `${prod.id} (${color}/${size}) 暂无库存，请更新后再提交。` }] };
+    let matched = 0, found = false;
+    for (const c of prod.colors || []) if (c.code === color) for (const s of c.sizes || []) if (s.code === size) { matched = Number(s.stock || 0); found = true; }
+    if (!found) return { err: [409, { message: `${prod.id} (${color}/${size}) 规格不存在，请更新后再提交。` }] };
+    if (zone === 'tail' && matched <= 0) return { err: [409, { message: `${prod.id} (${color}/${size}) 暂无库存，请更新后再提交。` }] };
     if (zone === 'tail' && qty > matched) return { err: [409, { message: `尾货 ${prod.id} (${color}/${size}) 当前库存仅 ${matched} 件。` }] };
     if (zone === 'regular' && prod.packRule === 'free' && qty < prod.minPerVariant)
       return { err: [400, { message: `${prod.id} (${color}/${size}) 散批每码至少 ${prod.minPerVariant} 件。` }] };
@@ -233,7 +234,7 @@ function cleanItems(products0, items, minimum) {
   if (tail > 0 && wholesale === 0) return { err: [400, { message: '尾货须与批发款凑单，请至少加入一款批发商品。' }] };
   for (const run of runs.values()) {
     const sizes = [];
-    for (const c of run.prod.colors || []) if (c.code === run.color) for (const s of c.sizes || []) if (Number(s.stock || 0) > 0) sizes.push(s.code);
+    for (const c of run.prod.colors || []) if (c.code === run.color) for (const s of c.sizes || []) sizes.push(s.code);
     const qtys = sizes.map((s) => run.qtys.get(s) || 0);
     if (qtys.some((q) => q !== qtys[0]) || qtys[0] === 0)
       return { err: [400, { message: `${run.prod.id} (${run.color}) 为齐码整手款（每个尺码数量一致）。` }] };
@@ -275,22 +276,69 @@ async function adjustTailStock(db, order, delta) {
   }
   if (changed) await kvSet(db, 'products', products);
 }
+async function rollbackEnquiryAfterCancel(db, order) {
+  if (!order.enquiryId) return;
+  const enq = await getEnquiry(db, order.enquiryId);
+  if (!enq || enq.status !== 'accepted') return;
+  enq.status = 'negotiating';
+  delete enq.quote;
+  enq.messages.push({ sender: 'system', text: '订单已取消，询盘已恢复为议价中，可重新报价。', time: nowIso() });
+  await saveEnquiry(db, enq);
+}
 async function expireOrders(db) {
-  const rows = await db.prepare("SELECT payload FROM orders WHERE status = 'pending'").all();
+  const rows = await db.prepare("SELECT payload FROM orders WHERE status IN ('pending','awaiting_confirm')").all();
   const now = Date.now();
   for (const r of rows.results) {
     const o = JSON.parse(r.payload);
-    if (o.lockUntil && Date.parse(o.lockUntil) < now) {
+    if (o.status === 'pending' && o.lockUntil && Date.parse(o.lockUntil) < now) {
       if (o.reserved) { await adjustTailStock(db, o, +1); o.reserved = false; }
       o.status = 'expired';
       await saveOrder(db, o);
+      await rollbackEnquiryAfterCancel(db, o);
+    } else if (o.status === 'awaiting_confirm') {
+      const enq = o.enquiryId ? await getEnquiry(db, o.enquiryId) : null;
+      const quoteExpired = enq && enq.quote && Date.parse(enq.quote.expiresAt) < now;
+      const stale = o.createdAt && Date.parse(o.createdAt) + 7 * 86400000 < now;
+      if (quoteExpired || stale) {
+        o.status = 'expired';
+        await saveOrder(db, o);
+        await rollbackEnquiryAfterCancel(db, o);
+      }
     }
   }
 }
+async function tailAwaitingReserved(db, excludeEnquiryId) {
+  const rows = await db.prepare("SELECT payload FROM orders WHERE status = 'awaiting_confirm'").all();
+  const map = new Map();
+  for (const r of rows.results) {
+    const o = JSON.parse(r.payload);
+    if (excludeEnquiryId && o.enquiryId === excludeEnquiryId) continue;
+    for (const d of o.itemDetails || []) if (d.zone === 'tail') {
+      const k = `${d.id}|${d.color}|${d.size}`;
+      map.set(k, (map.get(k) || 0) + Number(d.qty || 0));
+    }
+  }
+  return map;
+}
 function orderView(o) { const { reserved, ...rest } = o; return rest; }
+function referencedAssetIds(products) {
+  const ids = new Set();
+  const take = (u) => { const m = /\/media\/([A-Za-z0-9]+)/.exec(String(u || '')); if (m) ids.add(m[1]); };
+  for (const p of products || []) {
+    take(p.coverImage);
+    for (const c of p.colors || []) {
+      const im = c.images || {};
+      if (Array.isArray(im)) im.forEach((x) => take(x && (x.url || x)));
+      else { take(im.main); (im.details || []).forEach(take); }
+    }
+  }
+  return ids;
+}
 async function storeAsset(db, dataUrl, name) {
   const m = /^data:([^;]+);base64,(.*)$/.exec(String(dataUrl || ''));
   if (!m) return '';
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(m[1].toLowerCase())) return '';
+  if (m[2].length > 4500000) return ''; // ~3.3MB decoded cap
   const id = 'A' + hex(crypto.getRandomValues(new Uint8Array(8))).toUpperCase();
   await db.prepare('INSERT INTO assets(id, name, mime, data, created_at) VALUES (?,?,?,?,?)')
     .bind(id, String(name || '').slice(0, 120), m[1], m[2], nowIso()).run();
@@ -434,7 +482,8 @@ export default {
         return json(200, publicContact(await getSettings(db)));
 
       if (method === 'GET' && path === '/api/featured') {
-        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
+        const isMember = !!(await sessionUser(db, req, 'customer'));
+        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible).filter((p) => isMember || p.visibility !== 'member');
         const featured = all.filter((p) => p.featured).slice(0, 6).map((p) => {
           const c0 = (p.colors || [])[0] || {};
           const cover = (typeof p.coverImage === 'string' && p.coverImage) || (c0.images && c0.images.main) || '';
@@ -458,8 +507,8 @@ export default {
         if (color) items = items.filter((p) => (p.colors || []).some((c) => c.code === color && (c.sizes || []).some((s) => Number(s.stock || 0) > 0)));
         const size = q.get('size'); if (size) items = items.filter((p) => sizeCodes(p).includes(size));
         const sort = q.get('sort') || 'newest';
-        if (sort === 'price_asc') items.sort((a, b) => (a.price || 0) - (b.price || 0));
-        else if (sort === 'price_desc') items.sort((a, b) => (b.price || 0) - (a.price || 0));
+        if (isMember && sort === 'price_asc') items.sort((a, b) => (a.price || 0) - (b.price || 0));
+        else if (isMember && sort === 'price_desc') items.sort((a, b) => (b.price || 0) - (a.price || 0));
         else items.sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
         return json(200, { total: items.length, totalAll: all.length, guest: !isMember, products: items.map((p) => publicView(p, isMember)) });
       }
@@ -498,7 +547,7 @@ export default {
             }
           } catch (e) { /* keep stale cache */ }
         }
-        if (!cache || !cache.rates) cache = { base: 'CNY', rates: { CNY: 1, USD: 0.14, EUR: 0.13, GBP: 0.11, JPY: 21, KRW: 190, AUD: 0.21, CAD: 0.19, SGD: 0.18, HKD: 1.09, TWD: 4.4, MYR: 0.62, THB: 4.8, VND: 3500, PHP: 8.2, IDR: 2250, INR: 11.8, AED: 0.51, SAR: 0.53, BRL: 0.85, MXN: 2.4 }, updatedAt: 0, source: 'fallback' };
+        if (!cache || !cache.rates) cache = { base: 'CNY', rates: { CNY: 1, USD: 0.14, EUR: 0.13, GBP: 0.11, JPY: 21, KRW: 190, AUD: 0.21, CAD: 0.19, SGD: 0.18, HKD: 1.09, TWD: 4.4, MYR: 0.62, THB: 4.8, VND: 3500, PHP: 8.2, IDR: 2250, INR: 11.8, AED: 0.51, SAR: 0.53, BRL: 0.85, MXN: 2.4, ZAR: 2.55, TRY: 4.85, RUB: 13.5 }, updatedAt: 0, source: 'fallback' };
         return json(200, cache);
       }
 
@@ -527,6 +576,9 @@ export default {
           if (String(body.password || '').length < 8) return json(400, { message: '新密码至少 8 位' });
           const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
           await db.prepare('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE email = ?').bind(salt, await pbkdf2(String(body.password), salt), cust).run();
+          const curTok = (parseCookies(req).offcut_customer || '');
+          const curHash = curTok ? await sha256hex(curTok) : '';
+          await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'customer' AND token_hash != ?").bind(cust, curHash).run();
           await endSession(db, req, 'customer');
           return json(200, { ok: true }, cookieHeader('customer', '', 0));
         }
@@ -564,7 +616,7 @@ export default {
         const message = String(body.message || '').slice(0, 500);
         const lang = ['zh', 'en', 'es', 'fr'].includes(body.lang) ? body.lang : 'en';
         const isMember = !!(await sessionUser(db, req, 'customer'));
-        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
+        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible).filter((p) => isMember || p.visibility !== 'member');
         const catalog = all.map((p) => ({ id: p.id, title: (p.title || {})[lang] || (p.title || {}).en || '', category: p.category, style: p.style, scene: p.scene, fabric: p.fabric, colors: (p.colors || []).length, memberOnly: p.visibility === 'member' }));
         let reply = ''; let ids = [];
         if (env.AI && message) {
@@ -676,9 +728,11 @@ export default {
         if (await rateCount(db, `msg:${cust}`, 3600) >= 60) return tooMany();
         const enq = await getEnquiry(db, String(body.id || ''));
         if (!enq || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
+        if (enq.archivedAt || ['closed', 'invalid'].includes(enq.status)) return json(409, { message: '该询盘已关闭，不能再留言。' });
         const text = String(body.text || '').trim().slice(0, 2000);
         if (!text) return json(400, { message: '请输入消息内容' });
         enq.messages.push({ sender: 'customer', text, time: nowIso() });
+        if (enq.status === 'quoted') enq.status = 'negotiating';
         await saveEnquiry(db, enq);
         await rateHit(db, `msg:${cust}`);
         return json(200, { ok: true });
@@ -697,10 +751,11 @@ export default {
           return json(409, { message: '报价缺失或已过期。' });
         if ((body.provider || 'bank') !== 'bank') return json(409, { message: '该收款方式未启用。' });
         const products = (await kvGet(db, 'products', [])).map(normalize);
+        const reservedMap = await tailAwaitingReserved(db, enq.id);
         const short = [];
         for (const r of enq.items) if (r.zone === 'tail') {
-          const have = tailStockOf(products, r.styleId, r.color, r.size);
-          if (r.qty > have) short.push(`${r.styleId} (${r.color}/${r.size}) 库存 ${have} 件`);
+          const have = tailStockOf(products, r.styleId, r.color, r.size) - (reservedMap.get(`${r.styleId}|${r.color}|${r.size}`) || 0);
+          if (r.qty > have) short.push(`${r.styleId} (${r.color}/${r.size}) 可订 ${Math.max(0, have)} 件`);
         }
         if (short.length) return json(409, { message: '尾货库存不足：' + short.join('；') + '。请联系商家调整后再接受报价。' });
         const qItems = details.items || [];
@@ -739,6 +794,7 @@ export default {
         if (order.reserved) { await adjustTailStock(db, order, +1); order.reserved = false; }
         order.status = 'cancelled';
         await saveOrder(db, order);
+        await rollbackEnquiryAfterCancel(db, order);
         return json(200, { ok: true, status: 'cancelled' });
       }
       if (method === 'GET' && path === '/api/customer/activity') {
@@ -748,10 +804,12 @@ export default {
         const rows = await db.prepare('SELECT payload FROM enquiries WHERE customer = ? AND archived = 0 ORDER BY created_at DESC').bind(cust).all();
         const orows = await db.prepare('SELECT payload FROM orders WHERE customer = ? ORDER BY created_at DESC').bind(cust).all();
         const settings = await getSettings(db);
+        const myOrders = orows.results.map((r) => orderView(JSON.parse(r.payload)));
+        const hasPending = myOrders.some((o) => o.status === 'pending');
         return json(200, {
-          orders: orows.results.map((r) => orderView(JSON.parse(r.payload))),
+          orders: myOrders,
           enquiries: rows.results.map((r) => { const e = JSON.parse(r.payload); return { ...e, paymentMethods: e.quote ? ['bank'] : [] }; }),
-          bankInstructions: settings.bankInstructions,
+          bankInstructions: hasPending ? settings.bankInstructions : '',
         });
       }
       if (path.startsWith('/api/checkout/'))
@@ -772,6 +830,7 @@ export default {
           }
         }
         const staffUser = admin ? null : await sessionUser(db, req, 'staff');
+        const actorName = admin === 'ops' ? 'ops' : admin ? 'admin' : 'staff:' + staffUser;
         if (!admin && !staffUser) return json(401, { message: '请先登录管理后台' });
         if (staffUser) {
           const staffOk =
@@ -795,7 +854,7 @@ export default {
             drafts: products.filter((p) => p.status === 'draft').length,
             enquiries: rows.n, awaitingConfirm: oc.awaiting_confirm || 0, pending: oc.pending || 0,
             paid: oc.paid || 0, shipped: oc.shipped || 0,
-            users: users.n, minPieces: settings.minPieces, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, stripe: false, paypal: false, bank: true } });
+            users: users.n, minPieces: settings.minPieces, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, bankInstructions: settings.bankInstructions, stripe: false, paypal: false, bank: !!settings.bankInstructions } });
         }
         if (method === 'GET' && path === '/api/admin/enquiries') {
           const rows = await db.prepare('SELECT payload FROM enquiries ORDER BY created_at DESC').all();
@@ -814,12 +873,18 @@ export default {
         if (method === 'GET' && path === '/api/admin/orders') {
           await expireOrders(db);
           const rows = await db.prepare('SELECT payload FROM orders ORDER BY created_at DESC').all();
-          const orders = rows.results.map((r) => orderView(JSON.parse(r.payload)));
-          const summary = {};
-          for (const o of orders) summary[o.status] = (summary[o.status] || 0) + 1;
+          const allOrders = rows.results.map((r) => orderView(JSON.parse(r.payload)));
+          const summary = { total: allOrders.length };
+          for (const o of allOrders) summary[o.status] = (summary[o.status] || 0) + 1;
+          const q = new URL(req.url).searchParams;
+          const fStatus = q.get('status') || ''; const fKind = q.get('kind') || ''; const fQ = (q.get('q') || '').toLowerCase();
+          const orders = allOrders.filter((o) =>
+            (!fStatus || o.status === fStatus) &&
+            (!fKind || o.kind === fKind) &&
+            (!fQ || JSON.stringify(o).toLowerCase().includes(fQ)));
           return json(200, { total: orders.length, orders, summary });
         }
-        if (method === 'GET' && path === '/api/admin/logs') return json(200, { logs: [] });
+        if (method === 'GET' && path === '/api/admin/logs') return json(200, { logs: await kvGet(db, 'auditLog', []) });
         if (method === 'GET' && path === '/api/admin/users') {
           const rows = await db.prepare('SELECT email, created_at, disabled FROM users ORDER BY created_at DESC').all();
           const counts = await db.prepare('SELECT customer, COUNT(*) AS n FROM enquiries GROUP BY customer').all();
@@ -838,7 +903,7 @@ export default {
           return json(200, { users, summary });
         }
         if (method === 'GET' && path === '/api/admin/settings')
-          return json(200, { minPieces: settings.minPieces, bankInstructions: settings.bankInstructions, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, fullRun: false, fallback: true });
+          return json(200, { minPieces: settings.minPieces, bankInstructions: settings.bankInstructions, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, fallback: true });
         if (method === 'POST' && path === '/api/admin/settings') {
           const next = { ...settings };
           if (body.minPieces !== undefined) {
@@ -866,14 +931,28 @@ export default {
         if (method === 'POST' && path === '/api/admin/enquiries/status') {
           const enq = await getEnquiry(db, String(body.id || ''));
           if (!enq) return json(404, { message: '询盘不存在。' });
-          if (!['new', 'contacted', 'quoted', 'negotiating', 'closed', 'invalid'].includes(body.status)) return json(400, { message: '状态无效' });
+          const TRANSITIONS = {
+            new: ['contacted', 'closed', 'invalid'],
+            contacted: ['quoted', 'negotiating', 'closed', 'invalid'],
+            quoted: ['negotiating', 'closed', 'invalid'],
+            negotiating: ['quoted', 'closed', 'invalid'],
+            accepted: ['closed'],
+            closed: ['negotiating'],
+            invalid: ['new'],
+          };
+          if (!(TRANSITIONS[enq.status] || []).includes(body.status))
+            return json(409, { message: `询盘当前为 ${enq.status}，不能直接改为 ${body.status}。` });
+          if (body.status === 'quoted' && !enq.quote) return json(409, { message: '该询盘还没有报价，请先报价。' });
+          const from = enq.status;
           enq.status = body.status;
           await saveEnquiry(db, enq);
+          await audit(db, { actor: actorName, action: 'enquiry.status', id: enq.id, from, to: enq.status });
           return json(200, { ok: true, id: enq.id, status: enq.status });
         }
         if (method === 'POST' && path === '/api/admin/enquiries/reply') {
           const enq = await getEnquiry(db, String(body.id || ''));
           if (!enq) return json(404, { message: '询盘不存在。' });
+          if (enq.archivedAt || ['closed', 'invalid'].includes(enq.status)) return json(409, { message: '该询盘已关闭或已归档，不能回复。' });
           const text = String(body.text || '').trim().slice(0, 2000);
           if (!text) return json(400, { message: '请输入回复内容' });
           enq.messages.push({ sender: 'admin', text, time: nowIso() });
@@ -883,10 +962,22 @@ export default {
         }
         if (method === 'POST' && (path === '/api/admin/enquiries/archive' || path === '/api/admin/enquiries/purge')) {
           const ids = body.ids || (body.id ? [body.id] : []);
+          if (!path.endsWith('purge') && body.restore) {
+            for (const id of ids) { const e = await getEnquiry(db, String(id)); if (e) { delete e.archivedAt; await saveEnquiry(db, e); } }
+            await audit(db, { actor: actorName, action: 'enquiry.restore', ids });
+            return json(200, { ok: true });
+          }
+          if (!path.endsWith('purge')) {
+            const orows = await db.prepare("SELECT payload FROM orders WHERE status IN ('awaiting_confirm','pending','paid','shipped')").all();
+            const activeEnq = new Set(orows.results.map((r) => JSON.parse(r.payload).enquiryId));
+            const blocked = ids.filter((id) => activeEnq.has(String(id)));
+            if (blocked.length) return json(409, { message: '以下询盘有进行中的订单，不能归档：' + blocked.join('、') });
+          }
           for (const id of ids) {
             if (path.endsWith('purge')) await db.prepare('DELETE FROM enquiries WHERE id = ?').bind(String(id)).run();
             else { const e = await getEnquiry(db, String(id)); if (e) { e.archivedAt = nowIso(); await saveEnquiry(db, e); } }
           }
+          await audit(db, { actor: actorName, action: path.endsWith('purge') ? 'enquiry.purge' : 'enquiry.archive', ids });
           return json(200, { ok: true });
         }
         if (method === 'POST' && path === '/api/admin/enquiries/unarchive') {
@@ -921,6 +1012,7 @@ export default {
           enq.quote = { priceType: 'EXW', currency, items: quotedItems, wholesaleTotalMinor: wholesaleTotal, tailTotalMinor: tailTotal, amountMinor: amount, terms, expiresAt: new Date(Date.now() + 7 * 86400000).toISOString() };
           enq.status = 'quoted';
           await saveEnquiry(db, enq);
+          await audit(db, { actor: actorName, action: 'enquiry.quote', id: enq.id, amountMinor: amount, currency });
           return json(200, { quote: enq.quote });
         }
         if (method === 'POST' && path.startsWith('/api/admin/orders/')) {
@@ -943,7 +1035,7 @@ export default {
             await saveOrder(db, order);
             return json(200, { ok: true, status: 'pending' });
           }
-          if (action === 'bank') {
+          if (action === 'bank' || action === 'confirm-paid') {
             const ref = String(body.reference || '').trim().slice(0, 160);
             if (order.provider !== 'bank' || !ref) return json(400, { message: '请选择电汇订单并填写银行回单编号。' });
             if (order.status !== 'pending') return json(409, { message: '该订单不在待付款状态。' });
@@ -956,10 +1048,25 @@ export default {
             return json(200, { ok: true, status: 'paid' });
           }
           if (action === 'ship') {
-            if (order.status !== 'paid') return json(409, { message: '仅已付款订单可发货。' });
-            order.status = 'shipped'; order.carrier = String(body.carrier || '').slice(0, 80); order.tracking = String(body.tracking || '').slice(0, 120); order.shippedAt = nowIso();
+            if (!['paid', 'shipped'].includes(order.status)) return json(409, { message: '仅已付款订单可发货。' });
+            const carrier = String(body.carrier || '').trim().slice(0, 80);
+            const tracking = String(body.tracking || '').trim().slice(0, 120);
+            if (!carrier || !tracking) return json(400, { message: '请填写承运商与运单号。' });
+            const updating = order.status === 'shipped';
+            order.status = 'shipped'; order.carrier = carrier; order.tracking = tracking;
+            if (!updating) order.shippedAt = nowIso();
             await saveOrder(db, order);
+            await audit(db, { actor: actorName, action: updating ? 'order.ship.update' : 'order.ship', id: order.id, carrier, tracking });
             return json(200, { ok: true, status: 'shipped' });
+          }
+          if (action === 'refund') {
+            if (!['paid', 'shipped', 'completed'].includes(order.status)) return json(409, { message: '仅已付款订单可退款。' });
+            if (order.reserved) { await adjustTailStock(db, order, +1); order.reserved = false; }
+            order.status = 'refunded'; order.refundedAt = nowIso();
+            await saveOrder(db, order);
+            await rollbackEnquiryAfterCancel(db, order);
+            await audit(db, { actor: actorName, action: 'order.refund', id: order.id });
+            return json(200, { ok: true, status: 'refunded' });
           }
           if (action === 'complete') {
             if (order.status !== 'shipped') return json(409, { message: '仅已发货订单可完成。' });
@@ -972,6 +1079,8 @@ export default {
             if (order.reserved) { await adjustTailStock(db, order, +1); order.reserved = false; }
             order.status = 'cancelled';
             await saveOrder(db, order);
+            await rollbackEnquiryAfterCancel(db, order);
+            await audit(db, { actor: actorName, action: 'order.cancel', id: order.id });
             return json(200, { ok: true, status: 'cancelled' });
           }
           if (action === 'note') {
@@ -979,7 +1088,11 @@ export default {
             await saveOrder(db, order);
             return json(200, { ok: true });
           }
-          if (action === 'reconcile') return json(200, { ok: true, message: '银行汇款请用回单编号核销' });
+          if (action === 'reconcile') {
+            const lineSum = (order.itemDetails || []).reduce((t, d) => t + Number(d.lineTotalMinor || 0), 0);
+            const matched = lineSum > 0 && lineSum === order.amountMinor;
+            return json(200, { ok: true, matched, amountMinor: order.amountMinor, lineSumMinor: lineSum, message: matched ? '订单金额与明细合计一致' : '订单金额与明细合计不一致，请核对报价' });
+          }
           return json(404, { message: '接口不存在' });
         }
         if (method === 'POST' && (path === '/api/admin/products/save' || path === '/api/admin/products/edit')) {
@@ -990,6 +1103,8 @@ export default {
           if (!id) id = (zone === 'tail' ? 'TW-' : 'RG-') + hex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase();
           const existingIdx = products.findIndex((p) => p.id === id);
           const existing = existingIdx >= 0 ? products[existingIdx] : null;
+          if (existing && body.baseUpdatedAt && existing.updatedAt && String(body.baseUpdatedAt) !== String(existing.updatedAt))
+            return json(409, { message: '该商品刚被他人修改，请刷新后重试，以免覆盖。' });
           const title = src.title || {};
           if (!String(title.zh || '').trim() && !String(title.en || '').trim()) return json(400, { message: '请填写商品标题（中文或英文至少一项）' });
           if (!String(src.category || '').trim()) return json(400, { message: '请选择商品类目' });
@@ -1015,7 +1130,14 @@ export default {
             }
           }
           if (!coverImage) { const first = colors.find((c) => c.images.main); if (first) coverImage = first.images.main; }
-          const publish = src.publish === true;
+          let publish = src.publish === true;
+          if (staffUser) {
+            // Merchandisers maintain listings but cannot change pricing or publish brand-new styles.
+            if (existing) {
+              src.price = existing.price; src.priceTiers = existing.priceTiers;
+              src.priceVisibility = existing.priceVisibility; src.visibility = existing.visibility;
+            } else publish = false;
+          }
           const product = normalize({
             ...(existing || {}),
             id, zone, slug: (existing && existing.slug) || id.toLowerCase(),
@@ -1037,20 +1159,21 @@ export default {
             colors, coverImage,
             status: publish ? 'on_sale' : (existing ? existing.status : 'draft'),
             addedAt: (existing && existing.addedAt) || nowIso(),
+            updatedAt: nowIso(),
           });
           if (existingIdx >= 0) products[existingIdx] = product; else products.push(product);
           await kvSet(db, 'products', products);
-          await audit(db, { action: 'product.save', id, from: existing ? existing.status : null, to: product.status, publish: !!publish });
-          return json(200, { ok: true, id, status: product.status, message: publish ? '商品已上架' : '草稿已保存' });
+          await audit(db, { actor: actorName, action: 'product.save', id, from: existing ? existing.status : null, to: product.status, publish: !!publish });
+          return json(200, { ok: true, id, status: product.status, updatedAt: product.updatedAt, message: publish ? '商品已上架' : '草稿已保存' });
         }
         if (method === 'POST' && path === '/api/admin/products/status') {
           const ids = body.ids || (body.id ? [body.id] : []);
           if (!['on_sale', 'off_sale', 'draft'].includes(body.status)) return json(400, { message: '状态无效' });
           const products = await kvGet(db, 'products', []);
           const changes = [];
-          for (const p of products) if (ids.includes(p.id)) { changes.push({ id: p.id, from: p.status, to: body.status }); p.status = body.status; }
+          for (const p of products) if (ids.includes(p.id)) { changes.push({ id: p.id, from: p.status, to: body.status }); p.status = body.status; p.updatedAt = nowIso(); }
           await kvSet(db, 'products', products);
-          await audit(db, { action: 'product.status', changes });
+          await audit(db, { actor: actorName, action: 'product.status', changes });
           return json(200, { ok: true, status: body.status });
         }
         if (method === 'POST' && path === '/api/admin/products/category') {
@@ -1058,18 +1181,23 @@ export default {
           const p = products.find((x) => x.id === body.id);
           if (!p) return json(404, { message: '商品不存在' });
           const from = p.category;
-          p.category = String(body.category || '');
+          const cat = String(body.category || '').trim();
+          const tx = await kvGet(db, 'taxonomy', {});
+          const validCats = new Set(((tx && tx.categories) || []).map((c) => c.key));
+          if (!cat || (validCats.size && !validCats.has(cat))) return json(400, { message: '类目无效，请从类目列表中选择。' });
+          p.category = cat; p.updatedAt = nowIso();
           await kvSet(db, 'products', products);
-          await audit(db, { action: 'product.category', id: p.id, from, to: p.category });
+          await audit(db, { actor: actorName, action: 'product.category', id: p.id, from, to: p.category });
           return json(200, { ok: true, category: p.category });
         }
         if (method === 'POST' && path === '/api/admin/products/featured') {
           const products = await kvGet(db, 'products', []);
           const p = products.find((x) => x.id === body.id);
           if (!p) return json(404, { message: '商品不存在' });
-          p.featured = !!body.featured;
+          if (body.featured && p.status !== 'on_sale') return json(400, { message: '只有在售商品可以设为首页主图。' });
+          p.featured = !!body.featured; p.updatedAt = nowIso();
           await kvSet(db, 'products', products);
-          await audit(db, { action: 'product.featured', id: p.id, featured: p.featured });
+          await audit(db, { actor: actorName, action: 'product.featured', id: p.id, featured: p.featured });
           return json(200, { ok: true, featured: p.featured });
         }
         if (method === 'GET' && path === '/api/admin/audit') {
@@ -1079,9 +1207,10 @@ export default {
           const ids = body.ids || (body.id ? [body.id] : []);
           let products = await kvGet(db, 'products', []);
           if (path.endsWith('purge')) products = products.filter((p) => !ids.includes(p.id));
-          else for (const p of products) if (ids.includes(p.id)) p.status = 'archived';
+          else if (body.restore) { for (const p of products) if (ids.includes(p.id) && p.status === 'archived') { p.status = 'on_sale'; p.updatedAt = nowIso(); } }
+          else { for (const p of products) if (ids.includes(p.id)) { p.status = 'archived'; p.updatedAt = nowIso(); } }
           await kvSet(db, 'products', products);
-          await audit(db, { action: path.endsWith('purge') ? 'product.purge' : 'product.archive', ids });
+          await audit(db, { actor: actorName, action: path.endsWith('purge') ? 'product.purge' : 'product.archive', ids });
           return json(200, { ok: true });
         }
         if (method === 'GET' && path === '/api/admin/staff') {
@@ -1108,7 +1237,7 @@ export default {
             await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'staff'").bind(username).run();
           } else return json(404, { message: '接口不存在' });
           await kvSet(db, 'staffAccounts', staff);
-          await audit(db, { action: 'staff.' + action, username });
+          await audit(db, { actor: actorName, action: 'staff.' + action, username });
           return json(200, { ok: true });
         }
         if (method === 'POST' && path.startsWith('/api/admin/users/')) {
@@ -1134,7 +1263,10 @@ export default {
               const exists = await db.prepare('SELECT email FROM users WHERE email = ?').bind(email).first();
               if (exists) return json(400, { message: '该邮箱已存在' });
               await db.prepare('INSERT INTO users(email, pass_salt, pass_hash, created_at, disabled) VALUES (?,?,?,?,0)').bind(email, salt, hash, nowIso()).run();
-            } else await db.prepare('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE email = ?').bind(salt, hash, email).run();
+            } else {
+              await db.prepare('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE email = ?').bind(salt, hash, email).run();
+              await db.prepare("DELETE FROM sessions WHERE email = ? AND role = 'customer'").bind(email).run();
+            }
             return json(200, { ok: true });
           }
           return json(404, { message: '接口不存在' });
@@ -1154,18 +1286,38 @@ export default {
         if (method === 'POST' && path === '/api/taxonomy/delete') {
           const tx = await kvGet(db, 'taxonomy', {});
           const group = String(body.group || ''); const key = String(body.key || '');
+          if (group === 'categories') {
+            const inUse = (await kvGet(db, 'products', [])).filter((p) => p.category === key && p.status !== 'archived').length;
+            if (inUse) return json(409, { message: `该类目下还有 ${inUse} 款商品，请先把商品移到其他类目再删除。` });
+          }
           if (tx[group]) tx[group] = tx[group].filter((x) => x.key !== key);
           await kvSet(db, 'taxonomy', tx);
           return json(200, { ok: true, taxonomy: tx });
         }
-        if (method === 'GET' && path === '/api/assets')
-          return json(200, { archived: [], taxonomy: await kvGet(db, 'taxonomy', {}), ai: aiPublic(env, settings) });
+        if (method === 'GET' && path === '/api/assets') {
+          const referenced = referencedAssetIds(await kvGet(db, 'products', []));
+          const rows = await db.prepare('SELECT id, name, mime, created_at FROM assets ORDER BY created_at DESC').all();
+          const assets = rows.results.map((r) => ({ id: r.id, url: '/media/' + r.id, name: r.name, mime: r.mime, createdAt: r.created_at, referenced: referenced.has(r.id) }));
+          return json(200, { assets, archived: assets.filter((a) => !a.referenced), taxonomy: await kvGet(db, 'taxonomy', {}), ai: aiPublic(env, settings) });
+        }
         if (method === 'POST' && path === '/api/assets/upload') {
           const u = await storeAsset(db, body.data, body.name);
           if (!u) return json(400, { message: '图片数据无效' });
           return json(200, { ok: true, url: u });
         }
-        if (method === 'POST' && path === '/api/assets/purge') return json(200, { ok: true });
+        if (method === 'POST' && (path === '/api/assets/purge' || path === '/api/assets/archive')) {
+          const referenced = referencedAssetIds(await kvGet(db, 'products', []));
+          const ids = (body.ids || (body.id ? [body.id] : [])).map((x) => String(x).replace('/media/', ''));
+          const targets = ids.length ? ids : [...(await db.prepare('SELECT id FROM assets').all()).results.map((r) => r.id)];
+          let deleted = 0; const kept = [];
+          for (const id of targets) {
+            if (referenced.has(id)) { kept.push(id); continue; }
+            const r = await db.prepare('DELETE FROM assets WHERE id = ?').bind(id).run();
+            if (r.meta && r.meta.changes) deleted++;
+          }
+          await audit(db, { actor: actorName, action: 'assets.purge', deleted, kept });
+          return json(200, { ok: true, deleted, kept });
+        }
         if (method === 'GET' && path === '/api/admin/ai/test') {
           const cfg = aiConfig(env, settings);
           if (cfg.apiKey && cfg.model) {
@@ -1176,6 +1328,7 @@ export default {
               return json(200, { ok: resp.ok, engine: 'api', baseUrl: cfg.baseUrl, model: cfg.model, models, error: resp.ok ? '' : '接口返回 ' + resp.status });
             } catch (e) { return json(200, { ok: false, engine: 'api', baseUrl: cfg.baseUrl, model: cfg.model, error: String((e && e.message) || e) }); }
           }
+          if (env.AI) return json(200, { ok: true, engine: 'workers-ai', model: 'llama-3.2-11b-vision', message: 'Workers AI 已启用（上架生成与选品助手）' });
           return json(200, { ok: true, engine: 'template', model: 'template', message: '未配置云端大模型，当前使用模板生成' });
         }
         if (method === 'POST' && (path === '/api/admin/ai/configure' || path === '/api/admin/ai/settings')) {
