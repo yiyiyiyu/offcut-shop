@@ -668,40 +668,70 @@ export default {
         const message = String(body.message || '').slice(0, 500);
         const lang = ['zh', 'en', 'es', 'fr'].includes(body.lang) ? body.lang : 'en';
         const isMember = !!(await sessionUser(db, req, 'customer'));
-        const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible).filter((p) => isMember || p.visibility !== 'member');
-        const catalog = all.map((p) => ({ id: p.id, title: (p.title || {})[lang] || (p.title || {}).en || '', category: p.category, style: p.style, scene: p.scene, fabric: p.fabric, colors: (p.colors || []).length, memberOnly: p.visibility === 'member' }));
-        let reply = ''; let ids = [];
-        if (env.AI && message) {
+        const allRaw = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
+        const all = allRaw.filter((p) => isMember || p.visibility !== 'member');
+        const kw = message.toLowerCase();
+        const CAT_KW = [
+          ['polos', /polo|保罗衫/], ['tshirts', /t恤|t-shirt|tshirt|tee|短袖衫/],
+          ['hoodies', /卫衣|hoodie|sweatshirt/], ['shirts', /衬衫|shirt(?!s)|chemise|camisa/],
+          ['knitwear', /针织|毛衣|knit|sweater/], ['jackets', /夹克|jacket|皮衣|外套/],
+          ['coats', /棉服|羽绒|大衣|coat|parka|派克/], ['trousers', /长裤|裤子|trousers|pants|西裤/],
+          ['jeans', /牛仔|jeans|denim/], ['shorts', /短裤|shorts/], ['activewear', /运动服|activewear|速干衣/],
+        ];
+        const wantCats = CAT_KW.filter(([, re]) => re.test(kw)).map(([c]) => c);
+        const score = (p) => {
+          let s = p.featured ? 1 : 0;
+          const hay = JSON.stringify([p.id, p.title, p.category, p.style, p.scene, p.fabric]).toLowerCase();
+          if (wantCats.length && wantCats.includes(p.category)) s += 100;
+          for (const tok of kw.split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2)) if (hay.includes(tok)) s += 3;
+          if (/正式|商务|通勤|正装|上班|office|formal|business/.test(kw)) { if (p.scene === 'work') s += 20; if (['classic', 'workwear', 'minimal'].includes(p.style)) s += 8; if (['shirts', 'polos', 'trousers'].includes(p.category)) s += 6; }
+          if (/夏|summer|凉|透气|速干|冰丝|清凉/.test(kw) && /ice|冰丝|速干|linen|棉麻|提花|匹印|满印/.test(hay)) s += 4;
+          if (/冬|winter|保暖|加绒|厚|羽绒|棉服/.test(kw) && /fleece|加绒|加厚|毛衣|棉服|knit|派克/.test(hay)) s += 4;
+          if (/街头|street|潮|oversize|宽松|微阔|落肩/.test(kw)) { if (['street', 'oversize'].includes(p.style)) s += 6; if (/oversize|宽松|落肩|微阔/.test(hay)) s += 3; }
+          if (/便宜|低价|cheap|budget|走量/.test(kw) && ['tshirts', 'shorts', 'polos'].includes(p.category)) s += 2;
+          if (/提花|jacquard/.test(kw) && /提花/.test(hay)) s += 6;
+          if (/印花|print/.test(kw) && /印花|满印|匹印/.test(hay)) s += 6;
+          if (/皮衣|皮夹克|leather/.test(kw) && /皮/.test(hay)) s += 6;
+          return s;
+        };
+        let pool = all.map((p) => [score(p), p]).sort((a, b) => b[0] - a[0]);
+        if (wantCats.length) {
+          const inCat = pool.filter(([, p]) => wantCats.includes(p.category));
+          if (inCat.length) pool = inCat;
+        }
+        const candidates = pool.slice(0, 12).map(([, p]) => p);
+        let reply = ''; let ids = []; let engine = 'scoring'; let aiDebug = '';
+        if (env.AI && message && candidates.length) {
           try {
-            const prompt = 'You are OFFCUT\'s wholesale buying assistant. A buyer describes what they want. From the catalog JSON below, pick up to 4 best-matching products. Reply ONLY compact JSON: {"reply":"one or two friendly sentences in the buyer language explaining the picks","ids":["RG-XXXX"]}. Use only ids from the catalog. Buyer language code: ' + lang + '. Buyer request: ' + JSON.stringify(message) + '. Catalog: ' + JSON.stringify(catalog);
-            const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'user', content: prompt }], max_tokens: 400 });
-            const raw = (out && out.response) || '';
-            const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
-            reply = String(parsed.reply || '');
-            ids = (parsed.ids || []).filter((id) => catalog.some((c) => c.id === id)).slice(0, 4);
-          } catch (e) { /* fall through to scoring */ }
+            const cand = candidates.map((p) => ({ id: p.id, title: (p.title || {})[lang] || (p.title || {}).en || '', category: p.category, style: p.style, scene: p.scene, fabric: p.fabric, colors: (p.colors || []).length }));
+            const prompt = 'You are OFFCUT\'s wholesale buying assistant. A buyer describes what they want. From the candidate products JSON below (already filtered to the right category), pick up to 4 best-matching products. Reply ONLY compact JSON: {"reply":"one or two friendly sentences in the buyer language explaining the picks","ids":["RG-XXXX"]}. Use only ids from the candidates. Buyer language code: ' + lang + '. Buyer request: ' + JSON.stringify(message) + '. Candidates: ' + JSON.stringify(cand);
+            const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 400 });
+            const resp = out && out.response;
+            const raw = (typeof resp === 'string' ? resp : JSON.stringify(resp || '')).replace(/```json|```/g, '');
+            aiDebug = raw.slice(0, 300);
+            try {
+              const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+              reply = String(parsed.reply || '');
+              ids = (parsed.ids || []).filter((id) => candidates.some((c) => c.id === id)).slice(0, 4);
+            } catch (e2) {
+              ids = [...new Set((raw.match(/RG-[A-Z0-9]+/g) || []))].filter((id) => candidates.some((c) => c.id === id)).slice(0, 4);
+            }
+            if (ids.length) engine = 'workers-ai';
+          } catch (e) { aiDebug = 'ERR: ' + String(e && e.message || e).slice(0, 200); /* fall through to scoring */ }
         }
         if (!ids.length) {
-          const kw = message.toLowerCase();
-          const score = (p) => {
-            let s = p.featured ? 2 : 0;
-            const hay = JSON.stringify([p.id, p.title, p.category, p.style, p.scene, p.fabric]).toLowerCase();
-            for (const tok of kw.split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2)) if (hay.includes(tok)) s += 3;
-            if (/夏|summer|凉|透气|速干|冰丝/.test(kw) && /ice|冰丝|速干|linen|棉麻/.test(hay)) s += 4;
-            if (/冬|winter|保暖|加绒|厚/.test(kw) && /fleece|加绒|加厚|毛衣|棉服|knit/.test(hay)) s += 4;
-            if (/街头|street|潮|oversize|宽松/.test(kw) && /street|oversize|宽松|落肩/.test(hay)) s += 3;
-            if (/商务|通勤|正装|work|office/.test(kw) && /衬衫|西装|免烫|通勤|work/.test(hay)) s += 3;
-            if (/便宜|低价|cheap|budget/.test(kw) && ['tshirts', 'shorts'].includes(p.category)) s += 2;
-            return s;
-          };
-          ids = all.map((p) => [score(p), p.id]).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => x[1]);
-          reply = lang === 'zh' ? '按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。' : 'Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote.';
+          ids = candidates.slice(0, 4).map((p) => p.id);
+          const catHidden = !isMember && wantCats.length && !all.some((p) => wantCats.includes(p.category)) && allRaw.some((p) => wantCats.includes(p.category));
+          reply = catHidden
+            ? (lang === 'zh' ? '你要的这类款式目前是会员可见款，免费注册登录后就能看到全部。我先给你看几款公开的相近款式，点开看详情。' : 'Styles like that are member-only right now — register free to see them all. Meanwhile, here are a few similar public styles.')
+            : (lang === 'zh' ? '按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。' : 'Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote.');
         }
         const products = ids.map((id) => all.find((p) => p.id === id)).filter(Boolean).map((p) => {
           const c0 = (p.colors || [])[0] || {};
           return { id: p.id, title: p.title, category: p.category, cover: (typeof p.coverImage === 'string' && p.coverImage) || (c0.images && c0.images.main) || '', visibility: p.visibility || 'public', colors: (p.colors || []).length };
         });
-        return json(200, { reply, products, engine: env.AI ? 'workers-ai' : 'scoring' });
+        const opsOk = !!env.OPS_TOKEN && (await timingSafeEqual(req.headers.get('x-ops-token') || '', env.OPS_TOKEN));
+        return json(200, opsOk ? { reply, products, engine, aiDebug } : { reply, products, engine });
       }
 
       // --- admin auth ---
