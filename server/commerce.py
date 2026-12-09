@@ -47,6 +47,34 @@ def _order_tail_lines(order):
     return lines
 
 
+def _notify(shop, order, type_, vars_=None):
+    fn = getattr(shop, "notify_customer", None)
+    if fn:
+        v = {"id": order.get("id")}
+        if vars_:
+            v.update(vars_)
+        fn(order.get("customer"), type_, v, shop.order_ctx(order))
+
+
+def _rollback(shop, order):
+    fn = getattr(shop, "rollback_enquiry_after_cancel", None)
+    if fn:
+        fn(order)
+
+
+def _tail_awaiting_reserved(shop, pid, color, size, exclude_enquiry_id=None):
+    total = 0
+    for o in shop._orders.values():
+        if o.get("status") != "awaiting_confirm":
+            continue
+        if exclude_enquiry_id and o.get("enquiryId") == exclude_enquiry_id:
+            continue
+        for it in _order_tail_lines(o):
+            if it.get("id") == pid and it.get("color") == color and it.get("size") == size:
+                total += int(it.get("qty", 1) or 1)
+    return total
+
+
 def _check_tail_stock(shop, order):
     short = []
     for it in _order_tail_lines(order):
@@ -134,16 +162,19 @@ def settle(shop, order, reference):
     order.update(status="paid", paidAt=shop.now_iso(), paymentReference=reference)
     shop.save_products()
     shop.add_log("payment_verified", order.get("provider") or "manual", order["id"])
+    _notify(shop, order, "paid")
     return 200, {"status": "paid"}
 
 
 def expire(shop, order):
-    if order["status"] == "pending":
+    if order["status"] in ("pending", "awaiting_confirm"):
         order["status"] = "expired"
         order["closedAt"] = shop.now_iso()
         _release_tail_locks(shop, order)
         shop.save_products()
         shop.add_log("lock_expired", "订单过期释放库存", order["id"], ",".join(order.get("items") or []))
+        _rollback(shop, order)
+        _notify(shop, order, "expired")
     return 200, {"status": order["status"]}
 
 
@@ -236,8 +267,9 @@ def quote(shop, body, customer=None):
             for r in enquiry["items"]:
                 if (r.get("zone") or "regular") == "tail":
                     have = _tail_stock_of(shop, r["styleId"], r.get("color"), r.get("size"))
-                    if int(r.get("qty") or 1) > have:
-                        short.append("{} ({}/{}) 库存 {} 件".format(r["styleId"], r.get("color"), r.get("size"), have))
+                    avail = have - _tail_awaiting_reserved(shop, r["styleId"], r.get("color"), r.get("size"), eid)
+                    if int(r.get("qty") or 1) > avail:
+                        short.append("{} ({}/{}) 可订 {} 件".format(r["styleId"], r.get("color"), r.get("size"), max(0, avail)))
             if short:
                 return 409, {"message": "尾货库存不足：" + "；".join(short) + "。请联系商家调整后再接受报价。"}
             q_items = details.get("items") or []
@@ -285,17 +317,13 @@ def quote(shop, body, customer=None):
                 "line1": contact.get("destination"),
                 "country": contact.get("country"),
             }
-            if provider == "paypal":
-                order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(minutes=45)).isoformat(timespec="seconds")
-            elif provider == "bank":
-                order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=72)).isoformat(timespec="seconds")
-            elif provider == "stripe":
-                order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=24)).isoformat(timespec="seconds")
+            order["lang"] = enquiry.get("lang") or "en"
             shop._orders[oid] = order
             enquiry["status"] = "accepted"
             shop.DB.save(products=shop._products, orders=shop._orders,
                          enquiries={e["id"]: e for e in shop._enquiries})
             shop.add_log("order_created", f"EXW 报价单转订单 ({provider})", oid, ",".join(order["items"]))
+            _notify(shop, order, "order_submitted")
             return 200, {"orderId": oid, "status": "awaiting_confirm", "message": "订单已提交，等待商家确定"}
 
         # Admin generates per-item EXW quote
@@ -355,6 +383,10 @@ def quote(shop, body, customer=None):
         }
         enquiry["status"] = "quoted"
         shop.save_enquiries()
+        shop.audit("enquiry.quote", f"{amount} {currency}", eid)
+        shop.notify_customer(enquiry.get("customer"), "quote",
+                             {"id": eid, "amount": f"{amount / 100:.2f}", "currency": currency},
+                             shop.enq_ctx(enquiry))
         return 200, {"quote": enquiry["quote"]}
 
 
@@ -399,6 +431,8 @@ def admin_confirm_order(shop, body):
             order["lockUntil"] = (datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=24)).isoformat(timespec="seconds")
         shop.save_products()
         shop.add_log("order_confirmed", "管理者已确定订单", oid)
+        _notify(shop, order, "order_confirmed",
+                {"amount": f"{order['amountMinor'] / 100:.2f}", "currency": order.get("currency")})
         return 200, {"status": "pending", "id": oid}
 
 
@@ -448,7 +482,9 @@ def _cancel_locked(shop, order, reason):
     order["cancelReason"] = reason
     _release_tail_locks(shop, order)
     shop.save_products()
-    shop.add_log("order_cancelled", reason, order["id"], ",".join(order.get("items") or []))
+    shop.audit("order.cancel", reason, order["id"], ",".join(order.get("items") or []))
+    _rollback(shop, order)
+    _notify(shop, order, "cancelled")
     return 200, {"status": "cancelled"}
 
 
@@ -482,6 +518,7 @@ def admin_complete(shop, body):
         order["completedAt"] = shop.now_iso()
         shop.save_products()
         shop.add_log("order_completed", "订单已完成", oid)
+        _notify(shop, order, "completed")
         return 200, {"status": "completed"}
 
 
@@ -514,7 +551,9 @@ def admin_refund(shop, body):
                         if p["totalStock"] > 0 and p.get("status") == "sold":
                             p["status"] = "on_sale"
         shop.save_products()
-        shop.add_log("order_refunded", reason, oid, ",".join(order.get("items") or []))
+        shop.audit("order.refund", reason, oid, ",".join(order.get("items") or []))
+        _rollback(shop, order)
+        _notify(shop, order, "refunded")
         return 200, {"status": "refunded"}
 
 
@@ -542,11 +581,19 @@ def ship(shop, body):
     tracking = str(body.get("tracking") or "").strip()[:120]
     with shop._state_lock:
         order = shop._orders.get(oid) if isinstance(oid, str) else None
-        if not order or order["status"] not in ("paid", "shipped") or not carrier or not tracking:
-            return 400, {"message": "仅已付款订单可录入承运商和运单号。"}
-        order.update(status="shipped", carrier=carrier, tracking=tracking, shippedAt=shop.now_iso())
+        if not order:
+            return 404, {"message": "订单不存在。"}
+        if order["status"] not in ("paid", "shipped"):
+            return 409, {"message": "仅已付款订单可发货。"}
+        if not carrier or not tracking:
+            return 400, {"message": "请填写承运商和运单号。"}
+        first = order["status"] == "paid"
+        order.update(status="shipped", carrier=carrier, tracking=tracking)
+        if first or not order.get("shippedAt"):
+            order["shippedAt"] = shop.now_iso()
         shop.save_products()
-        shop.add_log("shipment", f"{carrier} · {tracking}", oid)
+        shop.audit("order.ship" if first else "order.ship.update", f"{carrier} · {tracking}", oid)
+        _notify(shop, order, "shipped", {"carrier": carrier, "tracking": tracking})
         return 200, {"status": "shipped"}
 
 
@@ -574,7 +621,16 @@ def reconcile(shop, body):
     oid = body.get("id")
     with shop._state_lock:
         order = shop._orders.get(oid) if isinstance(oid, str) else None
-        if not order or order.get("status") != "pending" or not order.get("gatewayId"):
+        if not order:
+            return 404, {"message": "订单不存在。"}
+        if not (order.get("status") == "pending" and order.get("gatewayId")
+                and order.get("provider") in ("stripe", "paypal")):
+            line_sum = sum(int(it.get("lineTotalMinor") or 0) for it in order.get("itemDetails") or [])
+            matched = line_sum > 0 and line_sum == int(order.get("amountMinor") or 0)
+            return 200, {"ok": True, "matched": matched,
+                         "amountMinor": int(order.get("amountMinor") or 0), "lineSumMinor": line_sum,
+                         "message": "订单金额与明细合计一致" if matched else "订单金额与明细合计不一致，请核对报价"}
+        if order.get("status") != "pending" or not order.get("gatewayId"):
             return 409, {"message": "该订单没有待核对的支付记录。"}
         if order.get("provider") == "paypal" and order.get("customer"):
             return resume(shop, {"orderId": oid}, order["customer"], capture=True)

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 ROLES = ("admin", "customer", "staff")
 STATUSES = ("active", "disabled")
-LIFETIME = {"admin": 8 * 3600, "customer": 14 * 86400}
+LIFETIME = {"admin": 8 * 3600, "customer": 14 * 86400, "staff": 8 * 3600}
 EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 
 
@@ -187,7 +187,7 @@ class Accounts:
             conn.execute("DELETE FROM sessions WHERE role = ? AND identifier = ?", (role, ident))
 
     def reset_password(self, role, identifier, password):
-        if role != "customer":
+        if role not in ("customer", "staff"):
             raise ValueError("仅支持重置顾客账号密码")
         ident = _normalize_identifier(role, identifier)
         encoded = _encode(password)
@@ -202,7 +202,7 @@ class Accounts:
         return ident
 
     def set_status(self, role, identifier, status):
-        if role != "customer":
+        if role not in ("customer", "staff"):
             raise ValueError("仅支持管理顾客账号状态")
         if status not in STATUSES:
             raise ValueError("账号状态无效")
@@ -219,7 +219,7 @@ class Accounts:
         return ident
 
     def delete_user(self, role, identifier):
-        if role != "customer":
+        if role not in ("customer", "staff"):
             raise ValueError("仅支持删除顾客账号")
         ident = _normalize_identifier(role, identifier)
         with closing(self.database.connect()) as conn, conn:
@@ -231,7 +231,7 @@ class Accounts:
 
     def list_staff(self):
         self.initialize()
-        with sqlite3.connect(self.database) as conn:
+        with closing(self.database.connect()) as conn:
             rows = conn.execute(
                 "SELECT identifier, status, created_at FROM accounts WHERE role = 'staff' ORDER BY created_at"
             ).fetchall()
