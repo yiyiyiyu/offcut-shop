@@ -149,7 +149,8 @@
       "priceVisibility": "hidden",
       "packRule": "free",
       "minPerVariant": 5,
-      "priceTiers": []
+      "priceTiers": [],
+      "manufacturer": ""
     },
     {
       "id": "RG-TS260A",
@@ -456,7 +457,8 @@
       "status": "on_sale",
       "addedAt": "2026-12-08T08:02:24+00:00",
       "totalStock": 4800,
-      "featured": true
+      "featured": true,
+      "manufacturer": ""
     },
     {
       "id": "RG-LP210A",
@@ -863,7 +865,8 @@
       "addedAt": "2026-12-08T08:02:25+00:00",
       "totalStock": 6600,
       "featured": true,
-      "updatedAt": "2026-12-09T05:28:41+00:00"
+      "updatedAt": "2026-12-09T05:28:41+00:00",
+      "manufacturer": ""
     },
     {
       "id": "RG-CG210A",
@@ -1055,7 +1058,8 @@
       "addedAt": "2026-12-08T08:04:05+00:00",
       "totalStock": 2800,
       "featured": true,
-      "updatedAt": "2026-12-09T05:28:43+00:00"
+      "updatedAt": "2026-12-09T05:28:43+00:00",
+      "manufacturer": ""
     }
   ]
 }
