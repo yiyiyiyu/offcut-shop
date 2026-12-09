@@ -105,6 +105,43 @@ async function kvSet(db, key, value) {
   await db.prepare('INSERT INTO kv(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(key, JSON.stringify(value)).run();
 }
+
+const NOTIFY_TEMPLATES = {
+  quote: { zh: ['报价已发送', '询盘 {id} 已报价：{amount} {currency}（EXW）。请登录查看明细并确认。'], en: ['Your quote is ready', 'Enquiry {id} has been quoted: {amount} {currency} (EXW). Sign in to review and accept.'], es: ['Tu presupuesto está listo', 'La consulta {id} ha sido cotizada: {amount} {currency} (EXW). Inicia sesión para revisar y aceptar.'], fr: ['Votre devis est prêt', 'La demande {id} a été chiffrée : {amount} {currency} (EXW). Connectez-vous pour vérifier et accepter.'] },
+  reply: { zh: ['商家回复了你的询盘', '询盘 {id} 有新回复，请登录查看。'], en: ['We replied to your enquiry', 'Enquiry {id} has a new reply. Sign in to read it.'], es: ['Respondimos a tu consulta', 'La consulta {id} tiene una nueva respuesta.'], fr: ['Nous avons répondu à votre demande', 'La demande {id} a une nouvelle réponse.'] },
+  order_submitted: { zh: ['订单已提交', '订单 {id} 已提交，等待商家确认。'], en: ['Order submitted', 'Order {id} has been submitted and is awaiting confirmation.'], es: ['Pedido enviado', 'El pedido {id} fue enviado y espera confirmación.'], fr: ['Commande envoyée', 'La commande {id} a été envoyée et attend confirmation.'] },
+  order_confirmed: { zh: ['订单已确认，请付款', '订单 {id} 已确认，金额 {amount} {currency}。银行收款信息已显示在你的账户订单页，请按信息汇款。'], en: ['Order confirmed — payment details ready', 'Order {id} is confirmed: {amount} {currency}. Bank payment details are now shown on your account order page.'], es: ['Pedido confirmado: datos de pago listos', 'El pedido {id} está confirmado: {amount} {currency}. Los datos bancarios ya están en tu página de pedidos.'], fr: ['Commande confirmée — paiement', 'La commande {id} est confirmée : {amount} {currency}. Les coordonnées bancaires sont sur votre page de commande.'] },
+  paid: { zh: ['付款已确认', '订单 {id} 付款已确认，我们将尽快备货发货。'], en: ['Payment received', 'Payment for order {id} is confirmed. We will prepare and ship soon.'], es: ['Pago recibido', 'El pago del pedido {id} está confirmado. Prepararemos el envío pronto.'], fr: ['Paiement reçu', 'Le paiement de la commande {id} est confirmé. Préparation en cours.'] },
+  shipped: { zh: ['订单已发货', '订单 {id} 已发货。承运商 {carrier}，运单号 {tracking}。'], en: ['Your order has shipped', 'Order {id} has shipped. Carrier {carrier}, tracking {tracking}.'], es: ['Tu pedido fue enviado', 'El pedido {id} fue enviado. Transportista {carrier}, seguimiento {tracking}.'], fr: ['Votre commande est expédiée', 'La commande {id} est expédiée. Transporteur {carrier}, suivi {tracking}.'] },
+  completed: { zh: ['订单已完成', '订单 {id} 已完成，感谢合作。'], en: ['Order completed', 'Order {id} is completed. Thank you for your business.'], es: ['Pedido completado', 'El pedido {id} está completado. Gracias.'], fr: ['Commande terminée', 'La commande {id} est terminée. Merci.'] },
+  cancelled: { zh: ['订单已取消', '订单 {id} 已取消，询盘已恢复议价，可重新报价。'], en: ['Order cancelled', 'Order {id} was cancelled. Your enquiry is back to negotiation and can be re-quoted.'], es: ['Pedido cancelado', 'El pedido {id} fue cancelado. Tu consulta volvió a negociación.'], fr: ['Commande annulée', 'La commande {id} a été annulée. Votre demande est de retour en négociation.'] },
+  expired: { zh: ['订单已过期', '订单 {id} 已过期取消，询盘已恢复议价，可重新报价。'], en: ['Order expired', 'Order {id} expired and was cancelled. Your enquiry is back to negotiation and can be re-quoted.'], es: ['Pedido vencido', 'El pedido {id} venció y fue cancelado. Tu consulta volvió a negociación.'], fr: ['Commande expirée', 'La commande {id} a expiré et a été annulée. Votre demande est de retour en négociation.'] },
+  refunded: { zh: ['订单已退款', '订单 {id} 已退款，询盘已恢复议价。'], en: ['Order refunded', 'Order {id} has been refunded. Your enquiry is back to negotiation.'], es: ['Pedido reembolsado', 'El pedido {id} fue reembolsado. Tu consulta volvió a negociación.'], fr: ['Commande remboursée', 'La commande {id} a été remboursée. Votre demande est de retour en négociation.'] },
+};
+function enqCtx(enq) { return { lang: (enq && enq.lang) || 'en', phone: (enq && enq.contact && enq.contact.whatsapp) || '' }; }
+function orderCtx(order) { return { lang: (order && order.lang) || 'en', phone: (order && order.shipping && order.shipping.phone) || '' }; }
+async function notifyCustomer(db, email, type, vars, ctx) {
+  try {
+    if (!email || !NOTIFY_TEMPLATES[type]) return;
+    const lang = ['zh', 'en', 'es', 'fr'].includes((ctx || {}).lang) ? ctx.lang : 'en';
+    const tpl = NOTIFY_TEMPLATES[type][lang] || NOTIFY_TEMPLATES[type].en;
+    const fill = (t) => String(t).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m));
+    const title = fill(tpl[0]); const body = fill(tpl[1]);
+    const settings = await getSettings(db);
+    const wa = 'https://wa.me/' + settings.whatsappDigits;
+    const link = 'https://offcutwholesale.com/#/account';
+    const nid = 'N' + hex(crypto.getRandomValues(new Uint8Array(6))).toUpperCase();
+    const notes = await kvGet(db, 'notifications', []);
+    notes.unshift({ id: nid, email, type, title, body, link: '#/account', at: nowIso(), read: false });
+    await kvSet(db, 'notifications', notes.slice(0, 600));
+    const outbox = await kvGet(db, 'outbox', []);
+    outbox.unshift({ id: nid + 'E', channel: 'email', to: email, subject: title + ' · OFFCUT', body: body + '\n\n' + link + '\nWhatsApp: ' + wa + '\n— OFFCUT', status: 'pending', createdAt: nowIso(), ref: nid });
+    const digits = String((ctx || {}).phone || '').replace(/\D/g, '');
+    if (digits.length >= 7 && digits.length <= 15)
+      outbox.unshift({ id: nid + 'W', channel: 'whatsapp', phone: digits, text: 'OFFCUT: ' + title + '\n' + body + '\n' + link, status: 'pending', createdAt: nowIso(), ref: nid });
+    await kvSet(db, 'outbox', outbox.slice(0, 400));
+  } catch (e) { /* notifications must never break writes */ }
+}
 async function getSettings(db) {
   const s = await kvGet(db, 'settings', {});
   const whatsapp = typeof s.whatsapp === 'string' && s.whatsapp.trim() ? s.whatsapp.trim() : '+86 19857119953';
@@ -295,6 +332,7 @@ async function expireOrders(db) {
       o.status = 'expired';
       await saveOrder(db, o);
       await rollbackEnquiryAfterCancel(db, o);
+      await notifyCustomer(db, o.customer, 'expired', { id: o.id }, orderCtx(o));
     } else if (o.status === 'awaiting_confirm') {
       const enq = o.enquiryId ? await getEnquiry(db, o.enquiryId) : null;
       const quoteExpired = enq && enq.quote && Date.parse(enq.quote.expiresAt) < now;
@@ -303,6 +341,7 @@ async function expireOrders(db) {
         o.status = 'expired';
         await saveOrder(db, o);
         await rollbackEnquiryAfterCancel(db, o);
+        await notifyCustomer(db, o.customer, 'expired', { id: o.id }, orderCtx(o));
       }
     }
   }
@@ -700,7 +739,7 @@ export default {
         const enq = {
           id: 'ENQ' + stamp + hex(crypto.getRandomValues(new Uint8Array(2))).toUpperCase(),
           items: r.cleaned, totalQty: r.totalQty, wholesaleQty: r.wholesaleQty, tailQty: r.tailQty, tailSubtotal: r.tailSubtotal,
-          priceType: 'EXW', contact, status: 'new', createdAt: nowIso(), customer: cust, messages: [],
+          priceType: 'EXW', contact, status: 'new', createdAt: nowIso(), customer: cust, messages: [], lang: ['zh', 'en', 'es', 'fr'].includes(body.lang) ? body.lang : 'en',
         };
         await saveEnquiry(db, enq);
         await rateHit(db, `enq:${cust}`);
@@ -777,12 +816,13 @@ export default {
           currency: details.currency, wholesaleTotalMinor: details.wholesaleTotalMinor || 0, tailTotalMinor: details.tailTotalMinor || 0,
           amountMinor: details.amountMinor, amount: details.amountMinor / 100, terms: details.terms,
           shipping: { name: contact.name || '', phone: contact.whatsapp || '', line1: contact.destination || '', country: contact.country || '' },
-          reserved: false,
+          reserved: false, lang: enq.lang || 'en',
         };
         await saveOrder(db, order);
         enq.status = 'accepted';
         await saveEnquiry(db, enq);
         await rateHit(db, `quote:${cust}`);
+        await notifyCustomer(db, cust, 'order_submitted', { id: oid }, orderCtx(order));
         return json(200, { orderId: oid, status: 'awaiting_confirm', message: '订单已提交，等待商家确定' });
       }
       if (method === 'POST' && path === '/api/checkout/cancel') {
@@ -795,7 +835,24 @@ export default {
         order.status = 'cancelled';
         await saveOrder(db, order);
         await rollbackEnquiryAfterCancel(db, order);
+        await notifyCustomer(db, cust, 'cancelled', { id: order.id }, orderCtx(order));
         return json(200, { ok: true, status: 'cancelled' });
+      }
+      if (method === 'GET' && path === '/api/notifications') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const mine = (await kvGet(db, 'notifications', [])).filter((n) => n.email === cust).slice(0, 50);
+        return json(200, { notifications: mine, unread: mine.filter((n) => !n.read).length });
+      }
+      if (method === 'POST' && path === '/api/notifications/read') {
+        const cust = await sessionUser(db, req, 'customer');
+        if (!cust) return json(401, { message: '请先登录顾客账号' });
+        const notes = await kvGet(db, 'notifications', []);
+        const ids = new Set((body.ids || []).map(String));
+        let changed = false;
+        for (const n of notes) if (n.email === cust && !n.read && (body.all || ids.has(n.id))) { n.read = true; changed = true; }
+        if (changed) await kvSet(db, 'notifications', notes);
+        return json(200, { ok: true });
       }
       if (method === 'GET' && path === '/api/customer/activity') {
         const cust = await sessionUser(db, req, 'customer');
@@ -885,6 +942,21 @@ export default {
           return json(200, { total: orders.length, orders, summary });
         }
         if (method === 'GET' && path === '/api/admin/logs') return json(200, { logs: await kvGet(db, 'auditLog', []) });
+        if (method === 'GET' && path === '/api/admin/outbox') {
+          const outbox = await kvGet(db, 'outbox', []);
+          return json(200, { pending: outbox.filter((o) => o.status === 'pending'), total: outbox.length });
+        }
+        if (method === 'POST' && path === '/api/admin/outbox/ack') {
+          const outbox = await kvGet(db, 'outbox', []);
+          const item = outbox.find((o) => o.id === String(body.id || ''));
+          if (!item) return json(404, { message: '发件记录不存在。' });
+          item.status = ['sent', 'handed', 'skipped', 'failed'].includes(body.status) ? body.status : 'sent';
+          item.ackedAt = nowIso();
+          if (body.note) item.note = String(body.note).slice(0, 300);
+          await kvSet(db, 'outbox', outbox);
+          return json(200, { ok: true, id: item.id, status: item.status });
+        }
+
         if (method === 'GET' && path === '/api/admin/users') {
           const rows = await db.prepare('SELECT email, created_at, disabled FROM users ORDER BY created_at DESC').all();
           const counts = await db.prepare('SELECT customer, COUNT(*) AS n FROM enquiries GROUP BY customer').all();
@@ -958,6 +1030,7 @@ export default {
           enq.messages.push({ sender: 'admin', text, time: nowIso() });
           if (enq.status === 'new') enq.status = 'contacted';
           await saveEnquiry(db, enq);
+          await notifyCustomer(db, enq.customer, 'reply', { id: enq.id }, enqCtx(enq));
           return json(200, { ok: true });
         }
         if (method === 'POST' && (path === '/api/admin/enquiries/archive' || path === '/api/admin/enquiries/purge')) {
@@ -1012,6 +1085,7 @@ export default {
           enq.quote = { priceType: 'EXW', currency, items: quotedItems, wholesaleTotalMinor: wholesaleTotal, tailTotalMinor: tailTotal, amountMinor: amount, terms, expiresAt: new Date(Date.now() + 7 * 86400000).toISOString() };
           enq.status = 'quoted';
           await saveEnquiry(db, enq);
+          await notifyCustomer(db, enq.customer, 'quote', { id: enq.id, amount: (amount / 100).toFixed(2), currency }, enqCtx(enq));
           await audit(db, { actor: actorName, action: 'enquiry.quote', id: enq.id, amountMinor: amount, currency });
           return json(200, { quote: enq.quote });
         }
@@ -1033,6 +1107,7 @@ export default {
             order.status = 'pending';
             order.lockUntil = new Date(Date.now() + 72 * 3600000).toISOString();
             await saveOrder(db, order);
+            await notifyCustomer(db, order.customer, 'order_confirmed', { id: order.id, amount: (order.amountMinor / 100).toFixed(2), currency: order.currency }, orderCtx(order));
             return json(200, { ok: true, status: 'pending' });
           }
           if (action === 'bank' || action === 'confirm-paid') {
@@ -1045,6 +1120,7 @@ export default {
               return json(409, { message: '该银行回单已登记。' });
             order.status = 'paid'; order.paymentReference = ref; order.paidAt = nowIso();
             await saveOrder(db, order);
+            await notifyCustomer(db, order.customer, 'paid', { id: order.id }, orderCtx(order));
             return json(200, { ok: true, status: 'paid' });
           }
           if (action === 'ship') {
@@ -1057,6 +1133,7 @@ export default {
             if (!updating) order.shippedAt = nowIso();
             await saveOrder(db, order);
             await audit(db, { actor: actorName, action: updating ? 'order.ship.update' : 'order.ship', id: order.id, carrier, tracking });
+            await notifyCustomer(db, order.customer, 'shipped', { id: order.id, carrier, tracking }, orderCtx(order));
             return json(200, { ok: true, status: 'shipped' });
           }
           if (action === 'refund') {
@@ -1066,12 +1143,14 @@ export default {
             await saveOrder(db, order);
             await rollbackEnquiryAfterCancel(db, order);
             await audit(db, { actor: actorName, action: 'order.refund', id: order.id });
+            await notifyCustomer(db, order.customer, 'refunded', { id: order.id }, orderCtx(order));
             return json(200, { ok: true, status: 'refunded' });
           }
           if (action === 'complete') {
             if (order.status !== 'shipped') return json(409, { message: '仅已发货订单可完成。' });
             order.status = 'completed';
             await saveOrder(db, order);
+            await notifyCustomer(db, order.customer, 'completed', { id: order.id }, orderCtx(order));
             return json(200, { ok: true, status: 'completed' });
           }
           if (action === 'cancel') {
@@ -1081,6 +1160,7 @@ export default {
             await saveOrder(db, order);
             await rollbackEnquiryAfterCancel(db, order);
             await audit(db, { actor: actorName, action: 'order.cancel', id: order.id });
+            await notifyCustomer(db, order.customer, 'cancelled', { id: order.id }, orderCtx(order));
             return json(200, { ok: true, status: 'cancelled' });
           }
           if (action === 'note') {

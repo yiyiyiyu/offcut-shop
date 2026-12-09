@@ -415,6 +415,16 @@
       var ordLabel = state.lang === 'zh' ? '订单' : (state.lang === 'es' ? 'Pedidos' : (state.lang === 'fr' ? 'Commandes' : 'Orders'));
       obtn.innerHTML = '<span>' + esc(ordLabel) + '</span>';
     }
+    var nbtn = $('#notifLink');
+    if (nbtn) {
+      var logged = !!(state.auth && state.auth.customer);
+      nbtn.hidden = !logged;
+      if (logged) {
+        var nLabel = state.lang === 'zh' ? '通知' : (state.lang === 'es' ? 'Avisos' : 'Notifications');
+        var unread = (state.notifications && state.notifications.unread) || 0;
+        nbtn.innerHTML = '<span>' + esc(nLabel) + '</span>' + (unread ? '<b class="notif-badge">' + unread + '</b>' : '');
+      }
+    }
   }
 
   function currentProduct() {
@@ -546,6 +556,17 @@
       state.products = list;
       if (!isEditingField() && ['home', 'regular', 'tail', 'product'].indexOf(state.route.name) >= 0) render(true);
     })];
+    if (state.auth.customer) {
+      jobs.push(api('GET', '/api/notifications').then(function (r) {
+        if (r.status !== 200) return;
+        var sig = JSON.stringify(r.data);
+        if (sig === pollState.notifications) return;
+        pollState.notifications = sig;
+        state.notifications = { list: r.data.notifications || [], unread: r.data.unread || 0, loaded: true };
+        syncHeader();
+        if (!isEditingField() && state.route.name === 'notifications') render(true);
+      }).catch(function () {}));
+    }
     if (state.auth.customer && ['account', 'orders'].indexOf(state.route.name) >= 0) {
       jobs.push(api('GET', '/api/customer/activity').then(function (r) {
         if (r.status !== 200) return;
@@ -806,7 +827,7 @@
       var editing = state.editingEnquiry;
       var request = editing
         ? api('POST', '/api/customer/enquiry/items', { id: editing, items: items })
-        : api('POST', '/api/enquiries', { items: items, contact: contact });
+        : api('POST', '/api/enquiries', { items: items, contact: contact, lang: state.lang });
       request.then(function (r) {
         if (r.status >= 400) throw new Error(r.data.message || 'failed');
         if (editing) {
@@ -1302,7 +1323,8 @@
         pillars: [
           ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — without hunting for styles on your own.'],
           ['No single-style bulk lock-in', 'Traditional wholesale wants big volume per style. We mix styles in one order with flexible quantities. Restock what sells, keep inventory light.'],
-          ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing on priced styles.']
+          ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing on priced styles.'],
+          ['No hefty platform fees', 'Big marketplaces take commissions and annual fees. We skip that layer, so the savings go straight into your prices.']
         ],
         advTitle: 'Why buyers switch to OFFCUT',
         audTitle: 'Thinking of starting your own business?',
@@ -1340,7 +1362,8 @@
         pillars: [
           ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用自己到处找款试错。'],
           ['不用单款压大货', '传统批发单款大批量起订；我们支持多款混批、灵活配货，卖动再补，库存压力小。'],
-          ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式，标价款可见阶梯价。']
+          ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式，标价款可见阶梯价。'],
+          ['没有高昂的平台管理费', '我们不走大平台抽成和年费那一套，省下的成本直接让利到价格里，你拿到的就是更实在的批发价。']
         ],
         advTitle: '为什么买家转来 OFFCUT',
         audTitle: '想自己做生意？先问个价。',
@@ -1378,7 +1401,8 @@
         pillars: [
           ['Tendencias rápidas, por lotes', 'Éxitos globales siempre renovados, comprados en volumen para que vendas esta temporada.'],
           ['Sin stock enorme por modelo', 'El mayorista tradicional pide mucho por modelo. Nosotros mezclamos modelos con cantidades flexibles.'],
-          ['Empieza con poco', 'Prueba con un pedido pequeño. Pregunta precios por WhatsApp; regístrate para ver precios por volumen.']
+          ['Empieza con poco', 'Prueba con un pedido pequeño. Pregunta precios por WhatsApp; regístrate para ver precios por volumen.'],
+          ['Sin comisiones de plataforma', 'Sin los gastos anuales ni comisiones de los grandes marketplaces: el ahorro va directo a tus precios.']
         ],
         advTitle: 'Por qué los compradores eligen OFFCUT',
         audTitle: '¿Quieres empezar tu propio negocio?',
@@ -1416,7 +1440,8 @@
         pillars: [
           ['Tendances rapides, par lots', 'Best-sellers mondiaux renouvelés en continu, achetés en volume pour vendre cette saison.'],
           ['Pas de gros stock par modèle', 'Le gros traditionnel exige beaucoup par modèle. Nous mélangeons les modèles en quantités flexibles.'],
-          ['Commencez petit', 'Testez avec une petite commande. Demandez les prix sur WhatsApp ; inscrivez-vous pour les prix par volume.']
+          ['Commencez petit', 'Testez avec une petite commande. Demandez les prix sur WhatsApp ; inscrivez-vous pour les prix par volume.'],
+          ['Pas de frais de plateforme élevés', 'Pas de commissions ni de frais annuels de marketplace : l’économie se retrouve directement dans vos prix.']
         ],
         advTitle: 'Pourquoi les acheteurs choisissent OFFCUT',
         audTitle: 'Envie de lancer votre affaire ?',
@@ -2305,6 +2330,35 @@
     });
   }
 
+  function viewNotifications() {
+    var L = state.lang === 'zh' ? { title: '通知', empty: '暂无通知。报价、订单确认、发货等动态会出现在这里，同时也会通过邮件和 WhatsApp 提醒你。', view: '查看我的订单', wa: 'WhatsApp 联系商家' }
+      : state.lang === 'es' ? { title: 'Avisos', empty: 'Sin avisos todavía. Presupuestos, confirmaciones y envíos aparecerán aquí y también por correo y WhatsApp.', view: 'Ver mis pedidos', wa: 'WhatsApp' }
+      : state.lang === 'fr' ? { title: 'Notifications', empty: 'Aucune notification. Devis, confirmations et expéditions apparaîtront ici et aussi par e-mail et WhatsApp.', view: 'Voir mes commandes', wa: 'WhatsApp' }
+      : { title: 'Notifications', empty: 'No notifications yet. Quotes, order confirmations and shipments will appear here, and also reach you by email and WhatsApp.', view: 'View my orders', wa: 'Chat on WhatsApp' };
+    var ns = state.notifications || { list: [], unread: 0, loaded: false };
+    if (!ns.loaded) {
+      api('GET', '/api/notifications').then(function (r) {
+        if (r.status !== 200) return;
+        state.notifications = { list: r.data.notifications || [], unread: r.data.unread || 0, loaded: true };
+        if (state.route.name === 'notifications') render(true);
+      }).catch(function () {});
+      return '<div class="wrap"><section class="wb-card"><h2>' + esc(L.title) + '</h2><p class="muted">…</p></section></div>';
+    }
+    if (ns.unread > 0) {
+      state.notifications.unread = 0;
+      state.notifications.list.forEach(function (n) { n.read = true; });
+      api('POST', '/api/notifications/read', { all: true }).then(function () { syncHeader(); }).catch(function () {});
+    }
+    var items = ns.list.map(function (n) {
+      return '<div class="notif-item' + (n.read ? '' : ' unread') + '"><div class="notif-main"><b>' + esc(n.title) + '</b><p>' + esc(n.body) + '</p>' +
+        '<p class="small muted">' + esc(String(n.at || '').slice(0, 16).replace('T', ' ')) + '</p></div>' +
+        '<a class="btn btn-ghost" href="#/account">' + esc(L.view) + '</a></div>';
+    }).join('');
+    return '<div class="wrap"><section class="wb-card"><h2>' + esc(L.title) + '</h2>' +
+      (items || '<p class="muted">' + esc(L.empty) + '</p>') +
+      '<p style="margin-top:16px"><a class="btn btn-accent" target="_blank" rel="noopener" href="https://wa.me/' + waDigits() + '">' + esc(L.wa) + '</a></p></section></div>';
+  }
+
   function viewAccount() {
     var activity = state.account.activity || {};
     var isZh = state.lang === 'zh';
@@ -3189,7 +3243,7 @@
     }
     var html;
     if (adminPage && r.name !== 'admin') html = notFound();
-    else if (!adminPage && ['account','orders','enquiry'].indexOf(r.name) >= 0 && !state.auth.customer) html = authView('customer');
+    else if (!adminPage && ['account','orders','enquiry','notifications'].indexOf(r.name) >= 0 && !state.auth.customer) html = authView('customer');
     else switch (r.name) {
       case 'regular':
         if (r.param && previous.param !== r.param) state.filters.regular.category = r.param;
@@ -3202,6 +3256,7 @@
       case 'home': html = viewHome(); break;
       case 'account':
       case 'orders': html = viewAccount(); break;
+      case 'notifications': html = viewNotifications(); break;
       default: html = notFound();
     }
     document.body.classList.toggle('admin-mode', adminPage);
