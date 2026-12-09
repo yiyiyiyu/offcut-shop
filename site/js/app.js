@@ -527,8 +527,16 @@
   function pollCustomer() {
     var jobs = [api('GET', '/api/featured').then(function (r) {
       state.featuredLoaded = true;
-      if (r.status === 200) state.featured = r.data.featured || [];
-    }).catch(function () { state.featuredLoaded = true; }), api('GET', '/api/products').then(function (r) {
+      if (r.status === 200) {
+        var list = r.data.featured || [];
+        var fsig = JSON.stringify(list);
+        if (fsig !== pollState.featured) {
+          pollState.featured = fsig;
+          state.featured = list;
+          if (!isEditingField() && state.route.name === 'home') render(true);
+        }
+      } else if (state.route.name === 'home') render(true);
+    }).catch(function () { state.featuredLoaded = true; if (state.route.name === 'home') render(true); }), api('GET', '/api/products').then(function (r) {
       if (r.status !== 200) return;
       var list = r.data.products || [];
       state.totalAll = r.data.totalAll || list.length; state.guest = !!r.data.guest;
@@ -686,6 +694,7 @@
         qty: it.qty, unitPrice: it.unitPrice || 0, title: it.title || {}
       };
     });
+    if (!state.editingEnquiry) state.enquiryBackup = JSON.parse(JSON.stringify(state.enquiry || []));
     state.editingEnquiry = eid;
     saveEnquiry();
     location.hash = '#/enquiry';
@@ -694,7 +703,8 @@
 
   function cancelEnquiryEdit() {
     state.editingEnquiry = '';
-    state.enquiry = [];
+    state.enquiry = state.enquiryBackup || [];
+    state.enquiryBackup = null;
     saveEnquiry();
     location.hash = '#/account';
     render(true);
@@ -1292,7 +1302,7 @@
         pillars: [
           ['Trend-fast, in batches', 'Global best-sellers refreshed constantly, sourced in bulk so you sell this season — without hunting for styles on your own.'],
           ['No single-style bulk lock-in', 'Traditional wholesale wants big volume per style. We mix styles in one order with flexible quantities. Restock what sells, keep inventory light.'],
-          ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing.']
+          ['Start small, grow fast', 'New sellers can test with a small first order. Ask prices on WhatsApp anytime; register to see the full range and tier pricing on priced styles.']
         ],
         advTitle: 'Why buyers switch to OFFCUT',
         audTitle: 'Thinking of starting your own business?',
@@ -1308,7 +1318,7 @@
         faqTitle: 'Common questions',
         faqs: [
           ['What is the minimum order?', 'Minimums are low and mixed batches are welcome — ask us and we will quote the best setup for your order.'],
-          ['How do I see prices?', 'Registered buyers see tier pricing. Or ask on WhatsApp for our fastest reply.'],
+          ['How do I see prices?', 'Register to see the full range: priced styles show tier pricing, quote-only styles are priced fast on WhatsApp.'],
           ['Can deadstock join a wholesale order?', 'Yes. Deadstock pieces ship together with wholesale styles in the same order.'],
           ['How do payment and shipping work?', 'We confirm the order and payment with you on WhatsApp, then dispatch promptly.']
         ],
@@ -1330,7 +1340,7 @@
         pillars: [
           ['跟款快，批量拿现货', '全球热销款持续上新，我们批量跟款备货，你直接卖当季，不用自己到处找款试错。'],
           ['不用单款压大货', '传统批发单款大批量起订；我们支持多款混批、灵活配货，卖动再补，库存压力小。'],
-          ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式与阶梯价。']
+          ['低成本起步', '新人也能先小单试款，WhatsApp 直接问价；注册后看全部款式，标价款可见阶梯价。']
         ],
         advTitle: '为什么买家转来 OFFCUT',
         audTitle: '想自己做生意？先问个价。',
@@ -1340,13 +1350,13 @@
         steps: [
           ['选款', '把颜色尺码加入询盘清单。'],
           ['发询盘', '站内提交，或 WhatsApp 直接问。'],
-          ['快速报价', '阶梯 EXW 价与交期，以最快速度和你确认。'],
+          ['快速报价', 'EXW 报价与交期，以最快速度和你确认。'],
           ['发货', '确认后尽快发出。']
         ],
         faqTitle: '常见问题',
         faqs: [
           ['起订量是多少？', '门槛很低，支持多款混批，具体以报价为准——先问价不吃亏。'],
-          ['价格怎么看？', '注册买家可看阶梯价；也可 WhatsApp 直接询价，快速回复。'],
+          ['价格怎么看？', '注册后可看全部款式：标价款显示阶梯价，询价款 WhatsApp 直接问，快速回复。'],
           ['尾货能和批发款一起下单吗？', '可以，尾货与批发款同单一起发。'],
           ['付款和发货怎么走？', 'WhatsApp 确认订单与付款后尽快发货。']
         ],
@@ -1527,7 +1537,40 @@
 
   function viewProduct(id) {
     var p = state.products.filter(function (x) { return x.id === id; })[0];
-    if (!p) return notFound('not found');
+    if (!p) {
+      var f = state.pdFetch;
+      if (f && f.id === id && f.done) {
+        if (f.error === 'member_only') {
+          return '<div class="wrap" style="padding:100px 0"><div class="sold-banner">' +
+            esc(state.lang === 'zh' ? '该款式注册后可见' : 'This style is visible after registration') + '</div>' +
+            '<p style="margin-top:26px"><a class="btn btn-accent" href="#/account">' +
+            esc(state.lang === 'zh' ? '登录 / 注册' : 'Log in / Register') + '</a> ' +
+            '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + waDigits() + '">' +
+            esc(state.lang === 'zh' ? 'WhatsApp 问这款' : 'Ask on WhatsApp') + '</a></p></div>';
+        }
+        if (f.error === 'gone') {
+          return '<div class="wrap" style="padding:100px 0"><div class="sold-banner">' + esc(t('product.sold')) + '</div>' +
+            '<p style="margin-top:26px"><a class="btn" href="#/regular">' + esc(t('common.backHome')) + '</a></p></div>';
+        }
+        return notFound('not found');
+      }
+      if (!f || f.id !== id) {
+        state.pdFetch = { id: id, done: false, status: 0, error: '' };
+        api('GET', '/api/products/' + encodeURIComponent(id)).then(function (r) {
+          state.pdFetch.done = true;
+          state.pdFetch.status = r.status;
+          state.pdFetch.error = (r.data && r.data.error) || '';
+          if (r.status === 200 && r.data && r.data.id) {
+            if (!state.products.some(function (x) { return x.id === r.data.id; })) state.products.push(r.data);
+          }
+          if (state.route.name === 'product') render(true);
+        }).catch(function () {
+          state.pdFetch.done = true;
+          if (state.route.name === 'product') render(true);
+        });
+      }
+      return '<div class="wrap" style="padding:100px 0"><div class="hero-skeleton" aria-hidden="true"></div></div>';
+    }
     if (!isVisible(p)) {
       return '<div class="wrap" style="padding:100px 0"><div class="sold-banner">' + esc(t('product.sold')) + '</div>' +
         '<p style="margin-top:26px"><a class="btn" href="#/' + (p.zone === 'tail' ? 'tail' : 'regular') + '">' +
@@ -1551,8 +1594,7 @@
         var v = state.pdQty[key] || '';
         return '<td class="mx-cell' + (st ? '' : ' out') + '">' +
           (st ? '<input type="number" min="0" step="1" class="mx-input" data-qty data-color="' +
-            esc(col.code) + '" data-size="' + esc(sz) + '" value="' + esc(v) + '" placeholder="0">' +
-            '<span class="mx-stock">' + esc(t('product.stockLeft', { n: st })) + '</span>'
+            esc(col.code) + '" data-size="' + esc(sz) + '" value="' + esc(v) + '" placeholder="0">'
             : '<span class="mx-out">—</span>') + '</td>';
       }).join('');
       return '<tr><th><span class="mx-dot" style="background:' + (COLOR_HEX[col.code] || '#888') + '"></span>' +
@@ -1576,6 +1618,11 @@
           '<div class="pd-block"><h3>' + esc(t('product.colourLabel')) + '</h3><div class="swatches">' + dots + '</div></div>' +
           '<div class="pd-block"><h3>' + esc(t('product.sizeRunTitle')) + '</h3>' +
             '<p class="small muted" style="margin-bottom:12px">' + esc(p.packRule === 'full_run' ? t('product.matrixHint') : t('product.freePackHint', { n: p.minPerVariant || 5 })) + '</p>' +
+            '<div class="pd-bulk" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">' +
+              '<input type="number" min="0" step="1" id="pdBulkQty" class="mx-input" style="width:90px" placeholder="' + (state.lang === 'zh' ? '每码件数' : 'Qty / size') + '">' +
+              '<button type="button" class="wb-tool" data-action="pd-fill-all" data-id="' + esc(p.id) + '">' + (state.lang === 'zh' ? '填满所有色码' : 'Fill all colours & sizes') + '</button>' +
+              '<button type="button" class="wb-tool" data-action="pd-clear-qty" data-id="' + esc(p.id) + '">' + (state.lang === 'zh' ? '清空' : 'Clear') + '</button>' +
+            '</div>' +
             '<table class="mx"><thead><tr><th></th>' + sizes.map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') +
             '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
           '<div class="buy-area">' +
@@ -1692,7 +1739,7 @@
       var prod = state.products.filter(function (x) { return x.id === it.styleId; })[0];
       var z = it.zone || (prod && prod.zone) || 'regular';
       var up = it.unitPrice || (z === 'tail' && prod ? Number(prod.price || 0) : 0);
-      var row = Object.assign({}, it, { _idx: idx, zone: z, unitPrice: up });
+      var row = Object.assign({}, it, { _idx: idx, zone: z, unitPrice: up, _invalid: !prod || !isVisible(prod) });
       if (z === 'tail') tailItems.push(row); else regItems.push(row);
     });
     var regQty = regItems.reduce(function (n, it) { return n + int(it.qty, 0); }, 0);
@@ -1701,8 +1748,9 @@
 
     function renderLines(list, showPrice) {
       return list.map(function (it) {
-        return '<div class="enq-line"><div class="enq-name"><b>' + esc(field(it.title, it.styleId)) + '</b>' +
-          '<span>' + esc(it.styleId) + ' · ' + esc(txLabel('color', it.color)) + ' · ' + esc(it.size) + '</span></div>' +
+        return '<div class="enq-line"' + (it._invalid ? ' style="outline:1px solid #c0392b;background:#fdf0ee"' : '') + '><div class="enq-name"><b>' + esc(field(it.title, it.styleId)) + '</b>' +
+          '<span>' + esc(it.styleId) + ' · ' + esc(txLabel('color', it.color)) + ' · ' + esc(it.size) +
+          (it._invalid ? ' · ' + (isZh ? '该款已下架，请移除' : 'No longer available, please remove') : '') + '</span></div>' +
           '<div class="enq-meta">' + (showPrice ? 'EXW ' + money(it.unitPrice) + ' / 件' : (isZh ? 'EXW 待报价' : 'EXW Quote')) + '</div>' +
           '<div class="enq-qty"><input type="number" min="1" step="1" class="mx-input" data-action="enq-qty" data-i="' + it._idx + '" value="' + it.qty + '"></div>' +
           '<button class="sel-remove" data-action="enq-remove" data-i="' + it._idx + '">' + esc(t('common.remove')) + '</button></div>';
@@ -1908,6 +1956,8 @@
       title: Object.assign({ zh: '', en: '', es: '', fr: '' }, product.title || {}),
       description: Object.assign({ zh: '', en: '', es: '', fr: '' }, (product.listing && product.listing.description) || {}),
       cover: product.coverImage ? { url: product.coverImage, previewUrl: mediaUrl(product.coverImage) } : null,
+      editingStatus: product.status || '',
+      baseUpdatedAt: product.updatedAt || '',
       colors: mappedColors.length ? mappedColors : [{ code: 'black', images: [], mainIndex: 0, sizes: { M: 10 } }],
       autoAi: false, aiBusy: false, aiNote: '', saving: false
     };
@@ -2055,9 +2105,6 @@
             '<button type="button" class="wb-tool" data-action="order-cancel" data-id="' + esc(o.id) + '">取消订单</button>' +
           '</div>' : '') +
           (o.status === 'pending' ? '<div class="order-actions-bar">' +
-            '<form class="ops-form" data-commerce="confirm-paid"><input type="hidden" name="id" value="' + esc(o.id) + '">' +
-              '<input name="reference" placeholder="收款凭证号（可选）" style="width:160px">' +
-              '<button class="wb-tool primary">确认已收款</button></form>' +
             (o.gatewayId && ['stripe','paypal'].indexOf(o.provider) !== -1 ?
               '<form class="ops-form" data-commerce="check"><input type="hidden" name="id" value="' + esc(o.id) + '"><button class="wb-tool">核对平台付款</button></form>' : '') +
             '<button type="button" class="wb-tool" data-action="order-cancel" data-id="' + esc(o.id) + '">取消订单并释放库存</button>' +
@@ -2073,7 +2120,7 @@
                 '"><label>承运商<input name="carrier" required value="' + esc(o.carrier || '') + '"></label>' +
                 '<label>运单号<input name="tracking" required value="' + esc(o.tracking || '') + '"></label>' +
                 '<button class="wb-tool primary">' + (o.status === 'shipped' ? '更新物流' : '登记发货') + '</button></form>' +
-              '<button type="button" class="wb-tool" data-action="order-complete" data-id="' + esc(o.id) + '">标记已完成</button>' +
+              (o.status === 'shipped' ? '<button type="button" class="wb-tool" data-action="order-complete" data-id="' + esc(o.id) + '">标记已完成</button>' : '') +
               '<button type="button" class="wb-tool" data-action="order-refund" data-id="' + esc(o.id) + '">退款并恢复库存</button>' +
             '</div>' : '') +
         '</article>';
@@ -2163,10 +2210,18 @@
         (!admin ? '<button type="button" class="btn btn-ghost" data-action="auth-mode">' +
           (register ? copy.login : copy.register) + '</button>' : '') +
         (admin && !setup ? '<button type="button" class="btn btn-ghost" data-action="staff-mode">' + (staffMode ? '管理员登录' : '上货员登录') + '</button>' : '') +
-        '</div></form>') + (admin ? '<a class="link-btn" href="/">返回店铺</a>' : '') + '</div></section>';
+        '</div></form>') +
+      (!admin && !register ? '<p class="muted small" style="margin-top:12px">' +
+        (state.lang === 'zh' ? '忘记密码？通过 WhatsApp 或邮箱联系我们即可重置。' : 'Forgot your password? Contact us on WhatsApp or by email to reset it.') + '</p>' : '') +
+      (admin ? '<a class="link-btn" href="/">返回店铺</a>' : '') + '</div></section>';
   }
 
   function passwordForm(role) {
+    if (role === 'admin') {
+      return '<section class="auth-panel password-panel"><h2>管理员密码</h2>' +
+        '<p>管理员密码保存在服务器密钥中，不在后台页面修改。轮换方式：通过安全入口设置新密码后重新部署密钥即生效，旧密码立即失效。</p>' +
+        '<p class="muted small">监控使用独立运维令牌，换密码不会中断监控。输错 5 次会锁定当前网络 15 分钟，可换手机流量绕过。</p></section>';
+    }
     return '<form class="auth-panel password-panel" id="passwordForm" data-role="' + role + '">' +
       '<h2>修改密码</h2><label>当前密码<input type="password" name="currentPassword" required autocomplete="current-password"></label>' +
       '<label>新密码<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="new-password"></label>' +
@@ -2422,8 +2477,10 @@
     var cards = [
       ['wholesale', '在售批发款', '#/admin/products'],
       ['tail', '在售尾货', '#/admin/products'],
-      ['offSale', '草稿 / 已下架', '#/admin/products'],
+      ['drafts', '草稿', '#/admin/products'],
+      ['offSale', '已下架', '#/admin/products'],
       ['enquiries', '待处理询盘', '#/admin/enquiries'],
+      ['awaitingConfirm', '待确认订单', '#/admin/orders'],
       ['pending', '待付款订单', '#/admin/orders'],
       ['paid', '待发货订单', '#/admin/orders'],
       ['users', '注册用户', '#/admin/users']
@@ -2452,6 +2509,16 @@
         '</form>' +
         '<p class="muted small">保存后前台页脚、WhatsApp 按钮与报价单联系方式立即更新，无需重新部署。</p>' +
       '</section>') +
+      (isStaff() ? '' :
+      '<section class="wb-card"><h2>银行收款信息</h2>' +
+        '<form id="bankForm" class="ops-form" style="align-items:flex-end;gap:12px">' +
+          '<label style="flex:1 1 100%"><span>买家订单待付款时显示的收款说明（账户名/账号/银行/SWIFT 等）</span>' +
+          '<textarea name="bankInstructions" rows="4" style="width:100%">' + esc(metrics.bankInstructions || '') + '</textarea></label>' +
+          '<button class="wb-tool primary">保存收款信息</button>' +
+          '<span class="form-error" role="alert"></span>' +
+        '</form>' +
+        '<p class="muted small">仅当买家有待付款订单时才向其显示；未填写时买家会看到「请联系商家获取收款账户信息」。</p>' +
+      '</section>') +
       '<section class="wb-card"><h2>收款配置状态</h2>' + ['stripe','paypal','bank'].map(function (method) {
         return '<div class="manage-row"><strong>' + esc(payLabel(method)) + '</strong><span>' +
           (metrics[method] ? '✓ 已配置' : '未配置（可在订单管理手动确认收款）') + '</span></div>';
@@ -2464,7 +2531,6 @@
       quote: '/api/admin/quote',
       reply: '/api/admin/enquiries/reply',
       bank: '/api/admin/orders/bank',
-      'confirm-paid': '/api/admin/orders/confirm-paid',
       note: '/api/admin/orders/note',
       ship: '/api/admin/orders/ship',
       check: '/api/admin/orders/reconcile'
@@ -2545,7 +2611,7 @@
     products.sort(function (a, b) { return Number(a.zone === 'tail') - Number(b.zone === 'tail'); });
     return products.map(function (p) {
       var target = p.status === 'on_sale' ? 'off_sale' : 'on_sale';
-      var adjustable = ['on_sale', 'off_sale', 'draft'].indexOf(p.status) >= 0 && p.totalStock > 0;
+      var adjustable = ['on_sale', 'off_sale', 'draft'].indexOf(p.status) >= 0;
       return '<div class="manage-row"><div class="manage-main">' + adminThumb(p) + '<div>' +
         (p.status !== 'locked' ? '<input type="checkbox" data-admin-product aria-label="选择 ' + esc(p.id) +
           '" value="' + esc(p.id) + '"' + (adjustable ? ' data-statusable' : '') + '> ' : '') +
@@ -2596,6 +2662,7 @@
       (isStaff() ? '' : '<button class="wb-tool" data-action="product-archive" data-restore="' + (state.wb.productStatus === 'archived') + '">' +
       (state.wb.productStatus === 'archived' ? '批量恢复' : '批量删除') + '</button>' +
       (state.wb.productStatus === 'archived' ? '<button class="wb-tool danger" data-action="product-purge">批量彻底删除</button>' : '')) + '</div>' +
+      '<p class="muted small">首页主图显示前 3 款（接口最多 6 款）；访客只看到公开款主图，会员款主图仅注册买家可见。尾货库存为 0 时上架后前台不展示。</p>' +
       '<div id="wbProducts">' + managedProducts() + '</div></section>';
   }
 
@@ -2768,7 +2835,8 @@
       '<div class="listing-footer">' +
         '<span class="muted small">图片将直接保存至项目当前目录 <code>products/类型/款号/颜色/</code></span>' +
         '<div class="listing-actions">' +
-          '<button type="button" class="btn btn-ghost" data-action="creator-submit" data-publish="false"' + (c.saving ? ' disabled' : '') + '>保存草稿（暂不上架）</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="creator-submit" data-publish="false"' + (c.saving ? ' disabled' : '') + '>' +
+          (c.editingStatus === 'on_sale' ? '保存并更新线上（在售款直接生效）' : '保存草稿（暂不上架）') + '</button>' +
           '<button type="button" class="btn btn-accent" data-action="creator-submit" data-publish="true"' + (c.saving ? ' disabled' : '') + '>' +
             (c.saving ? '提交中…' : '确认库存并立即上架') +
           '</button>' +
@@ -3198,6 +3266,20 @@
         $('#modalRoot').innerHTML = ''; return;
       }
       if (action === 'about') { e.preventDefault(); $('#modalRoot').innerHTML = aboutModal(); return; }
+      if (action === 'pd-fill-all' || action === 'pd-clear-qty') {
+        var pid = el.dataset.id;
+        var prod = state.products.filter(function (x) { return x.id === pid; })[0];
+        if (prod) {
+          var qty = action === 'pd-clear-qty' ? '' : String(Math.max(0, int(($('#pdBulkQty') || {}).value, 0)) || '');
+          (prod.colors || []).forEach(function (col) {
+            (col.sizes || []).forEach(function (sz) {
+              if (Number(sz.stock || 0) > 0) state.pdQty[pid + ':' + col.code + ':' + sz.code] = qty;
+            });
+          });
+          render(true);
+        }
+        return;
+      }
       if (action === 'pd-colour') {
         var pid = el.dataset.product || (currentProduct() || {}).id;
         if (pid) {
@@ -3266,6 +3348,10 @@
       if (action === 'admin-batch-status') {
         var ids = $$('[data-admin-product]:checked[data-statusable]').map(function (input) { return input.value; });
         if (!ids.length) { toast('请先选择商品', 'warn'); return; }
+        if (el.dataset.status === 'on_sale') {
+          var zeroTail = (state.admin.records.products || []).filter(function (p) { return ids.indexOf(p.id) >= 0 && p.zone === 'tail' && !(p.totalStock > 0); });
+          if (zeroTail.length) toast('注意：' + zeroTail.map(function (p) { return p.id; }).join('、') + ' 尾货库存为 0，上架后前台不展示', 'warn');
+        }
         adminAction('POST', '/api/admin/products/status', { ids: ids, status: el.dataset.status }, el)
           .then(function (result) {
             if (result) return Promise.all([loadAll(), loadAdmin(true)]);
@@ -3476,6 +3562,7 @@
         var cr = state.wb.creator;
         var publish = el.dataset.publish === 'true';
         var payload = {
+          baseUpdatedAt: cr.baseUpdatedAt || '',
           id: cr.id,
           zone: cr.zone,
           gender: cr.gender || 'unisex',
@@ -3517,6 +3604,8 @@
           cr.saving = false;
           if (r.status >= 400) throw new Error(r.data.message || '保存失败');
           toast(r.data.message || '操作成功', 'ok');
+          if (r.data.updatedAt) cr.baseUpdatedAt = r.data.updatedAt;
+          if (publish) cr.editingStatus = 'on_sale';
           loadAll();
           if (publish) {
             state.wb.creator = {
@@ -3632,6 +3721,19 @@
           toast('联系方式已更新', 'ok');
           loadAdmin(true);
         }).catch(function (err) { contactError.textContent = err.message; });
+        return;
+      }
+      if (e.target.id === 'bankForm') {
+        e.preventDefault();
+        var bankForm = e.target;
+        var bankError = bankForm.querySelector('.form-error');
+        var bfd = new FormData(bankForm);
+        bankError.textContent = '';
+        api('POST', '/api/admin/settings', { bankInstructions: String(bfd.get('bankInstructions') || '') }).then(function (r) {
+          if (r.status >= 400) throw new Error(r.data.message || '保存失败');
+          toast('收款信息已更新', 'ok');
+          loadAdmin(true);
+        }).catch(function (err) { bankError.textContent = err.message; });
         return;
       }
       if (e.target.id === 'aiForm') {

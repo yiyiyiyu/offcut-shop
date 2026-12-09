@@ -57,6 +57,7 @@ UI = {
         "back": "Back to collection",
         "more": "More styles",
         "moq": "Minimum order",
+        "moqFlexible": "Flexible minimums — mixed batches welcome",
         "pieces": "pieces",
         "exw": "All prices are EXW factory price.",
         "empty": "No styles published yet.",
@@ -86,6 +87,7 @@ UI = {
         "back": "返回列表",
         "more": "更多款式",
         "moq": "起订量",
+        "moqFlexible": "门槛灵活，支持多款混批",
         "pieces": "件",
         "exw": "所有价格均为 EXW 出厂价。",
         "empty": "暂无已上架款式。",
@@ -443,8 +445,9 @@ def build_product_page(cfg, taxonomy, product, lang, base):
     colour_names = [label(taxonomy, "color", c.get("code"), lang) for c in product.get("colors") or []]
     if colour_names:
         rows.append(("colours", " / ".join(colour_names)))
-    rows.append(("total", "{0} {1}".format(stock_of(product), UI[lang]["pieces"])))
-    rows.append(("moq", "{0} {1}".format(product.get("moq") or cfg.get("order", {}).get("minPieces", 100), UI[lang]["pieces"])))
+    if (product.get("zone") or "regular") == "tail":
+        rows.append(("total", "{0} {1}".format(stock_of(product), UI[lang]["pieces"])))
+    rows.append(("moq", UI[lang]["moqFlexible"]))
 
     specs = "".join('<tr><th>{0}</th><td>{1}</td></tr>'.format(esc(UI[lang][k]), esc(v))
                     for k, v in rows if v)
@@ -460,8 +463,9 @@ def build_product_page(cfg, taxonomy, product, lang, base):
         size_table = ('<table class="size-table"><thead><tr><th>{0}</th><th>{1}</th><th style="text-align:right">'
                       '{2}</th></tr></thead><tbody>').format(
             esc(UI[lang]["colours"]), esc("Size" if lang == "en" else "尺码"), esc(UI[lang]["stock"]))
+        is_tail = (product.get("zone") or "regular") == "tail"
         size_table += "".join('<tr><td>{0}</td><td>{1}</td><td class="num">{2}</td></tr>'.format(
-            esc(c), esc(s), n or 0) for c, s, n in size_rows)
+            esc(c), esc(s), (n or 0) if is_tail else ("✓" if n else "—")) for c, s, n in size_rows)
         size_table += "</tbody></table>"
 
     body = """<div class="wrap">
