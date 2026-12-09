@@ -198,6 +198,7 @@ function normalize(p) {
     packRule: p.packRule === 'full_run' ? 'full_run' : 'free',
     minPerVariant: Math.max(1, Number(p.minPerVariant) || 5),
     priceTiers: Array.isArray(p.priceTiers) ? p.priceTiers : [],
+    manufacturer: String(p.manufacturer || '').trim().slice(0, 120),
     totalStock: stockOf(p),
   };
 }
@@ -206,6 +207,7 @@ function publicView(p0, isMember) {
   const pv = p.priceVisibility;
   const showPrice = pv === 'public' || (pv === 'member' && isMember);
   const out = { ...p };
+  delete out.manufacturer; // internal sourcing info, never public
   out.priceState = showPrice ? 'public' : (pv === 'member' ? 'login' : 'quote');
   if (!showPrice) { delete out.price; out.priceTiers = []; }
   return out;
@@ -1366,6 +1368,7 @@ export default {
             minPerVariant: Math.max(1, Number(src.minPerVariant) || 5),
             priceTiers: Array.isArray(src.priceTiers) ? src.priceTiers.filter((t) => Number(t.minQty) > 0 && Number(t.price) > 0).map((t) => ({ minQty: Number(t.minQty), price: Number(t.price) })) : [],
             measurements: src.measurements || (existing && existing.measurements) || '',
+            manufacturer: 'manufacturer' in src ? String(src.manufacturer || '').trim().slice(0, 120) : String((existing && existing.manufacturer) || ''),
             materialNote: String(src.materialNote || ''),
             leadTime: String(src.leadTime || ''),
             colors, coverImage,
