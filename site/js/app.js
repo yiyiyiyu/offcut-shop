@@ -42,7 +42,7 @@
     wb: {
       archived: [], ai: null, typeGroup: 'category', typeMsg: '', typeOpen: false,
       creator: {
-        visibility: 'public', priceVisibility: 'hidden', packRule: 'free', minPerVariant: 5, priceTiersText: '', measurements: '', materialNote: '', leadTime: '', defectNote: '',
+        visibility: 'public', priceVisibility: 'hidden', packRule: 'free', minPerVariant: 5, priceTiersText: '', measurements: '', materialNote: '', leadTime: '', defectNote: '', manufacturer: '',
         open: true,
         zone: 'regular',
         gender: 'unisex',
@@ -1985,6 +1985,7 @@
       priceTiersText: (product.priceTiers || []).map(function (x) { return x.minQty + ':' + x.price; }).join('\n'),
       measurements: typeof product.measurements === 'string' ? product.measurements : '',
       materialNote: product.materialNote || '',
+      manufacturer: product.manufacturer || '',
       leadTime: product.leadTime || '',
       defectNote: product.defectNote || '',
       grade: product.grade || 'A',
@@ -2740,7 +2741,7 @@
     var zone = state.wb.productZone || '';
     var gender = state.wb.productGender || '';
     var products = (state.admin.records.products || []).filter(function (p) {
-      return (status ? p.status === status : p.status !== 'archived') && (!zone || p.zone === zone) && (!gender || (p.gender || 'unisex') === gender) && [p.id].concat(Object.values(p.title || {}))
+      return (status ? p.status === status : p.status !== 'archived') && (!zone || p.zone === zone) && (!gender || (p.gender || 'unisex') === gender) && [p.id, p.manufacturer || ''].concat(Object.values(p.title || {}))
         .join(' ').toLowerCase().indexOf(query) !== -1;
     });
     products.sort(function (a, b) { return Number(a.zone === 'tail') - Number(b.zone === 'tail'); });
@@ -2754,7 +2755,8 @@
         ' <span class="muted">' + esc(labels[p.status] || p.status) + ' · ' + esc(p.totalStock) + ' 件' +
         (p.zone === 'tail' ? ' · 尾货' : '') + ' · ' + (p.visibility === 'member' ? '仅注册可见' : '访客可见') + ' · ' +
         ({ public: '公开价', member: '注册价', hidden: '询价' }[p.priceVisibility] || '询价') + ' · ' +
-        (p.packRule === 'full_run' ? '整手' : '散批') + '</span></div></div><div>' +
+        (p.packRule === 'full_run' ? '整手' : '散批') +
+        (p.manufacturer ? ' · 厂家 ' + esc(p.manufacturer) : '') + '</span></div></div><div>' +
         '<a class="wb-tool" href="#/admin/preview/' + encodeURIComponent(p.id) + '">预览</a> ' +
         (p.status !== 'locked' && p.status !== 'sold' && p.status !== 'archived'
           ? '<button class="wb-tool" data-action="admin-edit" data-id="' + esc(p.id) + '">编辑</button> ' : '') +
@@ -2910,6 +2912,7 @@
           '<label><span>散批每码最少件数</span><input id="crMinPerVariant" type="number" min="1" value="' + esc(c.minPerVariant || 5) + '"></label>' +
           '<label><span>阶梯价（每行 起订量:单价，如 100:85）</span><textarea id="crPriceTiers" rows="2" placeholder="100:85\n300:78">' + esc(c.priceTiersText || '') + '</textarea></label>' +
           '<label><span>面料成分说明</span><input id="crMaterialNote" value="' + esc(c.materialNote || '') + '" placeholder="例如：65%棉 35%涤纶"></label>' +
+          '<label><span>厂家（选填，仅后台可见）</span><input id="crManufacturer" value="' + esc(c.manufacturer || '') + '" placeholder="例如：潮领域 / 老马"></label>' +
           '<label><span>交期说明</span><input id="crLeadTime" value="' + esc(c.leadTime || '') + '" placeholder="例如：现货3天 / 订货15天"></label>' +
           '<label class="full"><span>实测尺寸（每行 尺码:胸围/衣长/肩宽/袖长）</span><textarea id="crMeasurements" rows="2" placeholder="M:104/68/44/60\nL:108/70/46/62">' + esc(typeof c.measurements === 'string' ? c.measurements : '') + '</textarea></label>' +
           (isTail ? '<label class="full"><span>尾货瑕疵/成色说明</span><textarea id="crDefectNote" rows="2">' + esc(c.defectNote || '') + '</textarea></label>' : '') +
@@ -3086,6 +3089,7 @@
     if ($('#crMinPerVariant')) c.minPerVariant = $('#crMinPerVariant').value;
     if ($('#crPriceTiers')) c.priceTiersText = $('#crPriceTiers').value;
     if ($('#crMaterialNote')) c.materialNote = $('#crMaterialNote').value;
+    if ($('#crManufacturer')) c.manufacturer = $('#crManufacturer').value;
     if ($('#crLeadTime')) c.leadTime = $('#crLeadTime').value;
     if ($('#crMeasurements')) c.measurements = $('#crMeasurements').value;
     if ($('#crDefectNote')) c.defectNote = $('#crDefectNote').value;
@@ -3766,6 +3770,7 @@
           }).filter(function (x) { return x.minQty > 0 && x.price > 0; }),
           measurements: cr.measurements || '',
           materialNote: cr.materialNote || '',
+          manufacturer: cr.manufacturer || '',
           leadTime: cr.leadTime || '',
           defectNote: cr.defectNote || '',
           title: cr.title,
@@ -3792,7 +3797,7 @@
             state.wb.creator = {
               open: true, zone: 'regular', gender: 'unisex', id: '', category: '', style: 'minimal', scene: 'daily', fabric: '',
               price: '', grade: 'A', reason: 'sample',
-              visibility: 'public', priceVisibility: 'hidden', packRule: 'free', minPerVariant: 5, priceTiersText: '', measurements: '', materialNote: '', leadTime: '', defectNote: '',
+              visibility: 'public', priceVisibility: 'hidden', packRule: 'free', minPerVariant: 5, priceTiersText: '', measurements: '', materialNote: '', leadTime: '', defectNote: '', manufacturer: '',
               title: { zh: '', en: '', es: '', fr: '' }, description: { zh: '', en: '', es: '', fr: '' },
               cover: null,
         colors: [{ code: 'black', images: [], mainIndex: 0, sizes: { S: 0, M: 10, L: 10, XL: 0 } }],
