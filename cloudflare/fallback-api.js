@@ -700,8 +700,9 @@ export default {
           if (inCat.length) pool = inCat;
         }
         const candidates = pool.slice(0, 12).map(([, p]) => p);
+        const catHidden = !isMember && wantCats.length && !all.some((p) => wantCats.includes(p.category)) && allRaw.some((p) => wantCats.includes(p.category));
         let reply = ''; let ids = []; let engine = 'scoring'; let aiDebug = '';
-        if (env.AI && message && candidates.length) {
+        if (env.AI && message && candidates.length && !catHidden) {
           try {
             const cand = candidates.map((p) => ({ id: p.id, title: (p.title || {})[lang] || (p.title || {}).en || '', category: p.category, style: p.style, scene: p.scene, fabric: p.fabric, colors: (p.colors || []).length }));
             const prompt = 'You are OFFCUT\'s wholesale buying assistant. A buyer describes what they want. From the candidate products JSON below (already filtered to the right category), pick up to 4 best-matching products. Reply ONLY compact JSON: {"reply":"one or two friendly sentences in the buyer language explaining the picks","ids":["RG-XXXX"]}. Use only ids from the candidates. Buyer language code: ' + lang + '. Buyer request: ' + JSON.stringify(message) + '. Candidates: ' + JSON.stringify(cand);
@@ -721,7 +722,6 @@ export default {
         }
         if (!ids.length) {
           ids = candidates.slice(0, 4).map((p) => p.id);
-          const catHidden = !isMember && wantCats.length && !all.some((p) => wantCats.includes(p.category)) && allRaw.some((p) => wantCats.includes(p.category));
           reply = catHidden
             ? (lang === 'zh' ? '你要的这类款式目前是会员可见款，免费注册登录后就能看到全部。我先给你看几款公开的相近款式，点开看详情。' : 'Styles like that are member-only right now — register free to see them all. Meanwhile, here are a few similar public styles.')
             : (lang === 'zh' ? '按你的偏好，我从在售款里挑了这几款，点开看详情，喜欢就加入询盘清单问价。' : 'Based on your preferences, here are a few styles worth a look — open one and add it to your enquiry list for a quote.');
