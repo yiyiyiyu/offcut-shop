@@ -10,7 +10,7 @@
     en: {
       guest: { bannerTitle: 'Showing {shown} of {total} styles', bannerSub: 'Register a free buyer account to see the full range, wholesale prices and tier pricing.', ctaRegister: 'Register free', ctaLogin: 'Sign in' },
       langName: 'English',
-      nav: { home: 'HOME', collection: 'COLLECTION', deadstock: 'DEADSTOCK', workbench: 'WORKBENCH' },
+      nav: { home: 'HOME', collection: 'COLLECTION', deadstock: 'DEADSTOCK', workbench: 'WORKBENCH', notifications: 'NOTIFICATIONS' },
       announce: ['CURATED DEADSTOCK', 'MINIMUM ORDER 50 PIECES', 'ONE OF EACH', 'EST. 2026'],
       mode: { connecting: 'CONNECTING…', api: 'API CONNECTED', demo: 'OFFLINE MODE' },
       header: { selection: 'SELECTION', language: 'LANGUAGE' },
@@ -150,7 +150,7 @@
     zh: {
       guest: { bannerTitle: '当前展示 {shown} 款，共 {total} 款在售', bannerSub: '免费注册买家账号，即可查看全部款式、批发价与阶梯价。', ctaRegister: '免费注册', ctaLogin: '登录' },
       langName: '简体中文',
-      nav: { home: '首页', collection: '正价系列', deadstock: '尾货选货', workbench: '工作台' },
+      nav: { home: '首页', collection: '正价系列', deadstock: '尾货选货', workbench: '工作台', notifications: '通知' },
       announce: ['精选尾货', '50 件起订', '每件仅一件', '创立于 2026'],
       mode: { connecting: '连接中…', api: '接口已连接', demo: '离线浏览' },
       header: { selection: '选货篮', language: '语言' },
@@ -289,7 +289,7 @@
     es: {
       guest: { bannerTitle: 'Mostrando {shown} de {total} modelos', bannerSub: 'Crea una cuenta gratuita para ver todo el catálogo, precios mayoristas y precios por volumen.', ctaRegister: 'Registro gratuito', ctaLogin: 'Iniciar sesión' },
       langName: 'Español',
-      nav: { home: 'INICIO', collection: 'COLECCIÓN', deadstock: 'STOCK FINAL', workbench: 'TALLER' },
+      nav: { home: 'INICIO', collection: 'COLECCIÓN', deadstock: 'STOCK FINAL', workbench: 'TALLER', notifications: 'AVISOS' },
       announce: ['STOCK FINAL SELECCIONADO', 'PEDIDO MÍNIMO 50 PRENDAS', 'UNA SOLA UNIDAD', 'DESDE 2026'],
       mode: { connecting: 'CONECTANDO…', api: 'API CONECTADA', demo: 'MODO SIN CONEXIÓN' },
       header: { selection: 'SELECCIÓN', language: 'IDIOMA' },
@@ -428,7 +428,7 @@
     fr: {
       guest: { bannerTitle: '{shown} modèles affichés sur {total}', bannerSub: 'Créez un compte gratuit pour voir tout le catalogue, les prix de gros et les prix dégressifs.', ctaRegister: 'Inscription gratuite', ctaLogin: 'Se connecter' },
       langName: 'Français',
-      nav: { home: 'ACCUEIL', collection: 'COLLECTION', deadstock: 'FINS DE SÉRIE', workbench: 'ATELIER' },
+      nav: { home: 'ACCUEIL', collection: 'COLLECTION', deadstock: 'FINS DE SÉRIE', workbench: 'ATELIER', notifications: 'NOTIFICATIONS' },
       announce: ['FINS DE SÉRIE CHOISIS', 'COMMANDE MINIMALE 50 PIÈCES', 'UN SEUL EXEMPLAIRE', 'DEPUIS 2026'],
       mode: { connecting: 'CONNEXION…', api: 'API CONNECTÉE', demo: 'MODE HORS LIGNE' },
       header: { selection: 'SÉLECTION', language: 'LANGUE' },

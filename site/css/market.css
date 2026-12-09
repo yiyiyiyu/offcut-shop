@@ -572,3 +572,11 @@ html, body { overflow-x: hidden; }
   .ai-fab { left: 12px; bottom: 12px; padding: 10px 13px; }
   .ai-panel { left: 12px; bottom: 66px; }
 }
+
+.notif-link { position: relative; }
+.notif-badge { display: inline-block; min-width: 18px; text-align: center; background: #c0392b; color: #fff; border-radius: 9px; font-size: 11px; line-height: 18px; padding: 0 5px; margin-left: 5px; vertical-align: 2px; }
+.notif-item { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.notif-item:first-of-type { border-top: none; }
+.notif-item p { margin: 4px 0; }
+.notif-item.unread b::before { content: '● '; color: #c0392b; font-size: 10px; vertical-align: 2px; }
+@media (max-width: 640px) { .notif-item { flex-direction: column; } }
