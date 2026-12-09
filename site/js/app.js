@@ -23,6 +23,7 @@
     mode: 'local',
     products: [],
     minPieces: 100,
+    contact: { email: 'yzjyuyuyu@gmail.com', whatsapp: '+86 19857119953', whatsappDigits: '8619857119953' },
     enquiry: [],
     enquiryContact: {},
     editingEnquiry: '',
@@ -241,6 +242,21 @@
 
   function minPieces() { return Number(state.minPieces) || 100; }
 
+  function waDigits() { return (state.contact && state.contact.whatsappDigits) || '8619857119953'; }
+  function contactLine() {
+    var c = state.contact || {};
+    return 'WhatsApp: ' + (c.whatsapp || '+86 19857119953') + (c.email ? ' · ' + c.email : '') + ' · offcutwholesale.com';
+  }
+  function applyContact() {
+    var c = state.contact || {};
+    var wa = document.getElementById('footerWa');
+    if (wa && c.whatsappDigits) { wa.href = 'https://wa.me/' + c.whatsappDigits; wa.textContent = 'WhatsApp: ' + (c.whatsapp || c.whatsappDigits); }
+    var em = document.getElementById('footerEmail');
+    if (em && c.email) { em.href = 'mailto:' + c.email; em.textContent = c.email; }
+    var fl = document.querySelector('.wa-float');
+    if (fl && c.whatsappDigits) fl.href = 'https://wa.me/' + c.whatsappDigits;
+  }
+
   function firstColor(p) {
     return (p.colors && p.colors[0]) || { code: 'fog_grey', sizes: [], images: {} };
   }
@@ -458,6 +474,7 @@
       if (r.status !== 200 || !r.data.ok) throw new Error('店铺服务不可用');
       state.mode = 'api';
       if (r.data.minPieces) state.minPieces = Number(r.data.minPieces) || 100;
+      if (r.data.contact) { state.contact = r.data.contact; applyContact(); }
       if (r.data.currency) state.checkout = { currency: r.data.currency };
       if (adminPage) {
         return Promise.all([
@@ -860,13 +877,13 @@
       style: '款号', name: '品名', color: '颜色', size: '尺码', qty: '数量', unit: '单价', amount: '金额',
       totalQty: '总件数', subW: '批发小计', subT: '尾货小计', total: 'EXW 总计',
       terms: '条款说明', note: '价格可议：对任何款式价格有疑问，欢迎 WhatsApp 沟通，我们会尽量配合。',
-      contact: 'WhatsApp: +86 198 5711 9953 · offcutwholesale.com', page: '第', of: '页'
+      contact: contactLine(), page: '第', of: '页'
     } : {
       title: 'QUOTATION', sub: '报价单', no: 'Quote No.', date: 'Date', valid: 'Valid until', buyer: 'Buyer',
       style: 'Style', name: 'Item', color: 'Colour', size: 'Size', qty: 'Qty', unit: 'Unit', amount: 'Amount',
       totalQty: 'Total pcs', subW: 'Wholesale subtotal', subT: 'Deadstock subtotal', total: 'EXW Total',
       terms: 'Terms', note: 'Prices are negotiable — message us on WhatsApp about any line and we will do our best.',
-      contact: 'WhatsApp: +86 198 5711 9953 · offcutwholesale.com', page: 'Page', of: 'of'
+      contact: contactLine(), page: 'Page', of: 'of'
     };
     var items = (q.items || []).slice();
     var rowsPerPage = 26;
@@ -1437,7 +1454,7 @@
           '<p class="showroom-lead">' + esc(copy.lead) + '</p>' +
           '<div class="market-actions">' +
             '<a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
-            '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.waBtn) + '</a>' +
+            '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + waDigits() + '">' + esc(copy.waBtn) + '</a>' +
           '</div>' +
           '<p class="hero-trust">' + esc(trustLine) + '</p>' +
         '</div>' +
@@ -1483,7 +1500,7 @@
 
       '<section class="cta-band home-cta"><h2>' + esc(copy.audTitle) + '</h2><p>' + esc(copy.audBody) + '</p>' +
         '<div class="market-actions"><a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
-        '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953">' + esc(copy.audCta) + '</a></div>' +
+        '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + waDigits() + '">' + esc(copy.audCta) + '</a></div>' +
       '</section>' +
     '</div>';
   }
@@ -1574,7 +1591,7 @@
 
   function waAskBtn(p) {
     var msg = t('product.waAskText', { id: p.id, title: titleOf(p) });
-    return '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/8619857119953?text=' + encodeURIComponent(msg) + '">' + esc(t('product.waAsk')) + '</a>';
+    return '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + waDigits() + '?text=' + encodeURIComponent(msg) + '">' + esc(t('product.waAsk')) + '</a>';
   }
 
   function pdPriceHtml(p) {
@@ -2423,6 +2440,18 @@
         '</form>' +
         '<p class="muted small">询盘提交与修改都会校验该数量；尾货按件配货，不设立即购买。</p>' +
       '</section>' +
+      (isStaff() ? '' :
+      '<section class="wb-card"><h2>联系方式设置</h2>' +
+        '<form id="contactForm" class="ops-form" style="align-items:flex-end;gap:12px">' +
+          '<label style="flex:1 1 240px"><span>联系邮箱（前台页脚与报价单显示）</span>' +
+          '<input name="contactEmail" type="email" value="' + esc(metrics.contactEmail || state.contact.email || '') + '"></label>' +
+          '<label style="flex:1 1 240px"><span>WhatsApp 号码（含国家码，如 +86 19857119953）</span>' +
+          '<input name="whatsapp" type="text" value="' + esc(metrics.whatsapp || state.contact.whatsapp || '') + '"></label>' +
+          '<button class="wb-tool primary">保存联系方式</button>' +
+          '<span class="form-error" role="alert"></span>' +
+        '</form>' +
+        '<p class="muted small">保存后前台页脚、WhatsApp 按钮与报价单联系方式立即更新，无需重新部署。</p>' +
+      '</section>') +
       '<section class="wb-card"><h2>收款配置状态</h2>' + ['stripe','paypal','bank'].map(function (method) {
         return '<div class="manage-row"><strong>' + esc(payLabel(method)) + '</strong><span>' +
           (metrics[method] ? '✓ 已配置' : '未配置（可在订单管理手动确认收款）') + '</span></div>';
@@ -3588,6 +3617,21 @@
           toast('起订量已更新为 ' + state.minPieces + ' 件', 'ok');
           loadAdmin(true);
         }).catch(function (err) { moqError.textContent = err.message; });
+        return;
+      }
+      if (e.target.id === 'contactForm') {
+        e.preventDefault();
+        var contactForm = e.target;
+        var contactError = contactForm.querySelector('.form-error');
+        var fd = new FormData(contactForm);
+        contactError.textContent = '';
+        api('POST', '/api/admin/settings', { contactEmail: String(fd.get('contactEmail') || '').trim(), whatsapp: String(fd.get('whatsapp') || '').trim() }).then(function (r) {
+          if (r.status >= 400) throw new Error(r.data.message || '保存失败');
+          state.contact = { email: r.data.contactEmail, whatsapp: r.data.whatsapp, whatsappDigits: String(r.data.whatsapp || '').replace(/\D/g, '') };
+          applyContact();
+          toast('联系方式已更新', 'ok');
+          loadAdmin(true);
+        }).catch(function (err) { contactError.textContent = err.message; });
         return;
       }
       if (e.target.id === 'aiForm') {
