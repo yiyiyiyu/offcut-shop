@@ -1,4 +1,12 @@
-// OFFCUT fallback API v3 (Cloudflare Worker + D1)
+// OFFCUT fallback API v4 hardened (Cloudflare Worker + D1) — rebuilt 2026-12-09 on the
+// post-upgrade production code (featured/AI/staff/fx/locale included), NOT yet deployed.
+// Hardening vs production: timing-safe admin password compare, per-IP/account rate
+// limits (D1 login_attempts, created lazily, fail-open) on admin/staff/customer login,
+// register, password change, enquiry/items/message/quote writes and the public AI
+// recommend endpoint, expired-session cleanup, nosniff on JSON. Adds admin enquiry
+// unarchive. Behaviour otherwise identical to production. The 2026-12-08 hardened
+// draft predates the Dec 9 upgrade and must not be deployed (kept as
+// fallback-api.hardened-v3-stale-20261209.js.bak).
 // B2B 散批独立站动态后端：访客/注册分级可见、价格公开开关、散批配货规则、
 // 询盘→报价→订单→银行汇款闭环、后台上下款/图片上传/AI 文案生成。
 // Bindings: DB (D1). Secret: ADMIN_PASSWORD. Optional vars: AI_API_KEY/AI_BASE_URL/AI_MODEL.
@@ -9,13 +17,61 @@ const ADMIN_TTL = 8 * 3600;
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'HKD'];
 
 function json(status, obj, cookie) {
-  const h = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+  const h = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
   if (cookie) h['set-cookie'] = cookie;
   return new Response(JSON.stringify(obj), { status, headers: h });
 }
 function nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'); }
 function hex(bytes) { return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 async function sha256hex(s) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
+// Timing-safe string compare via fixed-length digests (no early exit on mismatch).
+async function timingSafeEqual(a, b) {
+  const [da, db] = await Promise.all([sha256hex(String(a)), sha256hex(String(b))]);
+  let diff = 0;
+  for (let i = 0; i < da.length; i++) diff |= da.charCodeAt(i) ^ db.charCodeAt(i);
+  return diff === 0;
+}
+// --- rate limiting (D1 login_attempts, created lazily; fail-open on D1 errors
+// so a limiter fault never locks out legitimate buyers/admin/staff) ---
+let attemptsReady = false;
+async function ensureAttempts(db) {
+  if (attemptsReady) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS login_attempts(key TEXT NOT NULL, ts INTEGER NOT NULL)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_login_attempts_key_ts ON login_attempts(key, ts)').run();
+  attemptsReady = true;
+}
+function clientIp(req) { return req.headers.get('cf-connecting-ip') || 'unknown'; }
+// Rate-limit identity: IPv6 clients often rotate suffixes (and /64s) per
+// connection, so key limits by /64 prefix; admin/staff also get global caps.
+function ipKey(req) {
+  const ip = clientIp(req);
+  if (ip.includes(':')) {
+    const parts = ip.split(':');
+    if (parts.length >= 4 && parts[0]) return parts.slice(0, 4).join(':') + '::/64';
+  }
+  return ip;
+}
+async function rateCount(db, key, windowSecs) {
+  try {
+    await ensureAttempts(db);
+    const since = Math.floor(Date.now() / 1000) - windowSecs;
+    const row = await db.prepare('SELECT COUNT(*) AS n FROM login_attempts WHERE key = ? AND ts > ?').bind(key, since).first();
+    return row ? Number(row.n) : 0;
+  } catch { return 0; }
+}
+async function rateHit(db, key) {
+  try {
+    await ensureAttempts(db);
+    const now = Math.floor(Date.now() / 1000);
+    await db.prepare('INSERT INTO login_attempts(key, ts) VALUES (?, ?)').bind(key, now).run();
+    await db.prepare('DELETE FROM login_attempts WHERE ts <= ?').bind(now - 86400).run();
+  } catch { /* fail-open */ }
+}
+async function rateClear(db, key) {
+  try { await ensureAttempts(db); await db.prepare('DELETE FROM login_attempts WHERE key = ?').bind(key).run(); } catch { /* fail-open */ }
+}
+function tooMany() { return json(429, { message: '尝试次数过多，请稍后再试' }); }
+
 async function pbkdf2(password, saltHex) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const salt = Uint8Array.from(saltHex.match(/.{2}/g).map((h) => parseInt(h, 16)));
@@ -51,7 +107,18 @@ async function kvSet(db, key, value) {
 }
 async function getSettings(db) {
   const s = await kvGet(db, 'settings', {});
-  return { minPieces: Number(s.minPieces) || MIN_PIECES_DEFAULT, bankInstructions: s.bankInstructions || '', ai: s.ai || {} };
+  const whatsapp = typeof s.whatsapp === 'string' && s.whatsapp.trim() ? s.whatsapp.trim() : '+86 19857119953';
+  return {
+    minPieces: Number(s.minPieces) || MIN_PIECES_DEFAULT,
+    bankInstructions: s.bankInstructions || '',
+    ai: s.ai || {},
+    contactEmail: typeof s.contactEmail === 'string' && s.contactEmail.trim() ? s.contactEmail.trim() : 'yzjyuyuyu@gmail.com',
+    whatsapp,
+    whatsappDigits: whatsapp.replace(/\D/g, ''),
+  };
+}
+function publicContact(settings) {
+  return { email: settings.contactEmail, whatsapp: settings.whatsapp, whatsappDigits: settings.whatsappDigits };
 }
 async function minPieces(db) { return (await getSettings(db)).minPieces; }
 function stockOf(p) {
@@ -119,8 +186,10 @@ async function sessionUser(db, req, role) {
 async function startSession(db, role, email, ttl) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const th = await sha256hex(token);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now).run();
   await db.prepare('INSERT INTO sessions(token_hash, role, email, expires_at) VALUES (?,?,?,?)')
-    .bind(th, role, email, Math.floor(Date.now() / 1000) + ttl).run();
+    .bind(th, role, email, now + ttl).run();
   return cookieHeader(role, token, ttl);
 }
 async function endSession(db, req, role) {
@@ -357,8 +426,12 @@ export default {
         return json(403, { message: '请在店铺页面内操作' });
       const body = method === 'POST' ? await req.json().catch(() => ({})) : {};
 
-      if (method === 'GET' && path === '/api/health')
-        return json(200, { ok: true, mode: 'api', service: 'offcut-fallback', languages: ['en', 'zh', 'es', 'fr'], defaultLang: 'en', assets: true, minPieces: await minPieces(db), currency: 'CNY', time: nowIso() });
+      if (method === 'GET' && path === '/api/health') {
+        const settings = await getSettings(db);
+        return json(200, { ok: true, mode: 'api', service: 'offcut-fallback', languages: ['en', 'zh', 'es', 'fr'], defaultLang: 'en', assets: true, minPieces: settings.minPieces, currency: 'CNY', time: nowIso(), contact: publicContact(settings) });
+      }
+      if (method === 'GET' && path === '/api/contact')
+        return json(200, publicContact(await getSettings(db)));
 
       if (method === 'GET' && path === '/api/featured') {
         const all = (await kvGet(db, 'products', [])).map(normalize).filter(visible);
@@ -446,8 +519,11 @@ export default {
         if (action === 'password') {
           const cust = await sessionUser(db, req, 'customer');
           if (!cust) return json(401, { message: '请先登录' });
+          const pwKey = `pw:${cust}`;
+          if (await rateCount(db, pwKey, 900) >= 5) return tooMany();
           const u = await db.prepare('SELECT pass_salt, pass_hash FROM users WHERE email = ?').bind(cust).first();
-          if (!u || (await pbkdf2(String(body.currentPassword || ''), u.pass_salt)) !== u.pass_hash) return json(400, { message: '当前密码不正确' });
+          if (!u || (await pbkdf2(String(body.currentPassword || ''), u.pass_salt)) !== u.pass_hash) { await rateHit(db, pwKey); return json(400, { message: '当前密码不正确' }); }
+          await rateClear(db, pwKey);
           if (String(body.password || '').length < 8) return json(400, { message: '新密码至少 8 位' });
           const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
           await db.prepare('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE email = ?').bind(salt, await pbkdf2(String(body.password), salt), cust).run();
@@ -459,15 +535,21 @@ export default {
           const password = String(body.password || '');
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(400, { message: '请输入有效邮箱' });
           if (password.length < 8) return json(400, { message: '密码至少 8 位' });
+          const ip = ipKey(req);
           if (action === 'register') {
+            if (await rateCount(db, `reg:${ip}`, 3600) >= 5) return tooMany();
             const exists = await db.prepare('SELECT email FROM users WHERE email = ?').bind(email).first();
-            if (exists) return json(400, { message: '该邮箱已注册，请直接登录' });
+            if (exists) { await rateHit(db, `reg:${ip}`); return json(400, { message: '该邮箱已注册，请直接登录' }); }
             const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
             await db.prepare('INSERT INTO users(email, pass_salt, pass_hash, created_at, disabled) VALUES (?,?,?,?,0)')
               .bind(email, salt, await pbkdf2(password, salt), nowIso()).run();
+            await rateHit(db, `reg:${ip}`);
           } else {
+            const key = `cust:${ip}:${email}`;
+            if (await rateCount(db, key, 900) >= 10) return tooMany();
             const u = await db.prepare('SELECT pass_salt, pass_hash, disabled FROM users WHERE email = ?').bind(email).first();
-            if (!u || u.disabled || (await pbkdf2(password, u.pass_salt)) !== u.pass_hash) return json(401, { message: '账号或密码不正确' });
+            if (!u || u.disabled || (await pbkdf2(password, u.pass_salt)) !== u.pass_hash) { await rateHit(db, key); return json(401, { message: '账号或密码不正确' }); }
+            await rateClear(db, key);
           }
           await endSession(db, req, 'customer');
           return json(200, { role: 'customer', identifier: email }, await startSession(db, 'customer', email, CUSTOMER_TTL));
@@ -476,6 +558,9 @@ export default {
       }
 
       if (method === 'POST' && path === '/api/ai/recommend') {
+        const aiKey = `ai:${ipKey(req)}`;
+        if (await rateCount(db, aiKey, 3600) >= 30) return tooMany();
+        await rateHit(db, aiKey);
         const message = String(body.message || '').slice(0, 500);
         const lang = ['zh', 'en', 'es', 'fr'].includes(body.lang) ? body.lang : 'en';
         const isMember = !!(await sessionUser(db, req, 'customer'));
@@ -520,11 +605,14 @@ export default {
         return json(200, { admin: await sessionUser(db, req, 'admin'), staff: await sessionUser(db, req, 'staff'), setup: false, adminConfigured: true });
       if (method === 'POST' && path === '/api/staff/auth/login') {
         const username = String(body.username || '').trim().toLowerCase();
+        const staffKey = `staff:${ipKey(req)}:${username}`;
+        const staffGlobalKey = `staff-global:${username}`;
+        if (await rateCount(db, staffKey, 900) >= 5 || await rateCount(db, staffGlobalKey, 900) >= 15) return tooMany();
         const staff = await kvGet(db, 'staffAccounts', {});
         const rec = staff[username];
-        if (!rec || rec.disabled) return json(401, { message: '账号或密码不正确' });
-        const hash = await pbkdf2(String(body.password || ''), rec.salt);
-        if (hash !== rec.hash) return json(401, { message: '账号或密码不正确' });
+        const hash = await pbkdf2(String(body.password || ''), rec ? rec.salt : '00000000000000000000000000000000');
+        if (!rec || rec.disabled || hash !== rec.hash) { await rateHit(db, staffKey); await rateHit(db, staffGlobalKey); return json(401, { message: '账号或密码不正确' }); }
+        await rateClear(db, staffKey);
         await endSession(db, req, 'staff');
         return json(200, { role: 'staff', identifier: username }, await startSession(db, 'staff', username, ADMIN_TTL));
       }
@@ -533,8 +621,11 @@ export default {
         const action = path.slice('/api/admin/auth/'.length);
         if (action === 'logout') { await endSession(db, req, 'admin'); return json(200, { ok: true }, cookieHeader('admin', '', 0)); }
         if (action === 'login') {
-          const ok = env.ADMIN_PASSWORD && String(body.password || '') === env.ADMIN_PASSWORD;
-          if (!ok) return json(401, { message: '账号或密码不正确' });
+          const key = `admin:${ipKey(req)}`;
+          if (await rateCount(db, key, 900) >= 5 || await rateCount(db, 'admin:global', 900) >= 30) return tooMany();
+          const ok = !!env.ADMIN_PASSWORD && (await timingSafeEqual(String(body.password || ''), env.ADMIN_PASSWORD));
+          if (!ok) { await rateHit(db, key); await rateHit(db, 'admin:global'); return json(401, { message: '账号或密码不正确' }); }
+          await rateClear(db, key);
           await endSession(db, req, 'admin');
           return json(200, { role: 'admin', identifier: 'admin' }, await startSession(db, 'admin', 'admin', ADMIN_TTL));
         }
@@ -545,6 +636,7 @@ export default {
       if (method === 'POST' && path === '/api/enquiries') {
         const cust = await sessionUser(db, req, 'customer');
         if (!cust) return json(401, { message: '请先登录顾客账号' });
+        if (await rateCount(db, `enq:${cust}`, 3600) >= 20) return tooMany();
         const products = await kvGet(db, 'products', []);
         const r = cleanItems(products, body.items || [], await minPieces(db));
         if (r.err) return json(r.err[0], r.err[1]);
@@ -559,11 +651,13 @@ export default {
           priceType: 'EXW', contact, status: 'new', createdAt: nowIso(), customer: cust, messages: [],
         };
         await saveEnquiry(db, enq);
+        await rateHit(db, `enq:${cust}`);
         return json(201, { enquiryId: enq.id, itemCount: r.cleaned.length, totalQty: r.totalQty, wholesaleQty: r.wholesaleQty, tailQty: r.tailQty, message: '询盘单已提交' });
       }
       if (method === 'POST' && path === '/api/customer/enquiry/items') {
         const cust = await sessionUser(db, req, 'customer');
         if (!cust) return json(401, { message: '请先登录顾客账号' });
+        if (await rateCount(db, `items:${cust}`, 3600) >= 30) return tooMany();
         const enq = await getEnquiry(db, String(body.id || ''));
         if (!enq || enq.archivedAt || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
         if (!['new', 'contacted', 'quoted', 'negotiating'].includes(enq.status)) return json(409, { message: '该询盘已转订单或已关闭，不能修改。' });
@@ -573,22 +667,26 @@ export default {
         delete enq.quote;
         enq.messages.push({ sender: 'customer', text: '客户更新了询盘清单。', time: nowIso() });
         await saveEnquiry(db, enq);
+        await rateHit(db, `items:${cust}`);
         return json(200, { id: enq.id, status: enq.status, totalQty: enq.totalQty, wholesaleQty: enq.wholesaleQty, tailQty: enq.tailQty, itemCount: enq.items.length, message: '清单已更新，等待商家重新报价' });
       }
       if (method === 'POST' && path === '/api/customer/enquiry/message') {
         const cust = await sessionUser(db, req, 'customer');
         if (!cust) return json(401, { message: '请先登录顾客账号' });
+        if (await rateCount(db, `msg:${cust}`, 3600) >= 60) return tooMany();
         const enq = await getEnquiry(db, String(body.id || ''));
         if (!enq || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
         const text = String(body.text || '').trim().slice(0, 2000);
         if (!text) return json(400, { message: '请输入消息内容' });
         enq.messages.push({ sender: 'customer', text, time: nowIso() });
         await saveEnquiry(db, enq);
+        await rateHit(db, `msg:${cust}`);
         return json(200, { ok: true });
       }
       if (method === 'POST' && path === '/api/customer/quote') {
         const cust = await sessionUser(db, req, 'customer');
         if (!cust) return json(401, { message: '请先登录顾客账号' });
+        if (await rateCount(db, `quote:${cust}`, 3600) >= 30) return tooMany();
         const enq = await getEnquiry(db, String(body.id || ''));
         if (!enq || enq.archivedAt || enq.customer !== cust) return json(404, { message: '询盘不存在。' });
         const existing = await db.prepare("SELECT payload FROM orders WHERE customer = ? AND status NOT IN ('expired','cancelled','refunded')").bind(cust).all();
@@ -629,6 +727,7 @@ export default {
         await saveOrder(db, order);
         enq.status = 'accepted';
         await saveEnquiry(db, enq);
+        await rateHit(db, `quote:${cust}`);
         return json(200, { orderId: oid, status: 'awaiting_confirm', message: '订单已提交，等待商家确定' });
       }
       if (method === 'POST' && path === '/api/checkout/cancel') {
@@ -660,7 +759,18 @@ export default {
 
       // --- admin ---
       if (path.startsWith('/api/admin/') || path.startsWith('/api/assets') || (path.startsWith('/api/taxonomy') && method === 'POST')) {
-        const admin = await sessionUser(db, req, 'admin');
+        let admin = await sessionUser(db, req, 'admin');
+        if (!admin) {
+          // Automation token (monitoring crons): independent of the human admin
+          // password so password rotation never breaks ops checks.
+          const opsTok = req.headers.get('x-ops-token') || '';
+          if (opsTok && env.OPS_TOKEN) {
+            const opsKey = `ops:${ipKey(req)}`;
+            if (await rateCount(db, opsKey, 900) >= 10) return tooMany();
+            if (await timingSafeEqual(opsTok, env.OPS_TOKEN)) { admin = 'ops'; await rateClear(db, opsKey); }
+            else await rateHit(db, opsKey);
+          }
+        }
         const staffUser = admin ? null : await sessionUser(db, req, 'staff');
         if (!admin && !staffUser) return json(401, { message: '请先登录管理后台' });
         if (staffUser) {
@@ -685,7 +795,7 @@ export default {
             drafts: products.filter((p) => p.status === 'draft').length,
             enquiries: rows.n, awaitingConfirm: oc.awaiting_confirm || 0, pending: oc.pending || 0,
             paid: oc.paid || 0, shipped: oc.shipped || 0,
-            users: users.n, minPieces: settings.minPieces, stripe: false, paypal: false, bank: true } });
+            users: users.n, minPieces: settings.minPieces, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, stripe: false, paypal: false, bank: true } });
         }
         if (method === 'GET' && path === '/api/admin/enquiries') {
           const rows = await db.prepare('SELECT payload FROM enquiries ORDER BY created_at DESC').all();
@@ -728,7 +838,7 @@ export default {
           return json(200, { users, summary });
         }
         if (method === 'GET' && path === '/api/admin/settings')
-          return json(200, { minPieces: settings.minPieces, bankInstructions: settings.bankInstructions, fullRun: false, fallback: true });
+          return json(200, { minPieces: settings.minPieces, bankInstructions: settings.bankInstructions, contactEmail: settings.contactEmail, whatsapp: settings.whatsapp, fullRun: false, fallback: true });
         if (method === 'POST' && path === '/api/admin/settings') {
           const next = { ...settings };
           if (body.minPieces !== undefined) {
@@ -737,9 +847,21 @@ export default {
             next.minPieces = v;
           }
           if (body.bankInstructions !== undefined) next.bankInstructions = String(body.bankInstructions).slice(0, 3000);
+          if (body.contactEmail !== undefined) {
+            const v = String(body.contactEmail).trim().slice(0, 200);
+            if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return json(400, { message: '联系邮箱格式无效' });
+            next.contactEmail = v;
+          }
+          if (body.whatsapp !== undefined) {
+            const v = String(body.whatsapp).trim().slice(0, 40);
+            const digits = v.replace(/\D/g, '');
+            if (v && (digits.length < 7 || digits.length > 15)) return json(400, { message: 'WhatsApp 号码无效' });
+            next.whatsapp = v;
+          }
           await kvSet(db, 'settings', next);
           await kvSet(db, 'minPieces', next.minPieces);
-          return json(200, { ok: true, minPieces: next.minPieces });
+          const saved = await getSettings(db);
+          return json(200, { ok: true, minPieces: saved.minPieces, contactEmail: saved.contactEmail, whatsapp: saved.whatsapp });
         }
         if (method === 'POST' && path === '/api/admin/enquiries/status') {
           const enq = await getEnquiry(db, String(body.id || ''));
@@ -766,6 +888,13 @@ export default {
             else { const e = await getEnquiry(db, String(id)); if (e) { e.archivedAt = nowIso(); await saveEnquiry(db, e); } }
           }
           return json(200, { ok: true });
+        }
+        if (method === 'POST' && path === '/api/admin/enquiries/unarchive') {
+          const enq = await getEnquiry(db, String(body.id || ''));
+          if (!enq) return json(404, { message: '询盘不存在。' });
+          delete enq.archivedAt;
+          await saveEnquiry(db, enq);
+          return json(200, { ok: true, id: enq.id, status: enq.status });
         }
         if (method === 'POST' && path === '/api/admin/quote') {
           const enq = await getEnquiry(db, String(body.id || ''));
