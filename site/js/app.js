@@ -247,12 +247,14 @@
     var c = state.contact || {};
     return 'WhatsApp: ' + (c.whatsapp || '+86 19857119953') + (c.email ? ' · ' + c.email : '') + ' · offcutwholesale.com';
   }
+  var WA_ICON = '<svg class="fc-ic fc-wa" viewBox="0 0 32 32" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.4 7L4.6 27l5.3-1.7c1.8 1 3.9 1.5 6.1 1.5 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm0 21.6c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4 1.3 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.7-1.7-5.8C5.5 9.5 10.2 4.8 16 4.8s10.5 4.7 10.5 10.5S21.8 24.6 16 24.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.9-1.7-2.2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1 2.9 1.2 3.1c.1.2 2 3.2 4.9 4.4.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4z"/></svg>';
+  var MAIL_ICON = '<svg class="fc-ic" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>';
   function applyContact() {
     var c = state.contact || {};
     var wa = document.getElementById('footerWa');
-    if (wa && c.whatsappDigits) { wa.href = 'https://wa.me/' + c.whatsappDigits; wa.textContent = 'WhatsApp: ' + (c.whatsapp || c.whatsappDigits); }
+    if (wa && c.whatsappDigits) { wa.href = 'https://wa.me/' + c.whatsappDigits; wa.innerHTML = WA_ICON + '<span>' + esc(c.whatsapp || c.whatsappDigits) + '</span>'; }
     var em = document.getElementById('footerEmail');
-    if (em && c.email) { em.href = 'mailto:' + c.email; em.textContent = c.email; }
+    if (em && c.email) { em.href = 'mailto:' + c.email; em.innerHTML = MAIL_ICON + '<span>' + esc(c.email) + '</span>'; }
     var fl = document.querySelector('.wa-float');
     if (fl && c.whatsappDigits) fl.href = 'https://wa.me/' + c.whatsappDigits;
   }
