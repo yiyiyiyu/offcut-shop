@@ -584,7 +584,7 @@
   function pollAdmin() {
     if (!state.auth.admin) return Promise.resolve();
     var tab = state.route.param;
-    if (['overview', 'products', 'orders', 'enquiries', 'users', 'logs'].indexOf(tab) < 0) return Promise.resolve();
+    if (['overview', 'products', 'orders', 'enquiries', 'users', 'logs', 'sourcing'].indexOf(tab) < 0) return Promise.resolve();
     if (document.querySelector('#modalRoot .modal')) return Promise.resolve();
     var path = '/api/admin/' + tab;
     if (tab === 'orders') {
@@ -1330,6 +1330,7 @@
         audTitle: 'Thinking of starting your own business?',
         audBody: 'You do not need a warehouse of stock to begin. Pick a few styles you believe in and ask us the price on WhatsApp — asking costs nothing. Test small, then scale what sells.',
         audCta: 'Ask a price on WhatsApp',
+        findTitle: 'Can’t find a style?', findBody: 'Send us a photo or description of the style you want — our team will source it and reply with a quote.', findCta: 'Request a style',
         howTitle: 'How ordering works',
         steps: [
           ['Pick styles', 'Add colours and sizes to your enquiry list.'],
@@ -1369,6 +1370,7 @@
         audTitle: '想自己做生意？先问个价。',
         audBody: '不用先囤一仓库货。挑几款你看好的，WhatsApp 问我们价格——问价不要钱，合适再下单。低成本试错，卖动了再放大。',
         audCta: 'WhatsApp 问价格',
+        findTitle: '找不到想要的款？', findBody: '把款式照片或描述发给我们，我们帮你找款并报价。', findCta: '咨询找款',
         howTitle: '下单流程',
         steps: [
           ['选款', '把颜色尺码加入询盘清单。'],
@@ -1408,6 +1410,7 @@
         audTitle: '¿Quieres empezar tu propio negocio?',
         audBody: 'No necesitas un almacén lleno para empezar. Elige unos modelos y pregúntanos el precio por WhatsApp: preguntar no cuesta nada. Prueba en pequeño y escala lo que se vende.',
         audCta: 'Preguntar precio por WhatsApp',
+        findTitle: '¿No encuentras un modelo?', findBody: 'Envíanos una foto o descripción del modelo que buscas. Lo buscamos y te cotizamos.', findCta: 'Buscar un modelo',
         howTitle: 'Cómo pedir',
         steps: [
           ['Elige modelos', 'Añade colores y tallas a tu lista de consulta.'],
@@ -1447,6 +1450,7 @@
         audTitle: 'Envie de lancer votre affaire ?',
         audBody: 'Pas besoin d’un entrepôt plein pour commencer. Choisissez quelques modèles et demandez-nous le prix sur WhatsApp : demander ne coûte rien. Testez petit, développez ce qui marche.',
         audCta: 'Demander un prix sur WhatsApp',
+        findTitle: 'Vous ne trouvez pas un modèle ?', findBody: 'Envoyez-nous une photo ou une description du modèle recherché. Nous le sourçons et vous répondons.', findCta: 'Demander un modèle',
         howTitle: 'Comment commander',
         steps: [
           ['Choisissez', 'Ajoutez coloris et tailles à votre liste de demande.'],
@@ -1532,6 +1536,9 @@
             return '<div class="faq-item"><h3>' + esc(item[0]) + '</h3><p>' + esc(item[1]) + '</p></div>';
           }).join('') +
         '</div></section>' +
+
+            '<section class="market-section"><div class="wb-card find-style-card"><h2>' + esc(copy.findTitle) + '</h2><p>' + esc(copy.findBody) + '</p>' +
+        '<div class="market-actions"><a class="btn btn-accent" href="#/find-style">' + esc(copy.findCta) + '</a></div></div></section>' +
 
       '<section class="cta-band home-cta"><h2>' + esc(copy.audTitle) + '</h2><p>' + esc(copy.audBody) + '</p>' +
         '<div class="market-actions"><a class="btn btn-accent" href="#/regular">' + esc(t('home.ctaPrimary')) + '</a>' +
@@ -1882,13 +1889,13 @@
 
   var adminTabs = {
     overview: '运营概览',
-    products: '商品管理', upload: '上架商品', enquiries: '批发询盘',
+    products: '商品管理', upload: '上架商品', enquiries: '批发询盘', sourcing: '找款咨询',
     orders: '订单管理', users: '用户管理', logs: '操作记录', security: '账号安全'
   };
 
   function loadAdmin(force) {
     if (state.mode !== 'api' || state.route.name !== 'admin' || !canAdmin()) return Promise.resolve();
-    if (isStaff() && ['products', 'upload', 'preview'].indexOf(state.route.param) < 0) { location.hash = '#/admin/products'; return Promise.resolve(); }
+    if (isStaff() && ['products', 'upload', 'preview', 'sourcing'].indexOf(state.route.param) < 0) { location.hash = '#/admin/products'; return Promise.resolve(); }
     var tab = state.route.param;
     if (tab !== 'preview' && !Object.prototype.hasOwnProperty.call(adminTabs, tab)) return Promise.resolve();
     var admin = state.admin;
@@ -2007,6 +2014,28 @@
 
   function adminRecords(tab) {
     var rows = state.admin.records[tab] || [];
+    if (tab === 'sourcing') {
+      var srNames = { new: '待处理', searching: '寻找中', found: '已找到', notfound: '未找到', closed: '已关闭' };
+      if (!rows.length) return '<p class="wb-empty">暂无找款咨询</p>';
+      return rows.map(function (x) {
+        var thread = (x.messages || []).map(function (m) {
+          return '<div class="sr-msg ' + (m.sender === 'customer' ? 'me' : 'them') + '"><b>' + esc(m.sender === 'customer' ? '客户' : (m.sender === 'staff' ? '上货员' : '管理者')) + '</b><p>' + esc(m.text) + '</p><span class="small muted">' + esc(String(m.time || '').slice(0, 16).replace('T', ' ')) + '</span></div>';
+        }).join('');
+        return '<article class="wb-card sr-admin-item"><div class="sr-head"><b>' + esc(x.id) + '</b><span class="sr-status st-' + esc(x.status) + '">' + esc(srNames[x.status] || x.status) + '</span>' +
+          '<span class="small muted">' + esc(x.customer) + ' · ' + esc(String(x.createdAt || '').slice(0, 16).replace('T', ' ')) + '</span></div>' +
+          (x.image ? '<p><img class="sr-thumb" src="' + mediaUrl(x.image) + '" alt=""></p>' : '') +
+          '<p>' + esc(x.description) + '</p>' +
+          '<p class="small muted">' + esc(['品类 ' + (x.category || '-'), '数量 ' + (x.qty || '-'), '目标价 ' + (x.targetPrice || '-'), 'WhatsApp ' + (x.whatsapp || '-')].join(' · ')) + '</p>' +
+          (x.foundProductId ? '<p>已关联款式：<b>' + esc(x.foundProductId) + '</b></p>' : '') +
+          '<div class="sr-thread">' + thread + '</div>' +
+          '<div class="sr-reply"><input id="srAdminReply-' + esc(x.id) + '" placeholder="回复客户…"><button type="button" class="wb-tool primary" data-action="sr-reply" data-id="' + esc(x.id) + '">回复</button></div>' +
+          '<div class="wb-toolbar"><input id="srProduct-' + esc(x.id) + '" placeholder="已上架款号，如 RG-CT313A" value="' + esc(x.foundProductId || '') + '">' +
+          '<button type="button" class="wb-tool" data-action="sr-status" data-id="' + esc(x.id) + '" data-val="searching">寻找中</button>' +
+          '<button type="button" class="wb-tool primary" data-action="sr-status" data-id="' + esc(x.id) + '" data-val="found">已找到（关联款号）</button>' +
+          '<button type="button" class="wb-tool" data-action="sr-status" data-id="' + esc(x.id) + '" data-val="notfound">未找到</button>' +
+          '<button type="button" class="wb-tool" data-action="sr-status" data-id="' + esc(x.id) + '" data-val="closed">关闭</button></div></article>';
+      }).join('');
+    }
     if (tab === 'enquiries') {
       var trash = Boolean(state.admin.enquiryTrash);
       var toolbar = '<div class="wb-toolbar"><button class="wb-tool" data-action="enquiry-trash">' +
@@ -2330,6 +2359,50 @@
     });
   }
 
+  function srStatusLabel(st) {
+    var zh = state.lang === 'zh';
+    return { new: zh ? '待处理' : 'New', searching: zh ? '寻找中' : 'Searching', found: zh ? '已找到' : 'Found', notfound: zh ? '未找到' : 'Not found', closed: zh ? '已关闭' : 'Closed' }[st] || st;
+  }
+  function loadStyleRequests() {
+    return api('GET', '/api/style-requests').then(function (r) {
+      if (r.status !== 200) return;
+      state.styleRequests = { list: r.data.requests || [], loaded: true };
+      if (state.route.name === 'find-style') render(true);
+    }).catch(function () {});
+  }
+  function viewFindStyle() {
+    var zh = state.lang === 'zh';
+    var L = zh ? { title: '咨询找款', sub: '网站上没有的款？把照片或描述发给我们，管理者/上货员会帮你找款并回复报价。', desc: '款式描述（必填）：品类、版型、面料、颜色、细节…', img: '款式图片（可选，JPG/PNG/WebP，3MB 内）', cat: '品类（可选）', qty: '预计数量（件）', price: '目标价（可选）', wa: 'WhatsApp 号（可选，方便我们联系你）', submit: '提交找款咨询', mine: '我的找款咨询', empty: '还没有找款咨询。', replyPh: '补充留言…', send: '发送', found: '已找到对应款式', view: '查看款式', ok: '已提交，我们会尽快找款并回复。' }
+      : { title: 'Request a style', sub: 'Can’t find it on the site? Send a photo or description — our team will source it and reply with a quote.', desc: 'Describe the style (required): category, fit, fabric, colours, details…', img: 'Style photo (optional, JPG/PNG/WebP, under 3MB)', cat: 'Category (optional)', qty: 'Estimated quantity (pcs)', price: 'Target price (optional)', wa: 'WhatsApp number (optional)', submit: 'Submit request', mine: 'My style requests', empty: 'No style requests yet.', replyPh: 'Add a message…', send: 'Send', found: 'Matching style found', view: 'View style', ok: 'Submitted — we will source it and reply soon.' };
+    var sr = state.styleRequests || { list: [], loaded: false };
+    if (!sr.loaded) loadStyleRequests();
+    var cats = [];
+    (state.products || []).forEach(function (x) { if (x.category && cats.indexOf(x.category) < 0) cats.push(x.category); });
+    var form = '<section class="wb-card"><h2>' + esc(L.title) + '</h2><p class="muted">' + esc(L.sub) + '</p>' +
+      '<div class="sr-form"><label>' + esc(L.desc) + '<textarea id="srDesc" rows="4" maxlength="2000"></textarea></label>' +
+      '<label>' + esc(L.img) + '<input type="file" id="srImageFile" accept="image/jpeg,image/png,image/webp"></label>' +
+      (state.srImage ? '<p><img class="sr-preview" src="' + state.srImage + '" alt=""></p>' : '') +
+      '<div class="sr-grid"><label>' + esc(L.cat) + '<input id="srCategory" list="srCats"><datalist id="srCats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></label>' +
+      '<label>' + esc(L.qty) + '<input id="srQty" type="number" min="0"></label>' +
+      '<label>' + esc(L.price) + '<input id="srTargetPrice" type="text"></label>' +
+      '<label>' + esc(L.wa) + '<input id="srWhatsapp" type="tel"></label></div>' +
+      '<p><button type="button" class="btn btn-accent" data-action="sr-submit">' + esc(L.submit) + '</button></p></div></section>';
+    var mine = '<section class="wb-card"><h2>' + esc(L.mine) + '</h2>' + (sr.list.length ? sr.list.map(function (x) {
+      var thread = (x.messages || []).map(function (m) {
+        return '<div class="sr-msg ' + (m.sender === 'customer' ? 'me' : 'them') + '"><b>' + esc(m.sender === 'customer' ? (zh ? '我' : 'Me') : 'OFFCUT') + '</b><p>' + esc(m.text) + '</p><span class="small muted">' + esc(String(m.time || '').slice(0, 16).replace('T', ' ')) + '</span></div>';
+      }).join('');
+      return '<article class="sr-item"><div class="sr-head"><b>' + esc(x.id) + '</b><span class="sr-status st-' + esc(x.status) + '">' + esc(srStatusLabel(x.status)) + '</span></div>' +
+        (x.image ? '<p><img class="sr-thumb" src="' + mediaUrl(x.image) + '" alt=""></p>' : '') +
+        '<p>' + esc(x.description) + '</p>' +
+        '<p class="small muted">' + esc([x.category, x.qty ? (x.qty + ' pcs') : '', x.targetPrice].filter(Boolean).join(' · ')) + '</p>' +
+        (x.status === 'found' && x.foundProductId ? '<p class="sr-found">' + esc(L.found) + '：<a href="#/product/' + esc(x.foundProductId) + '">' + esc(x.foundProductId) + ' · ' + esc(L.view) + '</a></p>' : '') +
+        '<div class="sr-thread">' + thread + '</div>' +
+        (x.status !== 'closed' ? '<div class="sr-reply"><input id="srReply-' + esc(x.id) + '" placeholder="' + esc(L.replyPh) + '"><button type="button" class="wb-tool" data-action="sr-customer-reply" data-id="' + esc(x.id) + '">' + esc(L.send) + '</button></div>' : '') +
+        '</article>';
+    }).join('') : '<p class="muted">' + esc(L.empty) + '</p>') + '</section>';
+    return '<div class="wrap">' + form + mine + '</div>';
+  }
+
   function viewNotifications() {
     var L = state.lang === 'zh' ? { title: '通知', empty: '暂无通知。报价、订单确认、发货等动态会出现在这里，同时也会通过邮件和 WhatsApp 提醒你。', view: '查看我的订单', wa: 'WhatsApp 联系商家' }
       : state.lang === 'es' ? { title: 'Avisos', empty: 'Sin avisos todavía. Presupuestos, confirmaciones y envíos aparecerán aquí y también por correo y WhatsApp.', view: 'Ver mis pedidos', wa: 'WhatsApp' }
@@ -2436,6 +2509,9 @@
       esc((state.auth.customerName ? state.auth.customerName + ' · ' : '') + state.auth.customer) + '</p></div><button type="button" class="btn btn-ghost" data-action="logout" data-role="customer">' +
       esc(customerCopy[state.lang].logout) + '</button></div>' +
       (state.account.error ? '<p role="alert">' + esc(state.account.error) + '</p>' : '') +
+      '<section class="wb-card find-style-card"><h2>' + esc(isZh ? '咨询找款' : 'Style requests') + '</h2><p class="muted">' +
+        esc(isZh ? '网站上没有的款，把照片或描述发给我们，我们帮你找并报价。' : 'Send a photo or description of a style we don’t list yet — we will source it and quote.') +
+        '</p><p><a class="btn btn-accent" href="#/find-style">' + esc(isZh ? '去咨询找款' : 'Request a style') + '</a></p></section>' +
       '<div class="account-grid"><div><section class="wb-card"><h2>' + esc(isZh ? '我的询盘与报价单' : 'Quotes & enquiries') + '</h2>' +
       (quotes || '<p class="muted">' + esc(isZh ? '暂无询盘或报价单。' : 'No enquiries yet.') + '</p>') + '</section><section class="wb-card"><h2>' + esc(isZh ? '我的订单' : 'Orders') + '</h2>' +
       (orders || '<p class="muted">' + esc(isZh ? '暂无订单。' : 'No orders yet.') + '</p>') + '</section></div>' + passwordForm('customer') + '</div></section>';
@@ -2534,6 +2610,7 @@
       ['drafts', '草稿', '#/admin/products'],
       ['offSale', '已下架', '#/admin/products'],
       ['enquiries', '待处理询盘', '#/admin/enquiries'],
+      ['sourcingNew', '待处理找款', '#/admin/sourcing'],
       ['awaitingConfirm', '待确认订单', '#/admin/orders'],
       ['pending', '待付款订单', '#/admin/orders'],
       ['paid', '待发货订单', '#/admin/orders'],
@@ -2606,7 +2683,7 @@
   function viewAdmin(tab) {
     if (!canAdmin()) return authView('admin');
     if (tab !== 'preview' && !Object.prototype.hasOwnProperty.call(adminTabs, tab)) return notFound();
-    var nav = Object.keys(adminTabs).filter(function (key) { return !isStaff() || key === 'products' || key === 'upload'; }).map(function (key) {
+    var nav = Object.keys(adminTabs).filter(function (key) { return !isStaff() || key === 'products' || key === 'upload' || key === 'sourcing'; }).map(function (key) {
       return '<a href="#/admin/' + key + '"' + (tab === key ? ' aria-current="page"' : '') + '>' + adminTabs[key] + '</a>';
     }).join('');
     var content;
@@ -3243,7 +3320,7 @@
     }
     var html;
     if (adminPage && r.name !== 'admin') html = notFound();
-    else if (!adminPage && ['account','orders','enquiry','notifications'].indexOf(r.name) >= 0 && !state.auth.customer) html = authView('customer');
+    else if (!adminPage && ['account','orders','enquiry','notifications','find-style'].indexOf(r.name) >= 0 && !state.auth.customer) html = authView('customer');
     else switch (r.name) {
       case 'regular':
         if (r.param && previous.param !== r.param) state.filters.regular.category = r.param;
@@ -3257,6 +3334,7 @@
       case 'account':
       case 'orders': html = viewAccount(); break;
       case 'notifications': html = viewNotifications(); break;
+      case 'find-style': html = viewFindStyle(); break;
       default: html = notFound();
     }
     document.body.classList.toggle('admin-mode', adminPage);
@@ -3374,6 +3452,50 @@
       if (action === 'enq-edit-cancel') { cancelEnquiryEdit(); return; }
       if (action === 'clear-enquiry') { clearEnquiry(); return; }
       if (action === 'enquiry-submit') { submitEnquiry(); return; }
+      if (action === 'sr-submit') {
+        var desc = ($('#srDesc') || {}).value || '';
+        if (desc.trim().length < 5) { toast(state.lang === 'zh' ? '请简单描述你想找的款式' : 'Please describe the style', 'warn'); return; }
+        el.disabled = true;
+        api('POST', '/api/style-requests', { description: desc, image: state.srImage || '', category: ($('#srCategory') || {}).value || '', qty: parseInt(($('#srQty') || {}).value, 10) || 0, targetPrice: ($('#srTargetPrice') || {}).value || '', whatsapp: ($('#srWhatsapp') || {}).value || '', lang: state.lang }).then(function (r) {
+          el.disabled = false;
+          if (r.status >= 400) { toast(r.data.message || '提交失败', 'warn'); return; }
+          state.srImage = '';
+          state.styleRequests = { list: [], loaded: false };
+          toast(state.lang === 'zh' ? '已提交，我们会尽快找款并回复。' : 'Submitted — we will source it and reply soon.', 'ok');
+          loadStyleRequests();
+        }).catch(function () { el.disabled = false; });
+        return;
+      }
+      if (action === 'sr-customer-reply') {
+        var input = document.getElementById('srReply-' + el.dataset.id);
+        var text = input ? input.value.trim() : '';
+        if (!text) return;
+        el.disabled = true;
+        api('POST', '/api/style-requests/message', { id: el.dataset.id, text: text }).then(function (r) {
+          el.disabled = false;
+          if (r.status >= 400) { toast(r.data.message || '发送失败', 'warn'); return; }
+          state.styleRequests.loaded = false;
+          loadStyleRequests();
+        }).catch(function () { el.disabled = false; });
+        return;
+      }
+      if (action === 'sr-reply') {
+        var rinput = document.getElementById('srAdminReply-' + el.dataset.id);
+        var rtext = rinput ? rinput.value.trim() : '';
+        if (!rtext) { toast('请输入回复内容', 'warn'); return; }
+        adminAction('POST', '/api/admin/sourcing/reply', { id: el.dataset.id, text: rtext }, el).then(function (result) { if (result) loadAdmin(true); });
+        return;
+      }
+      if (action === 'sr-status') {
+        var body = { id: el.dataset.id, status: el.dataset.val };
+        if (el.dataset.val === 'found') {
+          var pinput = document.getElementById('srProduct-' + el.dataset.id);
+          body.productId = pinput ? pinput.value.trim() : '';
+          if (!body.productId) { toast('请先填写已上架款号', 'warn'); return; }
+        }
+        adminAction('POST', '/api/admin/sourcing/status', body, el).then(function (result) { if (result) loadAdmin(true); });
+        return;
+      }
 
 
       /* workbench */
@@ -3883,6 +4005,13 @@
     });
 
     document.addEventListener('change', function (e) {
+      if (e.target.id === 'srImageFile') {
+        var sf = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!sf) return;
+        fileToDataUrl(sf).then(function (dataUrl) { state.srImage = dataUrl; render(true); }).catch(function (err) { toast(err.message, 'warn'); });
+        return;
+      }
 
       if (e.target.id === 'crAutoAi') {
         state.wb.creator.autoAi = e.target.checked;
