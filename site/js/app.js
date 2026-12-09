@@ -1617,7 +1617,7 @@
             '</p>' +
           '<div class="pd-block"><h3>' + esc(t('product.colourLabel')) + '</h3><div class="swatches">' + dots + '</div></div>' +
           '<div class="pd-block"><h3>' + esc(t('product.sizeRunTitle')) + '</h3>' +
-            '<p class="small muted" style="margin-bottom:12px">' + esc(p.packRule === 'full_run' ? t('product.matrixHint') : t('product.freePackHint', { n: p.minPerVariant || 5 })) + '</p>' +
+            '<p class="small muted" style="margin-bottom:12px">' + esc(p.packRule === 'full_run' ? t('product.matrixHint') : t('product.freePackHint', { n: p.minPerVariant || 5, m: minPieces() })) + '</p>' +
             '<div class="pd-bulk" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">' +
               '<input type="number" min="0" step="1" id="pdBulkQty" class="mx-input" style="width:90px" placeholder="' + (state.lang === 'zh' ? '每码件数' : 'Qty / size') + '">' +
               '<button type="button" class="wb-tool" data-action="pd-fill-all" data-id="' + esc(p.id) + '">' + (state.lang === 'zh' ? '填满所有色码' : 'Fill all colours & sizes') + '</button>' +
