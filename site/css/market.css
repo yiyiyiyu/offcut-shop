@@ -599,3 +599,8 @@ html, body { overflow-x: hidden; }
 .sr-reply { display: flex; gap: 8px; margin-top: 8px; }
 .sr-reply input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
 .sr-found a { font-weight: 600; }
+
+/* footer contact icons */
+.footer-cols a.footer-contact {display:flex; align-items:center; gap:8px}
+.footer-contact .fc-ic {flex:none}
+.footer-contact .fc-wa {color:#1faa55}
