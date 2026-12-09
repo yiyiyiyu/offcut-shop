@@ -84,7 +84,9 @@
     var items = (state.taxonomy && state.taxonomy[group]) || [];
     for (var i = 0; i < items.length; i++) {
       if (items[i].key === key && items[i].labels) {
-        return items[i].labels[state.lang] || items[i].labels.en || key;
+        var lab = items[i].labels[state.lang] || items[i].labels.en;
+        if (lab) return lab;
+        break;
       }
     }
     var v = I.raw(state.lang, 'enums.' + group + '.' + key);
