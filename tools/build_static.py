@@ -64,6 +64,9 @@ UI = {
         "switch": "中文",
         "price": "Price",
         "lead": "Wholesale apparel for boutiques and multi-brand stores.",
+        "forStores": "For boutiques, multi-brand stores and retail shops — mixed batches welcome.",
+        "related": "More in this category",
+        "browseCats": "Browse by category",
     },
     "zh": {
         "collection": "批发款",
@@ -94,6 +97,9 @@ UI = {
         "switch": "EN",
         "price": "价格",
         "lead": "面向买手店与多品牌集合店的批发服饰。",
+        "forStores": "适合买手店、集合店与零售店，支持混批散批。",
+        "related": "同类款",
+        "browseCats": "按品类浏览",
     },
 }
 
@@ -397,7 +403,109 @@ def footer_block(cfg, lang):
 
 # ---------------------------------------------------------------- 商品页
 
-def build_product_page(cfg, taxonomy, product, lang, base):
+CATEGORY_PAGES = {
+    "tshirts": {
+        "slug": "t-shirts",
+        "en": {"h1": "Men's T-Shirts Wholesale",
+               "intro": "Men's T-shirts for wholesale — brushed acid-wash, snow-wash and heavyweight 260gsm cotton tees in oversize and drop-shoulder fits, plus textured old-money long-sleeve tops. Styles your customers can sell plain or print on. Mixed batches welcome; send an enquiry for pricing."},
+        "zh": {"h1": "男士T恤批发",
+               "intro": "男士T恤批发——磨毛水洗做旧、炒雪花与 260G 重磅纯棉短袖，Oversize 与落肩版型为主，另有老钱风肌理长袖。可纯色直卖也可作印花底版，支持混批散批，价格询盘获取。"},
+    },
+    "hoodies": {
+        "slug": "hoodies",
+        "en": {"h1": "Men's Hoodies Wholesale",
+               "intro": "Heavyweight men's hoodies for wholesale — 380–450gsm brushed and fleece-lined styles in boxy, raglan and classic fits. Built for boutiques and multi-brand stores that sell on fabric weight and hand feel. Mixed batches welcome; send an enquiry for pricing."},
+        "zh": {"h1": "男士卫衣批发",
+               "intro": "男士重磅卫衣批发——380–450G 磨毛与加绒款，短宽、插肩与经典版型齐全。靠克重和手感成交的秋冬走量品类，适合买手店与集合店，支持混批，价格询盘获取。"},
+    },
+    "jackets": {
+        "slug": "jackets",
+        "en": {"h1": "Men's Jackets Wholesale",
+               "intro": "Men's jackets for wholesale — suede-look Harrington and boxy jackets, old-money lapel styles and PU biker jackets. Matte, premium-looking finishes that photograph well and sell on the rail. Enquire for wholesale pricing and size runs."},
+        "zh": {"h1": "男士夹克批发",
+               "intro": "男士夹克批发——麂皮绒哈灵顿与短款夹克、老钱风翻领款、PU 机车夹克。哑光面料显质感、上镜又好卖，批发价格与码段询盘获取。"},
+    },
+    "trousers": {
+        "slug": "trousers",
+        "en": {"h1": "Men's Trousers Wholesale",
+               "intro": "Men's trousers for wholesale — breathable cotton-linen wide-leg pants and sturdy multi-pocket cargo pants. Everyday staples that pair with tees and hoodies all year round. Mixed batches welcome; send an enquiry for pricing."},
+        "zh": {"h1": "男士裤装批发",
+               "intro": "男士裤装批发——透气棉麻阔腿裤与扎实耐穿的多口袋工装裤，全年可搭T恤卫衣的常备款，支持混批散批，价格询盘获取。"},
+    },
+}
+
+HOME_INTRO = {
+    "en": "OFFCUT is a men's clothing wholesale supplier for boutiques, multi-brand stores and retail shops. Our range focuses on two directions: brushed, washed textured fabrics — acid-wash tees and heavyweight brushed hoodies — and old-money quiet luxury, from henley knits to suede-look jackets. Styles are updated fast and sold in flexible mixed batches, so you can test new looks without committing to deep stock in a single style. Browse the public collection, register to see the full catalogue, or send an enquiry and we will quote the styles you pick.",
+    "zh": "OFFCUT 是面向买手店、集合店与零售店的男装批发供应商，主打两大风格：磨毛水洗肌理面料（水洗做旧T恤、重磅磨毛卫衣）与老钱风低调质感（亨利领针织、麂皮绒夹克）。款式更新快、支持灵活混批散批，不用单款压大货也能试新款。先看公开款，注册后可见全部目录，选中款式发询盘即可获取报价。",
+}
+
+def cat_path(cat_key, lang):
+    slug = CATEGORY_PAGES[cat_key]["slug"]
+    return "/zh/collection/{0}/".format(slug) if lang == "zh" else "/collection/{0}/".format(slug)
+
+def cat_nav_html(lang):
+    links = "".join('<a href="{0}">{1}</a>'.format(esc(cat_path(k, lang)), esc(CATEGORY_PAGES[k][lang]["h1"]))
+                    for k in CATEGORY_PAGES)
+    return '<p class="note" style="display:flex;flex-wrap:wrap;gap:16px">{0}: {1}</p>'.format(
+        esc(UI[lang]["browseCats"]), links)
+
+def build_category_page(cfg, taxonomy, products, lang, base, cat_key):
+    info = CATEGORY_PAGES[cat_key][lang]
+    items = [p for p in products if p.get("category") == cat_key]
+    cards = "".join(card_html(cfg, taxonomy, p, lang, base) for p in items) or \
+        '<p class="empty">{0}</p>'.format(esc(UI[lang]["empty"]))
+    path = cat_path(cat_key, lang)
+    canonical = base + path
+    alternates = {"en": base + cat_path(cat_key, "en"), "zh": base + cat_path(cat_key, "zh")}
+    page_title = "{0} — {1}".format(info["h1"], site_brand(cfg)) if lang == "en" else "{0} | {1} 男装批发".format(info["h1"], site_brand(cfg))
+    meta_description = clip(info["intro"], 158)
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": info["h1"],
+        "numberOfItems": len(items),
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1,
+             "url": base + ("/zh/p/{0}/".format(p["id"]) if lang == "zh" else "/p/{0}/".format(p["id"])),
+             "name": title_of(p, lang)}
+            for i, p in enumerate(items[:60])
+        ],
+    }, {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": UI[lang]["home"],
+             "item": base + ("/zh/" if lang == "zh" else "/")},
+            {"@type": "ListItem", "position": 2, "name": UI[lang]["collection"],
+             "item": base + ("/zh/collection/" if lang == "zh" else "/collection/")},
+            {"@type": "ListItem", "position": 3, "name": info["h1"], "item": canonical},
+        ],
+    }]
+    body = """<div class="wrap">
+<div class="crumbs"><a href="{home}">{home_label}</a> / <a href="{list}">{list_label}</a> / <span>{h1}</span></div>
+<h1>{h1}</h1>
+<p class="note" style="max-width:720px">{intro}</p>
+<div class="cards">{cards}</div>
+{catnav}
+<p style="margin-top:10px"><a class="cta" href="/#/enquiry">{enquire} →</a></p>
+</div>""".format(
+        home="/zh/" if lang == "zh" else "/", home_label=esc(UI[lang]["home"]),
+        list="/zh/collection/" if lang == "zh" else "/collection/",
+        list_label=esc(UI[lang]["collection"]), h1=esc(info["h1"]),
+        intro=esc(info["intro"]), cards=cards, catnav=cat_nav_html(lang),
+        enquire=esc(UI[lang]["enquire"]),
+    )
+    return "\n".join([
+        head_block(cfg, lang, page_title, meta_description, canonical, alternates, [], jsonld),
+        "<body>",
+        header_block(lang, base + cat_path(cat_key, "zh" if lang == "en" else "en")),
+        "<main>" + body + "</main>",
+        footer_block(cfg, lang),
+        "</body></html>",
+    ])
+
+
+def build_product_page(cfg, taxonomy, product, lang, base, all_products=None):
     pid = product.get("id", "")
     title = title_of(product, lang)
     description = desc_of(product, lang)
@@ -416,7 +524,10 @@ def build_product_page(cfg, taxonomy, product, lang, base):
     og_image = [image_url(base, lead_image)] if lead_image else []
 
     meta_description = clip(description or "{0} — {1} {2}".format(title, cat_label, zone_label), 158)
-    page_title = "{0} — {1} {2}".format(title, cat_label, site_brand(cfg))
+    if lang == "en":
+        page_title = "{0} Wholesale — Men's {1} Supplier | {2}".format(title, cat_label, site_brand(cfg))
+    else:
+        page_title = "{0} 批发 | {1} 男装批发".format(title, site_brand(cfg))
 
     price = product.get("price") if zone == "tail" else None
     price_text = money(cfg["site"].get("currencySymbol") or "¥", price)
@@ -468,15 +579,24 @@ def build_product_page(cfg, taxonomy, product, lang, base):
             esc(c), esc(s), (n or 0) if is_tail else ("✓" if n else "—")) for c, s, n in size_rows)
         size_table += "</tbody></table>"
 
+    cat_key = product.get("category")
+    related = [p for p in (all_products or []) if p.get("category") == cat_key and p.get("id") != pid][:3]
+    related_html = ""
+    if related:
+        related_html = '<h2 style="margin-top:34px">{0}</h2><div class="cards">{1}</div>'.format(
+            esc(UI[lang]["related"]),
+            "".join(card_html(cfg, taxonomy, p, lang, base) for p in related))
+    cat_link = cat_path(cat_key, lang) if cat_key in CATEGORY_PAGES else ("/zh/collection/" if lang == "zh" else "/collection/")
+
     body = """<div class="wrap">
-<div class="crumbs"><a href="{home}">{home_label}</a> / <a href="{list}">{list_label}</a> / <span>{pid}</span></div>
+<div class="crumbs"><a href="{home}">{home_label}</a> / <a href="{list}">{list_label}</a> / <a href="{cat_link}">{cat_label}</a> / <span>{pid}</span></div>
 <div class="grid">
 <div>{gallery}</div>
 <div>
 <div class="meta-line"><span class="tag{tail_class}">{zone}</span><span>{sku}: {pid}</span></div>
 <h1>{title}</h1>
 {price_html}
-<div class="desc"><p>{desc}</p></div>
+<div class="desc"><p>{desc}</p><p class="note">{for_stores}</p></div>
 {size_table}
 <table class="specs">{specs}</table>
 <p class="note">{exw}</p>
@@ -484,10 +604,13 @@ def build_product_page(cfg, taxonomy, product, lang, base):
 <p class="note"><a href="{list}">← {back}</a></p>
 </div>
 </div>
+{related}
 </div>""".format(
         home="/zh/" if lang == "zh" else "/", home_label=esc(UI[lang]["home"]),
         list="/zh/collection/" if lang == "zh" else "/collection/",
         list_label=esc(UI[lang]["collection"]), pid=esc(pid),
+        cat_link=esc(cat_link), cat_label=esc(cat_label),
+        for_stores=esc(UI[lang]["forStores"]), related=related_html,
         gallery=gallery, tail_class=" tail" if zone == "tail" else "", zone=esc(zone_label),
         sku=esc(UI[lang]["sku"]), title=esc(title),
         price_html='<p class="price">{0}</p>'.format(esc(price_text)) if price_text else "",
@@ -525,7 +648,8 @@ def build_product_page(cfg, taxonomy, product, lang, base):
              "item": base + ("/zh/" if lang == "zh" else "/")},
             {"@type": "ListItem", "position": 2, "name": UI[lang]["collection"],
              "item": base + ("/zh/collection/" if lang == "zh" else "/collection/")},
-            {"@type": "ListItem", "position": 3, "name": title, "item": canonical},
+            {"@type": "ListItem", "position": 3, "name": cat_label, "item": base + cat_link},
+            {"@type": "ListItem", "position": 4, "name": title, "item": canonical},
         ],
     })
 
@@ -573,7 +697,17 @@ def build_list_page(cfg, taxonomy, products, lang, base, zone=None):
         "zh": base + ("/zh" + (path if not path.startswith("/zh") else path[3:])),
     }
 
-    meta_description = clip("{0} — {1} {2}".format(heading, sub, site_brand(cfg)), 158)
+    if zone_name == "regular":
+        page_title = "Men's Clothing Wholesale Collection — {0}".format(site_brand(cfg)) if lang == "en" else "男装批发款 | {0} 男装批发".format(site_brand(cfg))
+        meta_description = clip("Browse men's clothing wholesale styles — brushed tees, heavyweight hoodies, suede-look jackets and trousers. Mixed batches welcome; send an enquiry for pricing." if lang == "en" else "浏览男装批发款式——磨毛T恤、重磅卫衣、麂皮绒夹克与裤装，支持混批散批，价格询盘获取。", 158)
+    elif zone_name is None:
+        heading = "Men's Clothing Wholesale Supplier" if lang == "en" else "男装批发供应商"
+        sub = HOME_INTRO[lang]
+        page_title = "{0} — Men's Clothing Wholesale Supplier | Brushed & Old-Money Menswear".format(site_brand(cfg)) if lang == "en" else "{0} 男装批发供应商 | 磨毛与老钱风男装".format(site_brand(cfg))
+        meta_description = clip(HOME_INTRO[lang], 158)
+    else:
+        page_title = "{0} — {1}".format(heading, site_brand(cfg))
+        meta_description = clip("{0} — {1} {2}".format(heading, sub, site_brand(cfg)), 158)
     jsonld = [{
         "@context": "https://schema.org",
         "@type": "ItemList",
@@ -590,15 +724,17 @@ def build_list_page(cfg, taxonomy, products, lang, base, zone=None):
     body = """<div class="wrap">
 <div class="crumbs"><a href="{home}">{home_label}</a> / <span>{heading}</span></div>
 <h1>{heading}</h1>
-<p class="note" style="max-width:620px">{sub}</p>
+<p class="note" style="max-width:720px">{sub}</p>
 <div class="cards">{cards}</div>
+{catnav}
 </div>""".format(
         home="/zh/" if lang == "zh" else "/", home_label=esc(t["home"]),
         heading=esc(heading), sub=esc(sub), cards=cards,
+        catnav=cat_nav_html(lang) if zone_name in ("regular", None) else "",
     )
 
     return "\n".join([
-        head_block(cfg, lang, "{0} — {1}".format(heading, site_brand(cfg)),
+        head_block(cfg, lang, page_title,
                    meta_description, canonical, alternates, [], jsonld),
         "<body>",
         header_block(lang, base + (path.replace("/zh", "", 1) if lang == "zh" else "/zh" + path)),
@@ -637,7 +773,8 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
     source = (SITE_DIR / "index.html").read_text(encoding="utf-8")
     site_name = site_brand(cfg)
     description = cfg["site"].get("tagline") or UI["en"]["lead"]
-    title = "{0} — {1}".format(site_name, description)
+    title = "{0} — Men's Clothing Wholesale Supplier | Brushed & Old-Money Menswear".format(site_name)
+    description = HOME_INTRO["en"]
 
     links = "".join(
         '<li><a href="/p/{0}/">{1}</a> — {2}</li>'.format(
@@ -646,12 +783,13 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
 
     fallback = """
 <div class="seo-fallback" id="seoFallback">
-  <h1>{title}</h1>
+  <h1>Men's Clothing Wholesale Supplier — {brand}</h1>
   <p>{desc}</p>
+  {catnav}
   <ul>{links}</ul>
 </div>
 <script>try{{var n=document.getElementById('seoFallback');if(n&&window.requestAnimationFrame){{n.style.display='none';}}}}catch(e){{}}</script>
-""".format(title=esc(title), desc=esc(description), links=links)
+""".format(brand=esc(site_name), desc=esc(description), links=links, catnav=cat_nav_html("en"))
 
     source = source.replace('<script src="js/app.js"></script>',
                             '<script src="/js/data.js"></script>\n<script src="js/app.js"></script>')
@@ -689,7 +827,7 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
                     '<meta name="description" content="{0}">'.format(esc(clip(description, 158))),
                     source, count=1)
     source = source.replace("</head>", head_extra + "</head>", 1)
-    source = source.replace('<main id="app"></main>', '<main id="app">' + fallback + "</main>", 1)
+    source = re.sub(r'(<main id="app">)', lambda m: m.group(1) + fallback, source, count=1)
 
     (out_dir / "index.html").write_text(source, encoding="utf-8")
 
@@ -744,6 +882,13 @@ def write_sitemap(base, products, out_dir):
     entry("/zh/", {"en": base + "/", "zh-CN": base + "/zh/"}, "1.0", "daily")
     entry("/collection/", {"en": base + "/collection/", "zh-CN": base + "/zh/collection/"}, "0.9", "daily")
     entry("/zh/collection/", {"en": base + "/collection/", "zh-CN": base + "/zh/collection/"}, "0.9", "daily")
+    for cat_key, info in CATEGORY_PAGES.items():
+        entry("/collection/{0}/".format(info["slug"]),
+              {"en": base + "/collection/{0}/".format(info["slug"]),
+               "zh-CN": base + "/zh/collection/{0}/".format(info["slug"])}, "0.85", "daily")
+        entry("/zh/collection/{0}/".format(info["slug"]),
+              {"en": base + "/collection/{0}/".format(info["slug"]),
+               "zh-CN": base + "/zh/collection/{0}/".format(info["slug"])}, "0.85", "daily")
     entry("/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     entry("/zh/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     for p in products:
@@ -827,7 +972,7 @@ def main():
             target = out_dir / ("zh/p/{0}".format(pid) if lang == "zh" else "p/{0}".format(pid))
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(
-                build_product_page(cfg, taxonomy, product, lang, base), encoding="utf-8")
+                build_product_page(cfg, taxonomy, product, lang, base, products), encoding="utf-8")
 
     # 清掉已下架/已删除商品的旧页面
     keep = {p["id"] for p in products}
@@ -846,6 +991,14 @@ def main():
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(
                 build_list_page(cfg, taxonomy, products, lang, base, zone), encoding="utf-8")
+
+    for lang in LANGS:
+        for cat_key in CATEGORY_PAGES:
+            folder = ("zh/collection/" if lang == "zh" else "collection/") + CATEGORY_PAGES[cat_key]["slug"] + "/"
+            target = out_dir / folder
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "index.html").write_text(
+                build_category_page(cfg, taxonomy, products, lang, base, cat_key), encoding="utf-8")
 
     patch_index(cfg, taxonomy, products, base, out_dir)
     if args.export:
