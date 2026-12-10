@@ -30,7 +30,6 @@
           ],
           "images": {
             "main": "products/outerwear/RG-A188A0/caramel/01_ed5cd7.jpg",
-            "outline": "",
             "details": []
           }
         },
@@ -48,7 +47,6 @@
           ],
           "images": {
             "main": "products/outerwear/RG-A188A0/white/01_38ff28.jpg",
-            "outline": "",
             "details": []
           }
         },
@@ -66,7 +64,6 @@
           ],
           "images": {
             "main": "products/outerwear/RG-A188A0/black/01_cd75e1.jpg",
-            "outline": "",
             "details": []
           }
         },
@@ -84,7 +81,6 @@
           ],
           "images": {
             "main": "products/outerwear/RG-A188A0/indigo/01_406105.jpg",
-            "outline": "",
             "details": []
           }
         },
@@ -102,7 +98,6 @@
           ],
           "images": {
             "main": "products/outerwear/RG-A188A0/red/01_1958d4.jpg",
-            "outline": "",
             "details": []
           }
         },
@@ -120,7 +115,6 @@
           ],
           "images": {
             "main": "products/outerwear/RG-A188A0/brick_red/01_f32a22.jpg",
-            "outline": "",
             "details": []
           }
         }
@@ -138,19 +132,28 @@
       ],
       "listing": {
         "description": {
-          "zh": "融合中式盘扣与运动条纹的复古立领夹克。",
-          "en": "A retro stand-collar jacket blending Chinese frog buttons with sporty stripes.",
+          "zh": "复古盘扣立领夹克，中式元素辨识度高，挂店里很抓眼，6 色，M–L 码，欢迎批发询盘。",
+          "en": "Vintage frog-button stand-collar jacket — a distinctive Chinese-inspired design that stands out on the rail. 6 colours, sizes M–L. Wholesale enquiries welcome.",
           "es": "Chaqueta retro de cuello alto que combina botones chinos con rayas deportivas.",
           "fr": "Veste rétro col montant mêlant boutons-paons chinois et rayures sportives."
         }
       },
-      "coverImage": "products/outerwear/RG-A188A0/cover_39beb3a3.jpg",
+      "coverImage": "products/outerwear/RG-A188A0/caramel/01_ed5cd7.jpg",
       "visibility": "public",
       "priceVisibility": "hidden",
       "packRule": "free",
       "minPerVariant": 5,
       "priceTiers": [],
-      "manufacturer": ""
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "featured": false,
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "",
+      "leadTime": "",
+      "updatedAt": "2026-12-10T14:50:15+00:00"
     },
     {
       "id": "RG-TS260A",
@@ -164,8 +167,8 @@
       },
       "listing": {
         "description": {
-          "zh": "260g 精梳棉重磅面料，大落肩、圆筒无缝版型，全球街头热销款。供应商标注棉 96% 以上（待样品确认）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
-          "en": "260gsm combed cotton with drop shoulders and a seamless tubular body — a proven global streetwear staple. Supplier-listed 96%+ cotton (to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
+          "zh": "260g 重磅纯棉落肩 Oversize 短袖T恤，年轻男装店的走量基础款，8 色可选，支持混批散批，批发询盘获取价格。",
+          "en": "260gsm heavyweight cotton tee with drop shoulders and an oversize silhouette — the current best-selling blank for young men's stores. 8 colours. Wholesale supply with flexible mixed batches.",
           "es": "Algodón peinado 260gsm, hombro caído y cuerpo tubular sin costuras: un básico streetwear probado en todo el mundo. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
           "fr": "Coton peigné 260gsm, épaules tombantes et corps tubulaire sans couture : un essentiel streetwear mondial. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
         }
@@ -458,7 +461,8 @@
       "addedAt": "2026-12-08T08:02:24+00:00",
       "totalStock": 4800,
       "featured": true,
-      "manufacturer": ""
+      "manufacturer": "",
+      "updatedAt": "2026-12-10T14:49:48+00:00"
     },
     {
       "id": "RG-LP210A",
@@ -472,8 +476,8 @@
       },
       "listing": {
         "description": {
-          "zh": "棉麻透气阔腿裤，抽绳腰头，四季好卖的休闲基础款。供应商标注棉麻（待样品确认比例）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
-          "en": "Breathable cotton-linen wide-leg pants with drawstring waist — a year-round warm-weather staple. Supplier-listed cotton-linen (blend ratio to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
+          "zh": "棉麻抽绳阔腿直筒长裤，透气宽松，夏季男装店走量款，11 色可选，可混批，价格询盘获取。",
+          "en": "Cotton-linen drawstring wide-leg pants — breathable, relaxed, and an easy summer seller for menswear stores. 11 colours. Mixed-batch wholesale, enquire for pricing.",
           "es": "Pantalón ancho transpirable de algodón y lino con cintura de cordón, básico de clima cálido todo el año. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
           "fr": "Pantalon large respirant coton-lin à taille cordon, essentiel des climats chauds toute l’année. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
         }
@@ -865,7 +869,7 @@
       "addedAt": "2026-12-08T08:02:25+00:00",
       "totalStock": 6600,
       "featured": true,
-      "updatedAt": "2026-12-09T05:28:41+00:00",
+      "updatedAt": "2026-12-10T14:50:18+00:00",
       "manufacturer": ""
     },
     {
@@ -880,8 +884,8 @@
       },
       "listing": {
         "description": {
-          "zh": "直筒阔腿多口袋工装裤，中高腰拉链门襟，美式复古工装风。供应商标注纯棉（待样品确认）。EXW 价格面议，WhatsApp 询价快速回复。低门槛混批，灵活配货。",
-          "en": "Straight wide-leg cargo pants with multi-pocket utility styling, mid-high waist and zip fly. Supplier-listed 100% cotton (to confirm on sample). EXW price on enquiry — message us on WhatsApp for our fastest quote. Low minimums, mixed batches welcome.",
+          "zh": "美式复古多口袋直筒工装裤，斜纹布扎实耐穿，搭T恤卫衣全年可卖，批发常备款。",
+          "en": "Multi-pocket straight-leg cargo pants in sturdy twill. Utility styling that pairs with tees and hoodies year-round — a dependable wholesale staple.",
           "es": "Pantalón cargo recto de pierna ancha con múltiples bolsillos, tiro medio-alto y bragueta con cremallera. EXW a consultar por WhatsApp, respuesta rápida. Mínimos bajos, lotes mixtos bienvenidos.",
           "fr": "Pantalon cargo droit à jambe large, multi-poches, taille mi-haute et braguette zippée. Prix EXW sur demande via WhatsApp, réponse rapide. Minimums bas, lots mixtes bienvenus."
         }
@@ -1058,7 +1062,7 @@
       "addedAt": "2026-12-08T08:04:05+00:00",
       "totalStock": 2800,
       "featured": true,
-      "updatedAt": "2026-12-09T05:28:43+00:00",
+      "updatedAt": "2026-12-10T14:50:20+00:00",
       "manufacturer": ""
     },
     {
@@ -1073,8 +1077,8 @@
       },
       "listing": {
         "description": {
-          "zh": "450G 重磅加绒连帽卫衣，宽松版型、大帽设计，纯色无标。散批混批，WhatsApp 询价。",
-          "en": "450gsm heavyweight fleece-lined hoodie with a roomy hood and relaxed fit. Plain, no logos. Mixed small batches welcome — ask on WhatsApp.",
+          "zh": "450G 重磅加绒连帽卫衣，冬季最厚克重，内里加绒保暖，罗纹收口扎实，6 色，秋冬批发必备款。",
+          "en": "450gsm fleece-lined hoodie — our heaviest winter weight. Warm brushed interior, sturdy ribbed trims, 6 colours. A cold-season staple for wholesale buyers.",
           "es": "450gsm heavyweight fleece-lined hoodie with a roomy hood and relaxed fit. Plain, no logos. Mixed small batches welcome — ask on WhatsApp.",
           "fr": "450gsm heavyweight fleece-lined hoodie with a roomy hood and relaxed fit. Plain, no logos. Mixed small batches welcome — ask on WhatsApp."
         }
@@ -1301,7 +1305,7 @@
       "addedAt": "2026-12-08T13:10:21+00:00",
       "totalStock": 3600,
       "featured": true,
-      "updatedAt": "2026-12-10T14:17:30+00:00",
+      "updatedAt": "2026-12-10T14:49:59+00:00",
       "manufacturer": ""
     },
     {
@@ -1316,8 +1320,8 @@
       },
       "listing": {
         "description": {
-          "zh": "PU 皮棒球领机车夹克，修身版型，薄款/加棉/加绒三种厚度可选。散批混批，WhatsApp 询价。",
-          "en": "PU leather baseball-collar biker jacket with a slim fit. Three thickness options: light, padded, fleece-lined. Mixed small batches welcome — ask on WhatsApp.",
+          "zh": "PU 皮棒球领机车夹克，拉链门襟，年轻男装店好卖的外套款，有皮衣气场、无真皮价格。",
+          "en": "PU leather biker jacket with baseball collar and zip front. A sharp, easy-to-sell outerwear piece for young men's stores — no real-leather price tag, full street presence.",
           "es": "PU leather baseball-collar biker jacket with a slim fit. Three thickness options: light, padded, fleece-lined. Mixed small batches welcome — ask on WhatsApp.",
           "fr": "PU leather baseball-collar biker jacket with a slim fit. Three thickness options: light, padded, fleece-lined. Mixed small batches welcome — ask on WhatsApp."
         }
@@ -1380,7 +1384,7 @@
       "totalStock": 600,
       "featured": true,
       "manufacturer": "",
-      "updatedAt": "2026-12-10T14:17:33+00:00"
+      "updatedAt": "2026-12-10T14:50:09+00:00"
     },
     {
       "id": "RG-TS523A",
@@ -1394,8 +1398,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "水洗做旧 Oversize 纯棉T恤，宽松街头版型，每件水洗纹理略有不同，复古感强。可混码混色散批，价格询盘获取。",
+          "en": "Oversize acid-wash cotton T-shirt in a relaxed streetwear fit. The washed finish gives every piece a slightly unique vintage tone. Mixed sizes and colours in one batch — enquire for wholesale pricing.",
           "es": "",
           "fr": ""
         }
@@ -1474,7 +1478,7 @@
       "coverImage": "/media/A209FBDD414DDBD9D",
       "status": "on_sale",
       "addedAt": "2026-12-09T17:30:30+00:00",
-      "updatedAt": "2026-12-10T14:17:08+00:00",
+      "updatedAt": "2026-12-10T14:49:45+00:00",
       "totalStock": 500,
       "manufacturer": ""
     },
@@ -1490,8 +1494,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "260G 重磅炒雪花水洗纯色落肩T恤，棉质厚实、水洗后不易变形，可纯色直卖也可作印花底版，欢迎批发询盘。",
+          "en": "260gsm heavyweight snow-wash plain tee with drop shoulders. Dense cotton jersey that keeps its shape after washing — a blank-canvas style stores can sell plain or print on. Wholesale enquiries welcome.",
           "es": "",
           "fr": ""
         }
@@ -1565,7 +1569,7 @@
       "coverImage": "/media/A2689FA26CD78F701",
       "status": "on_sale",
       "addedAt": "2026-12-09T17:40:47+00:00",
-      "updatedAt": "2026-12-10T14:17:05+00:00",
+      "updatedAt": "2026-12-10T14:49:43+00:00",
       "totalStock": 600,
       "manufacturer": ""
     },
@@ -1581,8 +1585,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "男士磨毛水洗做旧纯棉短袖T恤，面料柔软带复古褪色感，18 色可选，S–3XL。街头风基础款，适合买手店与集合店散批拿货，价格询盘获取。",
+          "en": "Men's brushed acid-wash cotton T-shirt with a soft, worn-in hand feel and vintage faded finish. 18 colours, sizes S–3XL. A proven streetwear basic for boutiques and multi-brand stores — mixed-batch wholesale, send an enquiry for pricing.",
           "es": "",
           "fr": ""
         }
@@ -2217,7 +2221,7 @@
       "coverImage": "/media/ACC15CAB707F7A041",
       "status": "on_sale",
       "addedAt": "2026-12-09T17:41:11+00:00",
-      "updatedAt": "2026-12-10T14:17:02+00:00",
+      "updatedAt": "2026-12-10T14:49:40+00:00",
       "totalStock": 10800,
       "manufacturer": ""
     },
@@ -2233,8 +2237,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "细绒肌理针织小V领长袖上衣，绒感表面柔软亲肤，老钱风配色，批发价格与码段询盘获取。",
+          "en": "Textured velour-feel knit long-sleeve top with a small V henley neckline. Soft brushed surface, old-money colour palette. Enquire for wholesale pricing and size runs.",
           "es": "",
           "fr": ""
         }
@@ -2408,7 +2412,7 @@
       "coverImage": "/media/A7DAD9EAF1A62B48C",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:19:29+00:00",
-      "updatedAt": "2026-12-10T14:17:14+00:00",
+      "updatedAt": "2026-12-10T14:49:53+00:00",
       "totalStock": 2400
     },
     {
@@ -2423,8 +2427,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "250g 重磅纯棉亨利领长袖T恤，三粒扣门襟，老钱风低调质感，6 个低饱和色，秋冬男装店叠穿走量款。",
+          "en": "250gsm heavyweight cotton henley with a three-button placket — quiet-luxury old-money styling in a substantial jersey. 6 muted colours, a strong autumn layering piece for menswear stores.",
           "es": "",
           "fr": ""
         }
@@ -2688,7 +2692,7 @@
       "coverImage": "/media/A1CD1D0F0FAE014E7",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:19:52+00:00",
-      "updatedAt": "2026-12-10T14:17:11+00:00",
+      "updatedAt": "2026-12-10T14:49:51+00:00",
       "totalStock": 4200
     },
     {
@@ -2703,8 +2707,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "400G 磨毛重磅宽松连帽卫衣，短宽版型，磨毛棉面哑光高级，靠面料手感成交的款，6 色可选，欢迎批发询盘。",
+          "en": "400gsm brushed heavyweight hoodie in a boxy cropped fit. Dense brushed cotton with a premium matte surface — built for stores that sell on fabric feel. 6 colours, wholesale enquiries welcome.",
           "es": "",
           "fr": ""
         }
@@ -2944,7 +2948,7 @@
       "coverImage": "/media/ACAB2ACD4696D5469",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:20:43+00:00",
-      "updatedAt": "2026-12-10T14:17:16+00:00",
+      "updatedAt": "2026-12-10T14:49:55+00:00",
       "totalStock": 3600
     },
     {
@@ -2959,8 +2963,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "380g 重磅插肩袖连帽卫衣，胸前极简设计，重磅棉质抓绒，肩部宽松，年轻男装日常款。",
+          "en": "380gsm raglan-sleeve hoodie with a clean minimal chest. Heavyweight cotton fleece, relaxed through the shoulder — an easy everyday hoodie for young menswear ranges.",
           "es": "",
           "fr": ""
         }
@@ -3134,7 +3138,7 @@
       "coverImage": "/media/A480403BCE00A42CB",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:20:48+00:00",
-      "updatedAt": "2026-12-10T14:17:18+00:00",
+      "updatedAt": "2026-12-10T14:49:57+00:00",
       "totalStock": 2400
     },
     {
@@ -3149,8 +3153,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "麂皮绒立领哈灵顿夹克，按扣立领，哑光柔软触感，经典英伦版型，老钱风与通勤都好搭，价格询盘获取。",
+          "en": "Suede-look Harrington jacket with stand collar and snap details. Matte, soft-touch finish in a classic British silhouette — smart enough for old-money ranges, easy to style. Enquire for pricing.",
           "es": "",
           "fr": ""
         }
@@ -3242,7 +3246,7 @@
       "coverImage": "/media/A9C969686835DF2E2",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:46:27+00:00",
-      "updatedAt": "2026-12-10T14:17:22+00:00",
+      "updatedAt": "2026-12-10T14:50:02+00:00",
       "totalStock": 800
     },
     {
@@ -3257,8 +3261,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "麂皮绒宽松落肩短款夹克，短宽版型，哑光面料在店内灯光下显质感，另有加绒版可询盘。",
+          "en": "Boxy drop-shoulder suede-look jacket with a cropped, relaxed body. The matte finish reads premium under store lighting; fleece-lined version available on enquiry.",
           "es": "",
           "fr": ""
         }
@@ -3358,7 +3362,7 @@
       "coverImage": "/media/AE7ABE1715D092B81",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:46:36+00:00",
-      "updatedAt": "2026-12-10T14:17:24+00:00",
+      "updatedAt": "2026-12-10T14:50:04+00:00",
       "totalStock": 1000
     },
     {
@@ -3373,8 +3377,8 @@
       },
       "listing": {
         "description": {
-          "zh": "",
-          "en": "",
+          "zh": "老钱风麂皮绒翻领夹克，低调奢华的西装领设计，修身版型建议大一码，4 色含卡其。",
+          "en": "Old-money lapel jacket in a suede-look finish — quiet-luxury styling with a tailored collar. Slim fit, we suggest sizing up. 4 colours including khaki.",
           "es": "",
           "fr": ""
         }
@@ -3548,7 +3552,7 @@
       "coverImage": "/media/A87CD61013F1EFD53",
       "status": "on_sale",
       "addedAt": "2026-12-09T18:58:00+00:00",
-      "updatedAt": "2026-12-10T14:17:28+00:00",
+      "updatedAt": "2026-12-10T14:50:07+00:00",
       "totalStock": 2400
     }
   ]
