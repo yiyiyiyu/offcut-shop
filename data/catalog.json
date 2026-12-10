@@ -1060,6 +1060,2496 @@
       "featured": true,
       "updatedAt": "2026-12-09T05:28:43+00:00",
       "manufacturer": ""
+    },
+    {
+      "id": "RG-HD312A",
+      "zone": "regular",
+      "slug": "rg-hd312a",
+      "title": {
+        "zh": "450G重磅加绒连帽卫衣",
+        "en": "450gsm Fleece-Lined Hoodie",
+        "es": "450gsm Fleece-Lined Hoodie",
+        "fr": "450gsm Fleece-Lined Hoodie"
+      },
+      "listing": {
+        "description": {
+          "zh": "450G 重磅加绒连帽卫衣，宽松版型、大帽设计，纯色无标。散批混批，WhatsApp 询价。",
+          "en": "450gsm heavyweight fleece-lined hoodie with a roomy hood and relaxed fit. Plain, no logos. Mixed small batches welcome — ask on WhatsApp.",
+          "es": "450gsm heavyweight fleece-lined hoodie with a roomy hood and relaxed fit. Plain, no logos. Mixed small batches welcome — ask on WhatsApp.",
+          "fr": "450gsm heavyweight fleece-lined hoodie with a roomy hood and relaxed fit. Plain, no logos. Mixed small batches welcome — ask on WhatsApp."
+        }
+      },
+      "category": "hoodies",
+      "style": "minimal",
+      "scene": "daily",
+      "fabric": "cotton_blend",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [],
+      "measurements": "",
+      "materialNote": "供应商标注棉含量30-50%；已抢4万+，评价28118，回头客5362，评论称不起球、无色差。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A9C8853D1F8DF1FAB",
+            "details": []
+          }
+        },
+        {
+          "code": "ivory",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AC20F70136DF80C69",
+            "details": []
+          }
+        },
+        {
+          "code": "light_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AD9E37F02835F81A8",
+            "details": []
+          }
+        },
+        {
+          "code": "fog_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A59EEFD3D43602D5D",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AA4424D15E9428BEB",
+            "details": []
+          }
+        },
+        {
+          "code": "wine_red",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A6F3F0CD5DBFC1364",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A9C8853D1F8DF1FAB",
+      "status": "on_sale",
+      "addedAt": "2026-12-08T13:10:21+00:00",
+      "totalStock": 3600,
+      "featured": true,
+      "updatedAt": "2026-12-10T14:17:30+00:00",
+      "manufacturer": ""
+    },
+    {
+      "id": "RG-JK311A",
+      "zone": "regular",
+      "slug": "rg-jk311a",
+      "title": {
+        "zh": "PU皮棒球领机车夹克",
+        "en": "PU Leather Baseball Collar Biker Jacket",
+        "es": "PU Leather Baseball Collar Biker Jacket",
+        "fr": "PU Leather Baseball Collar Biker Jacket"
+      },
+      "listing": {
+        "description": {
+          "zh": "PU 皮棒球领机车夹克，修身版型，薄款/加棉/加绒三种厚度可选。散批混批，WhatsApp 询价。",
+          "en": "PU leather baseball-collar biker jacket with a slim fit. Three thickness options: light, padded, fleece-lined. Mixed small batches welcome — ask on WhatsApp.",
+          "es": "PU leather baseball-collar biker jacket with a slim fit. Three thickness options: light, padded, fleece-lined. Mixed small batches welcome — ask on WhatsApp.",
+          "fr": "PU leather baseball-collar biker jacket with a slim fit. Three thickness options: light, padded, fleece-lined. Mixed small batches welcome — ask on WhatsApp."
+        }
+      },
+      "category": "jackets",
+      "style": "vintage",
+      "scene": "daily",
+      "fabric": "faux_leather",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [],
+      "measurements": "",
+      "materialNote": "供应商标注PU聚氨酯；热销31.5万+，评价182826，畅销榜第1，回头客4431，评论称皮子软、无掉皮集中投诉。薄款¥39.8/加棉¥49.8/加绒¥59.8。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/ABE81F871D29310BD",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/ABE81F871D29310BD",
+      "status": "on_sale",
+      "addedAt": "2026-12-08T13:17:14+00:00",
+      "totalStock": 600,
+      "featured": true,
+      "manufacturer": "",
+      "updatedAt": "2026-12-10T14:17:33+00:00"
+    },
+    {
+      "id": "RG-TS523A",
+      "zone": "regular",
+      "slug": "rg-ts523a",
+      "title": {
+        "zh": "水洗做旧Oversize宽松纯棉T恤",
+        "en": "Acid-wash oversize cotton tee",
+        "es": "Camiseta oversize de algodón lavado",
+        "fr": "T-shirt oversize coton délavé"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "tshirts",
+      "style": "oversize",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 31
+        },
+        {
+          "minQty": 100,
+          "price": 28
+        },
+        {
+          "minQty": 300,
+          "price": 26
+        }
+      ],
+      "measurements": "",
+      "materialNote": "100%棉水洗做旧，Oversize宽松版型，多款图案可选（询盘时注明图案编号）。拼多多已拼1.1万+，评价10241条，面料柔软合身、洗后不发硬。成分待样品确认。水洗工艺批次间略有色差。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "washed_black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A209FBDD414DDBD9D",
+            "details": [
+              "/media/A18804536B4836469",
+              "/media/ACC343671036F93B1",
+              "/media/ABB9043A9A4673C07",
+              "/media/A7517DE38C3BC3E63",
+              "/media/AA455364C85A8D3B7",
+              "/media/A59F7A8481E42FE51",
+              "/media/ABC183C3EC75DCC68",
+              "/media/AB74B0A97525E38E4"
+            ]
+          }
+        }
+      ],
+      "coverImage": "/media/A209FBDD414DDBD9D",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T17:30:30+00:00",
+      "updatedAt": "2026-12-10T14:17:08+00:00",
+      "totalStock": 500,
+      "manufacturer": ""
+    },
+    {
+      "id": "RG-TS529A",
+      "zone": "regular",
+      "slug": "rg-ts529a",
+      "title": {
+        "zh": "260G炒雪花水洗纯色落肩T恤",
+        "en": "260gsm snow-wash plain tee",
+        "es": "Camiseta lisa efecto nieve 260 g",
+        "fr": "T-shirt uni effet neige 260 g"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "tshirts",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 45
+        },
+        {
+          "minQty": 100,
+          "price": 42
+        },
+        {
+          "minQty": 300,
+          "price": 40
+        }
+      ],
+      "measurements": "",
+      "materialNote": "260G炒雪花蜡染水洗纯棉，宽松落肩，纯色无图案，可作印花底版。供应商页面阶梯折扣：50件9.5折、100件9.4折、150件9.3折，支持混批。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "washed_black",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A2689FA26CD78F701",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A2689FA26CD78F701",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T17:40:47+00:00",
+      "updatedAt": "2026-12-10T14:17:05+00:00",
+      "totalStock": 600,
+      "manufacturer": ""
+    },
+    {
+      "id": "RG-TS531A",
+      "zone": "regular",
+      "slug": "rg-ts531a",
+      "title": {
+        "zh": "做旧磨毛水洗纯棉短袖T恤",
+        "en": "Brushed acid-wash cotton tee",
+        "es": "Camiseta de algodón cepillado lavado",
+        "fr": "T-shirt coton gratté délavé"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "tshirts",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 40.5
+        },
+        {
+          "minQty": 100,
+          "price": 37
+        },
+        {
+          "minQty": 300,
+          "price": 34.5
+        }
+      ],
+      "measurements": "",
+      "materialNote": "磨毛水洗纯棉，宽松版型，18色可选（另有7色供应商页面无货未上架）。拼多多已拼2.11万，评价28557条，洗后不变形不掉色、布料滑溜亲肤。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "white",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/ACC15CAB707F7A041",
+            "details": []
+          }
+        },
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A4D3CBC8F61D53A6D",
+            "details": []
+          }
+        },
+        {
+          "code": "dark_grey",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A9434D06F72F0713C",
+            "details": []
+          }
+        },
+        {
+          "code": "dark_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A2CBD1A6176AD36C2",
+            "details": []
+          }
+        },
+        {
+          "code": "royal_blue",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A906B6B70C3947DFF",
+            "details": []
+          }
+        },
+        {
+          "code": "bright_blue",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AF65D945815295612",
+            "details": []
+          }
+        },
+        {
+          "code": "mottled_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/ACB9EF9D8E9C0C608",
+            "details": []
+          }
+        },
+        {
+          "code": "grass_green",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A3C9DD026736EF8EC",
+            "details": []
+          }
+        },
+        {
+          "code": "mottled_orange",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AA4101E3FAFFB925D",
+            "details": []
+          }
+        },
+        {
+          "code": "mottled_blue",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AB787E6AE139B8807",
+            "details": []
+          }
+        },
+        {
+          "code": "mottled_light_blue",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AB04F1FDF4D80B320",
+            "details": []
+          }
+        },
+        {
+          "code": "jujube_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A7EE17BCF60B992C3",
+            "details": []
+          }
+        },
+        {
+          "code": "watermelon_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/ADB5254F9673F84EE",
+            "details": []
+          }
+        },
+        {
+          "code": "light_purple",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AB517518C4605DD7C",
+            "details": []
+          }
+        },
+        {
+          "code": "light_yellow",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A43D02740CC10F85C",
+            "details": []
+          }
+        },
+        {
+          "code": "rust_red",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A9F68DB4AA3393B27",
+            "details": []
+          }
+        },
+        {
+          "code": "light_green",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AEA23507CA490D9FA",
+            "details": []
+          }
+        },
+        {
+          "code": "grey_blue",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A19F84D7F48F136FD",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/ACC15CAB707F7A041",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T17:41:11+00:00",
+      "updatedAt": "2026-12-10T14:17:02+00:00",
+      "totalStock": 10800,
+      "manufacturer": ""
+    },
+    {
+      "id": "RG-LS522A",
+      "zone": "regular",
+      "slug": "rg-ls522a",
+      "title": {
+        "zh": "细绒肌理加绒小V领长袖上衣",
+        "en": "Velour-texture henley long-sleeve top",
+        "es": "Top henley de terciopelo con forro",
+        "fr": "Haut henley velours doublé"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "tshirts",
+      "style": "old_money",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 42
+        },
+        {
+          "minQty": 100,
+          "price": 38
+        },
+        {
+          "minQty": 300,
+          "price": 35.5
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "细绒植绒肌理加绒长袖，三扣小V领，绒感面料保暖。拼多多已拼7505，评价3676条，面料柔软、没有色差、不起球。含棉混纺，棉含量以样品为准。两件组合装可询盘。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "light_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A7DAD9EAF1A62B48C",
+            "details": []
+          }
+        },
+        {
+          "code": "beige",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A31578AF583BBC583",
+            "details": []
+          }
+        },
+        {
+          "code": "coffee",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A8EE709E3B48E8937",
+            "details": []
+          }
+        },
+        {
+          "code": "dark_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AC2BD20D02346DA26",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A7DAD9EAF1A62B48C",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:19:29+00:00",
+      "updatedAt": "2026-12-10T14:17:14+00:00",
+      "totalStock": 2400
+    },
+    {
+      "id": "RG-LS526A",
+      "zone": "regular",
+      "slug": "rg-ls526a",
+      "title": {
+        "zh": "250g重磅纯棉亨利领长袖T恤",
+        "en": "250gsm heavyweight cotton henley",
+        "es": "Henley de algodón grueso 250 g",
+        "fr": "Henley coton épais 250 g"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "tshirts",
+      "style": "old_money",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 61
+        },
+        {
+          "minQty": 100,
+          "price": 55
+        },
+        {
+          "minQty": 300,
+          "price": 51.5
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "250g重磅纯棉亨利领长袖，宽松版型。拼多多已拼8652，评价6265条，纯棉柔软不扎、久穿不起球、无色差。白色/黑色/麻灰色另有320g加绒款可询盘。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "white",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A1CD1D0F0FAE014E7",
+            "details": []
+          }
+        },
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A1FC7D2DC904BA140",
+            "details": []
+          }
+        },
+        {
+          "code": "heather_grey",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AC9AC9E96350F3438",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AFB8AB48E2A97CF5F",
+            "details": []
+          }
+        },
+        {
+          "code": "seagull_grey",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AF9B94889BC10279A",
+            "details": []
+          }
+        },
+        {
+          "code": "khaki",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A2BD70267376ED36A",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A1CD1D0F0FAE014E7",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:19:52+00:00",
+      "updatedAt": "2026-12-10T14:17:11+00:00",
+      "totalStock": 4200
+    },
+    {
+      "id": "RG-HD522A",
+      "zone": "regular",
+      "slug": "rg-hd522a",
+      "title": {
+        "zh": "400G磨毛重磅宽松连帽卫衣",
+        "en": "400gsm brushed boxy hoodie",
+        "es": "Sudadera boxy cepillada 400 g",
+        "fr": "Sweat boxy gratté 400 g"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "hoodies",
+      "style": "oversize",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 54.5
+        },
+        {
+          "minQty": 100,
+          "price": 49.5
+        },
+        {
+          "minQty": 300,
+          "price": 46
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "400G磨毛重磅连帽卫衣，boxy宽松版型，大帽子，袋鼠口袋；另有450G加厚银狐绒款可询盘。拼多多已抢4.1万+，评价28490条，面料厚实不起球、绒面柔软。棉混纺，成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/ACAB2ACD4696D5469",
+            "details": []
+          }
+        },
+        {
+          "code": "light_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A8BEF6FB5E9F6CF67",
+            "details": []
+          }
+        },
+        {
+          "code": "heather_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A5E04700B0429A060",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A6CF56631E7FEA061",
+            "details": []
+          }
+        },
+        {
+          "code": "wine",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AFA3DFFE4ED815C7A",
+            "details": []
+          }
+        },
+        {
+          "code": "ivory",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            },
+            {
+              "code": "4XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A91D6AB25CCDD153F",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/ACAB2ACD4696D5469",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:20:43+00:00",
+      "updatedAt": "2026-12-10T14:17:16+00:00",
+      "totalStock": 3600
+    },
+    {
+      "id": "RG-HD523A",
+      "zone": "regular",
+      "slug": "rg-hd523a",
+      "title": {
+        "zh": "380g重磅插肩袖连帽卫衣",
+        "en": "380gsm raglan-sleeve hoodie",
+        "es": "Sudadera raglán 380 g",
+        "fr": "Sweat raglan 380 g"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "hoodies",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "cotton",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 32.5
+        },
+        {
+          "minQty": 100,
+          "price": 29.5
+        },
+        {
+          "minQty": 300,
+          "price": 27.5
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "380g重磅插肩袖连帽卫衣，宽松版型，双层帽。拼多多已拼2.14万，评价20264条，帽子有质感、保暖柔软。胸前有小刺绣标。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "coffee",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A480403BCE00A42CB",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A4AB606847EB4441C",
+            "details": []
+          }
+        },
+        {
+          "code": "light_khaki",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A403A78B353A5639E",
+            "details": []
+          }
+        },
+        {
+          "code": "khaki",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AF3E284BABC0D7A57",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A480403BCE00A42CB",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:20:48+00:00",
+      "updatedAt": "2026-12-10T14:17:18+00:00",
+      "totalStock": 2400
+    },
+    {
+      "id": "RG-JK521A",
+      "zone": "regular",
+      "slug": "rg-jk521a",
+      "title": {
+        "zh": "麂皮绒立领哈灵顿夹克",
+        "en": "Suede-look stand-collar Harrington jacket",
+        "es": "Chaqueta Harrington efecto ante cuello alto",
+        "fr": "Veste Harrington effet daim col montant"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "jackets",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "suede",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 70
+        },
+        {
+          "minQty": 100,
+          "price": 63.5
+        },
+        {
+          "minQty": 300,
+          "price": 59.5
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "麂皮绒哑光面料，立领按扣+拉链门襟，胸前西部分割线，宽松版型。拼多多已拼1.2万+，评价6096条，面料厚实、防风、版型显气质。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "khaki",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A9C969686835DF2E2",
+            "details": []
+          }
+        },
+        {
+          "code": "navy",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A1D2EBEAAE3AC494D",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A9C969686835DF2E2",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:46:27+00:00",
+      "updatedAt": "2026-12-10T14:17:22+00:00",
+      "totalStock": 800
+    },
+    {
+      "id": "RG-JK523A",
+      "zone": "regular",
+      "slug": "rg-jk523a",
+      "title": {
+        "zh": "麂皮绒宽松落肩短款夹克",
+        "en": "Suede-look boxy jacket",
+        "es": "Chaqueta boxy efecto ante",
+        "fr": "Veste boxy effet daim"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "jackets",
+      "style": "street",
+      "scene": "daily",
+      "fabric": "suede",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 86.5
+        },
+        {
+          "minQty": 100,
+          "price": 78.5
+        },
+        {
+          "minQty": 300,
+          "price": 73
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "麂皮绒哑光面料，宽松落肩短款，拉链按扣，螺纹袖口下摆；加绒款可询盘。拼多多已拼1668，评价1061条，面料扎实柔软、洗后不掉色、无集中质量投诉。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AE7ABE1715D092B81",
+            "details": []
+          }
+        },
+        {
+          "code": "light_grey",
+          "sizes": [
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A4C66051531389078",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/AE7ABE1715D092B81",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:46:36+00:00",
+      "updatedAt": "2026-12-10T14:17:24+00:00",
+      "totalStock": 1000
+    },
+    {
+      "id": "RG-JK525A",
+      "zone": "regular",
+      "slug": "rg-jk525a",
+      "title": {
+        "zh": "老钱风麂皮绒翻领夹克",
+        "en": "Old-money suede-look lapel jacket",
+        "es": "Chaqueta efecto ante con solapa estilo old money",
+        "fr": "Veste effet daim à revers style old money"
+      },
+      "listing": {
+        "description": {
+          "zh": "",
+          "en": "",
+          "es": "",
+          "fr": ""
+        }
+      },
+      "category": "jackets",
+      "style": "old_money",
+      "scene": "daily",
+      "fabric": "suede",
+      "gender": "men",
+      "price": 0,
+      "grade": "A",
+      "reason": "sample",
+      "defectNote": "",
+      "visibility": "public",
+      "featured": false,
+      "priceVisibility": "hidden",
+      "packRule": "free",
+      "minPerVariant": 5,
+      "priceTiers": [
+        {
+          "minQty": 30,
+          "price": 96
+        },
+        {
+          "minQty": 100,
+          "price": 87
+        },
+        {
+          "minQty": 300,
+          "price": 81
+        }
+      ],
+      "measurements": "",
+      "manufacturer": "",
+      "materialNote": "麂皮绒哑光肌理，翻领老钱风，合身版型（建议拍大一号）。拼多多评价1462条，质感不错、颜色漂亮、穿着舒适。成分待样品确认。",
+      "leadTime": "确认订单后 3-5 个工作日发货（待供应商确认）",
+      "colors": [
+        {
+          "code": "black",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A87CD61013F1EFD53",
+            "details": []
+          }
+        },
+        {
+          "code": "army_green",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/AA25B833C6323F4E1",
+            "details": []
+          }
+        },
+        {
+          "code": "coffee",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A5ED666C5D5A6CF9A",
+            "details": []
+          }
+        },
+        {
+          "code": "khaki",
+          "sizes": [
+            {
+              "code": "S",
+              "stock": 100
+            },
+            {
+              "code": "M",
+              "stock": 100
+            },
+            {
+              "code": "L",
+              "stock": 100
+            },
+            {
+              "code": "XL",
+              "stock": 100
+            },
+            {
+              "code": "2XL",
+              "stock": 100
+            },
+            {
+              "code": "3XL",
+              "stock": 100
+            }
+          ],
+          "images": {
+            "main": "/media/A906C378982E6853C",
+            "details": []
+          }
+        }
+      ],
+      "coverImage": "/media/A87CD61013F1EFD53",
+      "status": "on_sale",
+      "addedAt": "2026-12-09T18:58:00+00:00",
+      "updatedAt": "2026-12-10T14:17:28+00:00",
+      "totalStock": 2400
     }
   ]
 }
