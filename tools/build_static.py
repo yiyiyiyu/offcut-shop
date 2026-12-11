@@ -448,6 +448,7 @@ def cat_nav_html(lang):
     links = "".join('<a href="{0}">{1}</a>'.format(esc(cat_path(k, lang)), esc(CATEGORY_PAGES[k][lang]["h1"]))
                     for k in CATEGORY_PAGES)
     links += '<a href="{0}">{1}</a>'.format(esc(wholesale_path(lang)), esc(WHOLESALE_PAGE[lang]["h1"]))
+    links += '<a href="{0}">{1}</a>'.format(esc(guide_path(lang)), esc(GUIDE_PAGE[lang]["h1"]))
     return '<p class="note" style="display:flex;flex-wrap:wrap;gap:16px">{0}: {1}</p>'.format(
         esc(UI[lang]["browseCats"]), links)
 
@@ -657,6 +658,129 @@ def build_wholesale_page(cfg, taxonomy, products, lang, base):
         head_block(cfg, lang, info["title"], clip(info["meta"], 158), canonical, alternates, [], jsonld),
         "<body>",
         header_block(lang, base + wholesale_path("zh" if lang == "en" else "en")),
+        "<main>" + body + "</main>",
+        footer_block(cfg, lang),
+        "</body></html>",
+    ])
+
+
+# ---------------------------------------------------------------- 拿货指南页
+
+GUIDE_PAGE = {
+    "slug": "menswear-wholesale-guide",
+    "en": {
+        "title": "How to Buy Men's Clothing Wholesale from China — Buyer's Guide | OFFCUT",
+        "h1": "How to Buy Men's Clothing Wholesale from China",
+        "meta": "A practical guide to buying men's clothing wholesale from China: fabric checks, sizing, minimums, samples, payment safety and shipping — written by a Shenzhen menswear wholesale supplier.",
+        "intro": "Buying menswear wholesale from China works best when you treat fabric, sizing and process as one system. This guide walks through the checks experienced buyers run before they commit — the same checks we apply when we select styles for OFFCUT.",
+        "sections": [
+            ("1. Start from fabric, not photos", "Photos flatter every garment. Ask for fabric weight (gsm), composition and close-up texture shots before you judge a style. A 260gsm cotton tee and a 180gsm tee can look identical in a listing photo and sell at completely different prices in your store. For washed and brushed styles, ask how the fabric behaves after the first wash — slight fading and batch colour variance are normal for wash treatments and should be priced into your expectations."),
+            ("2. Get sizing right before you order", "Asian size runs often fit slimmer and shorter than EU/US runs. Compare the supplier's measurement chart (chest, shoulder, length) against a garment you already sell, and order one size up when a style is labelled slim fit. Confirm which sizes are actually in stock — a style listed S–3XL may only have core sizes ready to ship."),
+            ("3. Understand minimums and mixed batches", "Wholesale minimums are usually per style or per colour, but many suppliers allow mixed batches across styles so you can test more looks with less stock risk. Agree the minimum, the size ratio and what happens if a colour sells out before you pay — not after."),
+            ("4. Sample before bulk", "Order samples of your shortlisted styles and wash them once. Check shrinkage, colour fastness, stitching, print quality and whether the fit matches the measurement chart. A sample costs little; a bulk order of the wrong fabric costs a season."),
+            ("5. Price tiers and negotiation", "Wholesale prices normally step down with quantity. Ask for the full tier table (for example at 30, 100 and 300 pieces) and confirm whether the price is per piece, whether size runs must be complete, and what the lead time is at each tier. The cheapest unit price is not always the best deal if it forces deep stock in one colour."),
+            ("6. Pay safely", "Pay against a written quote and order confirmation that lists styles, colours, sizes, quantities and total. Bank transfer to the supplier's company account is standard for B2B orders; keep the transfer receipt and confirm receipt with the supplier before production or dispatch begins."),
+            ("7. Plan shipping and landed cost", "Ask for shipping options and costs before you confirm: air freight for small urgent batches, sea freight for volume, and consolidation if you buy from several suppliers. Your real margin is retail price minus landed cost (goods + shipping + duties), so quote shipping per order, not as an afterthought."),
+            ("8. Keep the relationship documented", "Keep quotes, confirmations, packing lists and tracking numbers in one place. Suppliers who track enquiry, quote, order and shipping status in an account system make reorders and dispute resolution far easier than chat-only ordering."),
+        ],
+        "faq_h": "Frequently asked questions",
+        "faq": [
+            ("What should I check first when buying menswear wholesale from China?", "Fabric weight and composition, the measurement chart against your current best-sellers, and whether samples match the listing photos after one wash."),
+            ("Do I need to order large quantities to start?", "No. Mixed batches across styles let you test several looks at once. Confirm the minimum per style and colour in your enquiry."),
+            ("How do I avoid sizing problems?", "Order by measurements, not size labels. Compare chest, shoulder and length with a garment you already sell, and size up on slim-fit styles."),
+            ("Is bank transfer safe for wholesale orders?", "It is the B2B standard when paid against a written quote and order confirmation to a company account. Keep receipts and confirm each step in writing."),
+            ("How long does shipping take?", "It depends on the method and destination. Air freight suits small urgent batches; sea freight suits volume. Confirm the option and cost in your quote before paying."),
+        ],
+        "cta": "Browse wholesale styles and send an enquiry",
+    },
+    "zh": {
+        "title": "男装批发拿货指南 | 怎么从中国进男装批发 OFFCUT",
+        "h1": "男装批发拿货指南：怎么从中国进男装批发",
+        "meta": "男装批发拿货实用指南：面料克重怎么看、尺码怎么对、起订与混批、拿样验货、付款安全与物流成本——由深圳男装批发供应商 OFFCUT 整理。",
+        "intro": "从中国进男装批发，关键是把面料、尺码和流程当成一套系统来核。这篇指南按老买手的顺序讲清下单前要查的几件事，也是我们自己选款上架时用的同一套标准。",
+        "sections": [
+            ("1. 先看面料，再看图片", "图片会美化每一件衣服。判断一款之前先问清克重（gsm）、成分和面料近景。260G 纯棉T恤和 180G 的在图片里长得一样，在店里能卖的价格完全不同。水洗磨毛款要问清首洗表现：轻微掉色和批次色差是水洗工艺的正常现象，定价和预期都要算进去。"),
+            ("2. 尺码先对表，再下单", "亚洲码段普遍比欧美码偏修身、偏短。把供应商的尺码表（胸围、肩宽、衣长）和你正在卖的衣服逐项对比，修身版型建议大一码。同时确认哪些尺码真有现货——标着 S–3XL 的款，实际能发的可能只有核心码。"),
+            ("3. 起订与混批先谈清", "批发通常按款或按色起订，但很多供应商支持跨款混批，用更小的库存风险试更多款式。起订量、配码比例、某个颜色断货时怎么处理，都要在付款前谈清，不要等发货时再扯。"),
+            ("4. 先拿样，后大货", "短名单里的款先各拿一件样品，洗一次再看：缩水、色牢度、走线、印花质量、版型是否对得上尺码表。样品花不了多少钱，面料拿错的大货会压一整个季。"),
+            ("5. 阶梯价与谈价", "批发价通常随数量阶梯下降。把完整阶梯表要过来（比如 30/100/300 件各多少钱），并确认是单件价还是整手价、是否必须整手配码、每个阶梯的交期。单价最低不一定最划算，如果它逼你单色压深库存。"),
+            ("6. 付款留痕", "按书面报价和订单确认付款，单子上写清款式、颜色、尺码、数量和总价。B2B 订单银行转账到公司账户是常规操作，保留回单，生产或发货前让供应商确认到账。"),
+            ("7. 物流与到手成本", "确认订单前先问清物流方式和费用：小批量急单走空运，大货走海运，多家拿货可拼箱。真实毛利是零售价减到手成本（货款+运费+关税），运费要逐单报价，不要事后补。"),
+            ("8. 合作过程留档", "报价、确认单、装箱单、物流单号放在一处。能在账号系统里查询盘、报价、订单和发货状态的供应商，补货和处理售后都比纯聊天对接省事得多。"),
+        ],
+        "faq_h": "常见问题",
+        "faq": [
+            ("从中国进男装批发，先查什么？", "先查面料克重与成分，再把尺码表和你现有的畅销款对比，最后拿样洗一次验证和图片是否一致。"),
+            ("起订量一定要很大吗？", "不用。跨款混批可以一次试多个款式，询盘时确认每款每色的起订即可。"),
+            ("怎么避免尺码翻车？", "按尺寸下单不按码标。胸围、肩宽、衣长和你正在卖的衣服对比，修身款大一码。"),
+            ("银行转账付款安全吗？", "按书面报价和订单确认付到公司账户是 B2B 常规做法，保留回单、每一步书面确认即可。"),
+            ("物流要多久？", "看方式和目的地：空运适合小批量急单，海运适合大货。付款前在报价里确认方式与费用。"),
+        ],
+        "cta": "看批发款并发询盘",
+    },
+}
+
+def guide_path(lang):
+    slug = GUIDE_PAGE["slug"]
+    return "/zh/{0}/".format(slug) if lang == "zh" else "/{0}/".format(slug)
+
+def build_guide_page(cfg, taxonomy, products, lang, base):
+    info = GUIDE_PAGE[lang]
+    path = guide_path(lang)
+    canonical = base + path
+    alternates = {"en": base + guide_path("en"), "zh": base + guide_path("zh")}
+    sections_html = "".join(
+        '<h2>{0}</h2><p class="note" style="max-width:720px">{1}</p>'.format(esc(h), esc(t))
+        for h, t in info["sections"])
+    faq_html = "".join(
+        '<h3>{0}</h3><p class="note" style="max-width:720px">{1}</p>'.format(esc(q), esc(a))
+        for q, a in info["faq"])
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": info["h1"],
+        "description": clip(info["meta"], 300),
+        "inLanguage": lang,
+        "mainEntityOfPage": canonical,
+        "publisher": {"@type": "Organization", "name": site_brand(cfg), "url": base + "/"},
+    }, {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q,
+             "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in info["faq"]
+        ],
+    }, {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": UI[lang]["home"],
+             "item": base + ("/zh/" if lang == "zh" else "/")},
+            {"@type": "ListItem", "position": 2, "name": info["h1"], "item": canonical},
+        ],
+    }]
+    body = """<div class="wrap">
+<div class="crumbs"><a href="{home}">{home_label}</a> / <span>{h1}</span></div>
+<h1>{h1}</h1>
+<p class="note" style="max-width:720px">{intro}</p>
+{sections}
+<h2>{faq_h}</h2>
+{faq_html}
+<p style="margin-top:10px"><a class="cta" href="{wholesale}">{wholesale_label} →</a></p>
+{catnav}
+<p style="margin-top:10px"><a class="cta" href="/#/enquiry">{cta} →</a></p>
+</div>""".format(
+        home="/zh/" if lang == "zh" else "/", home_label=esc(UI[lang]["home"]),
+        h1=esc(info["h1"]), intro=esc(info["intro"]), sections=sections_html,
+        faq_h=esc(info["faq_h"]), faq_html=faq_html,
+        wholesale=esc(wholesale_path(lang)), wholesale_label=esc(WHOLESALE_PAGE[lang]["h1"]),
+        catnav=cat_nav_html(lang), cta=esc(info["cta"]),
+    )
+    return "\n".join([
+        head_block(cfg, lang, info["title"], clip(info["meta"], 158), canonical, alternates, [], jsonld),
+        "<body>",
+        header_block(lang, base + guide_path("zh" if lang == "en" else "en")),
         "<main>" + body + "</main>",
         footer_block(cfg, lang),
         "</body></html>",
@@ -1068,6 +1192,10 @@ def write_sitemap(base, products, out_dir):
           {"en": base + "/china-clothing-wholesale/", "zh-CN": base + "/zh/china-clothing-wholesale/"}, "0.9", "daily")
     entry("/zh/china-clothing-wholesale/",
           {"en": base + "/china-clothing-wholesale/", "zh-CN": base + "/zh/china-clothing-wholesale/"}, "0.9", "daily")
+    entry("/menswear-wholesale-guide/",
+          {"en": base + "/menswear-wholesale-guide/", "zh-CN": base + "/zh/menswear-wholesale-guide/"}, "0.85", "weekly")
+    entry("/zh/menswear-wholesale-guide/",
+          {"en": base + "/menswear-wholesale-guide/", "zh-CN": base + "/zh/menswear-wholesale-guide/"}, "0.85", "weekly")
     entry("/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     entry("/zh/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     for p in products:
@@ -1185,6 +1313,13 @@ def main():
         target.mkdir(parents=True, exist_ok=True)
         (target / "index.html").write_text(
             build_wholesale_page(cfg, taxonomy, products, lang, base), encoding="utf-8")
+
+    for lang in LANGS:
+        folder = ("zh/" if lang == "zh" else "") + GUIDE_PAGE["slug"] + "/"
+        target = out_dir / folder
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "index.html").write_text(
+            build_guide_page(cfg, taxonomy, products, lang, base), encoding="utf-8")
 
     patch_index(cfg, taxonomy, products, base, out_dir)
     if args.export:
