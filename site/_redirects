@@ -1,0 +1,3 @@
+# Archived products: force 404 so stale edge caches cannot keep serving removed SEO pages.
+/p/RG-TS531A/* /404.html 404
+/zh/p/RG-TS531A/* /404.html 404
