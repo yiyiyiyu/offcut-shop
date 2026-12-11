@@ -1,3 +1,6 @@
-# Archived products: force 404 so stale edge caches cannot keep serving removed SEO pages.
-/p/RG-TS531A/* /404.html 404
-/zh/p/RG-TS531A/* /404.html 404
+# Archived products: redirect removed SEO paths to their category page.
+# (Pages _redirects does not support a forced 404 status; a 301 also keeps
+# stale edge caches from serving the deleted page and passes ranking signals
+# to the category. Remove these rules if the style is ever restored.)
+/p/RG-TS531A/* /collection/t-shirts/ 301
+/zh/p/RG-TS531A/* /zh/collection/t-shirts/ 301
