@@ -392,10 +392,11 @@ def footer_block(cfg, lang):
     year = date.today().year
     return """<footer class="site"><div class="wrap">
 <span>© {year} {name} · {lead}</span>
-<span><a href="{collection}">{c}</a> · <a href="{deadstock}">{d}</a> · <a href="/#/enquiry">{eq}</a></span>
+<span><a href="{collection}">{c}</a> · <a href="{wholesale}">{w}</a> · <a href="{deadstock}">{d}</a> · <a href="/#/enquiry">{eq}</a></span>
 </div></footer>""".format(
         year=year, name=esc(name), lead=esc(t["lead"]),
         collection="/zh/collection/" if lang == "zh" else "/collection/",
+        wholesale=wholesale_path(lang), w=WHOLESALE_PAGE[lang]["h1"],
         deadstock="/zh/deadstock/" if lang == "zh" else "/deadstock/",
         eq=t["enquiry"], c=t["collection"], d=t["deadstock"],
     )
@@ -446,6 +447,7 @@ def cat_path(cat_key, lang):
 def cat_nav_html(lang):
     links = "".join('<a href="{0}">{1}</a>'.format(esc(cat_path(k, lang)), esc(CATEGORY_PAGES[k][lang]["h1"]))
                     for k in CATEGORY_PAGES)
+    links += '<a href="{0}">{1}</a>'.format(esc(wholesale_path(lang)), esc(WHOLESALE_PAGE[lang]["h1"]))
     return '<p class="note" style="display:flex;flex-wrap:wrap;gap:16px">{0}: {1}</p>'.format(
         esc(UI[lang]["browseCats"]), links)
 
@@ -504,6 +506,161 @@ def build_category_page(cfg, taxonomy, products, lang, base, cat_key):
         "</body></html>",
     ])
 
+
+
+# ---------------------------------------------------------------- 批发落地页
+
+WHOLESALE_PAGE = {
+    "slug": "china-clothing-wholesale",
+    "en": {
+        "title": "China Clothing Wholesale Supplier — Men's Apparel Wholesale | OFFCUT",
+        "h1": "China Clothing Wholesale — Men's Apparel Supplier",
+        "meta": "OFFCUT is a China clothing wholesale supplier for men's apparel: brushed tees, heavyweight hoodies, suede-look jackets and old-money menswear in flexible mixed batches. Enquire for wholesale pricing.",
+        "intro": "Looking for a clothing wholesale supplier in China? OFFCUT supplies men's apparel from Shenzhen, China, with fast style turnover and flexible mixed-batch ordering. Our range is built around two directions buyers can sell on fabric and fit: brushed, washed textured fabrics — acid-wash tees and heavyweight brushed hoodies — and old-money quiet luxury, from henley knits to suede-look jackets. Register to see the full catalogue, or send an enquiry for the styles you pick and we will quote them.",
+        "cats_h": "Wholesale categories",
+        "how_h": "How ordering works",
+        "how": [
+            "Browse the public collection and register to unlock the full catalogue with member styles.",
+            "Send an enquiry with the styles, colours and sizes you want — mixed batches across styles are welcome.",
+            "We reply with a quote for your selection, including size runs and lead time.",
+            "Confirm the order and pay by bank transfer; we prepare and ship your goods and keep you updated on the order status.",
+        ],
+        "why_h": "Why buy menswear wholesale from OFFCUT",
+        "why": [
+            "Fabric-first selection: every style is checked for fabric weight, composition evidence and customer review signals before it is listed.",
+            "Flexible mixed batches: test new looks across styles, colours and sizes without committing to deep stock in a single style.",
+            "Fast style updates: new washed, brushed and old-money styles are added regularly, so your rail stays current.",
+            "Clear process: enquiry, quote, order confirmation and shipping updates are tracked in your account, with email and WhatsApp notifications.",
+        ],
+        "faq_h": "Frequently asked questions",
+        "faq": [
+            ("What is the minimum order?", "Minimums are flexible and depend on the styles you choose. Mixed batches across styles are welcome — send an enquiry with your selection and we will confirm the minimums and pricing for it."),
+            ("How do I get wholesale prices?", "Prices are quoted per style and quantity. Register for an account, pick the styles you want and send an enquiry; we reply with a quote including size runs and lead time."),
+            ("Can I order samples first?", "Yes. Mention sampling in your enquiry and we will quote sample pieces so you can check fabric, fit and workmanship before a bulk order."),
+            ("How is shipping handled?", "Shipping is arranged per order after confirmation. Your quote covers the goods, and we confirm the shipping option and cost with you before dispatch."),
+            ("How do I pay?", "Orders are paid by bank transfer after you accept the quote. Payment instructions are shown in your account once an order is confirmed."),
+        ],
+        "feat_h": "Featured wholesale styles",
+        "cta": "Send an enquiry for wholesale pricing",
+    },
+    "zh": {
+        "title": "中国服装批发 | 男装批发供应商 OFFCUT",
+        "h1": "中国服装批发 — 男装批发供应商",
+        "meta": "OFFCUT 是中国服装批发供应商，主营男装批发：磨毛T恤、重磅卫衣、麂皮绒夹克与老钱风男装，支持混批散批、款式更新快。选中款式发询盘即可获取批发报价。",
+        "intro": "在找中国服装批发供应商？OFFCUT 是位于深圳的男装批发供应商，款式更新快、支持灵活混批散批。主打两大靠面料和版型成交的风格：磨毛水洗肌理面料（水洗做旧T恤、重磅磨毛卫衣）与老钱风低调质感（亨利领针织、麂皮绒夹克）。注册后可看全部目录，选中款式发询盘即可获取报价。",
+        "cats_h": "批发品类",
+        "how_h": "订货流程",
+        "how": [
+            "先浏览公开款，注册账号后解锁全部目录与会员款。",
+            "发询盘写明想要的款式、颜色和尺码，支持跨款混批。",
+            "我们按你的选款回复报价，含码段与交期。",
+            "确认订单后银行转账付款，我们备货发货并同步订单状态。",
+        ],
+        "why_h": "为什么选 OFFCUT 做男装批发",
+        "why": [
+            "面料优先选款：每款上架前都核查克重、成分证据与买家评价信号。",
+            "混批灵活：多款多色多码搭配试款，不用单款压大货。",
+            "更新快：水洗磨毛与老钱风新款持续上新，货架保持新鲜感。",
+            "流程清晰：询盘、报价、订单确认与发货状态都在账号里可查，并有邮件与 WhatsApp 通知。",
+        ],
+        "faq_h": "常见问题",
+        "faq": [
+            ("起订量是多少？", "起订灵活，按所选款式而定，支持跨款混批。把选款发询盘过来，我们会确认起订与价格。"),
+            ("批发价怎么获取？", "价格按款式与数量报价。注册账号后选好款式发询盘，我们回复含码段与交期的报价。"),
+            ("可以先拿样吗？", "可以。询盘时注明拿样，我们会报样品价，先验面料、版型与做工再下大货。"),
+            ("物流怎么安排？", "确认订单后按单安排发货，报价为货款，发货前会与你确认物流方式与费用。"),
+            ("怎么付款？", "接受报价后以银行转账付款，订单确认后账号内会显示付款指引。"),
+        ],
+        "feat_h": "精选批发款",
+        "cta": "发询盘获取批发报价",
+    },
+}
+
+def wholesale_path(lang):
+    slug = WHOLESALE_PAGE["slug"]
+    return "/zh/{0}/".format(slug) if lang == "zh" else "/{0}/".format(slug)
+
+def build_wholesale_page(cfg, taxonomy, products, lang, base):
+    info = WHOLESALE_PAGE[lang]
+    path = wholesale_path(lang)
+    canonical = base + path
+    alternates = {"en": base + wholesale_path("en"), "zh": base + wholesale_path("zh")}
+    # featured: up to 8 guest-visible styles spread across categories
+    featured = []
+    for cat_key in CATEGORY_PAGES:
+        featured.extend([p for p in products if p.get("category") == cat_key][:2])
+    featured = featured[:8] or products[:8]
+    cards = "".join(card_html(cfg, taxonomy, p, lang, base) for p in featured)
+    cat_links = "".join(
+        '<li><a href="{0}">{1}</a> ({2})</li>'.format(
+            esc(cat_path(k, lang)), esc(CATEGORY_PAGES[k][lang]["h1"]),
+            len([p for p in products if p.get("category") == k]))
+        for k in CATEGORY_PAGES)
+    how_items = "".join("<li>{0}</li>".format(esc(s)) for s in info["how"])
+    why_items = "".join("<li>{0}</li>".format(esc(s)) for s in info["why"])
+    faq_html = "".join(
+        '<h3>{0}</h3><p class="note" style="max-width:720px">{1}</p>'.format(esc(q), esc(a))
+        for q, a in info["faq"])
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": info["h1"],
+        "url": canonical,
+        "description": clip(info["meta"], 300),
+        "inLanguage": lang,
+        "isPartOf": {"@type": "WebSite", "name": site_brand(cfg), "url": base + "/"},
+    }, {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q,
+             "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in info["faq"]
+        ],
+    }, {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": UI[lang]["home"],
+             "item": base + ("/zh/" if lang == "zh" else "/")},
+            {"@type": "ListItem", "position": 2, "name": info["h1"], "item": canonical},
+        ],
+    }]
+    body = """<div class="wrap">
+<div class="crumbs"><a href="{home}">{home_label}</a> / <span>{h1}</span></div>
+<h1>{h1}</h1>
+<p class="note" style="max-width:720px">{intro}</p>
+<p style="margin-top:10px"><a class="cta" href="/#/enquiry">{cta} →</a></p>
+<h2>{cats_h}</h2>
+<ul>{cat_links}</ul>
+<h2>{feat_h}</h2>
+<div class="cards">{cards}</div>
+<h2>{how_h}</h2>
+<ol>{how_items}</ol>
+<h2>{why_h}</h2>
+<ul>{why_items}</ul>
+<h2>{faq_h}</h2>
+{faq_html}
+{catnav}
+<p style="margin-top:10px"><a class="cta" href="/#/enquiry">{cta} →</a></p>
+</div>""".format(
+        home="/zh/" if lang == "zh" else "/", home_label=esc(UI[lang]["home"]),
+        h1=esc(info["h1"]), intro=esc(info["intro"]), cta=esc(info["cta"]),
+        cats_h=esc(info["cats_h"]), cat_links=cat_links,
+        feat_h=esc(info["feat_h"]), cards=cards,
+        how_h=esc(info["how_h"]), how_items=how_items,
+        why_h=esc(info["why_h"]), why_items=why_items,
+        faq_h=esc(info["faq_h"]), faq_html=faq_html,
+        catnav=cat_nav_html(lang),
+    )
+    return "\n".join([
+        head_block(cfg, lang, info["title"], clip(info["meta"], 158), canonical, alternates, [], jsonld),
+        "<body>",
+        header_block(lang, base + wholesale_path("zh" if lang == "en" else "en")),
+        "<main>" + body + "</main>",
+        footer_block(cfg, lang),
+        "</body></html>",
+    ])
 
 def build_product_page(cfg, taxonomy, product, lang, base, all_products=None):
     pid = product.get("id", "")
@@ -618,28 +775,45 @@ def build_product_page(cfg, taxonomy, product, lang, base, all_products=None):
         exw=esc(UI[lang]["exw"]), enquire=esc(UI[lang]["enquire"]), back=esc(UI[lang]["back"]),
     )
 
-    jsonld = [{
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": title,
-        "sku": pid,
-        "description": clip(description, 500),
-        "image": image_urls,
-        "category": cat_label,
-        "brand": {"@type": "Brand", "name": site_brand(cfg)},
-        "color": colour_names,
-        "size": sorted({row[1] for row in size_rows if row[1]}),
-        "itemCondition": "https://schema.org/NewCondition",
-    }]
     if price_text:
-        jsonld[0]["offers"] = {
-            "@type": "Offer",
-            "url": canonical,
-            "price": "{:.2f}".format(float(price)),
-            "priceCurrency": cfg["site"].get("currency") or "CNY",
-            "availability": "https://schema.org/InStock",
+        # Priced pages: full Product + Offer (eligible for product rich results).
+        jsonld = [{
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": title,
+            "sku": pid,
+            "description": clip(description, 500),
+            "image": image_urls,
+            "category": cat_label,
+            "brand": {"@type": "Brand", "name": site_brand(cfg)},
+            "color": colour_names,
+            "size": sorted({row[1] for row in size_rows if row[1]}),
             "itemCondition": "https://schema.org/NewCondition",
-        }
+            "offers": {
+                "@type": "Offer",
+                "url": canonical,
+                "price": "{:.2f}".format(float(price)),
+                "priceCurrency": cfg["site"].get("currency") or "CNY",
+                "availability": "https://schema.org/InStock",
+                "itemCondition": "https://schema.org/NewCondition",
+            },
+        }]
+    else:
+        # Price-on-request pages: Google flags a Product without
+        # offers/review/aggregateRating as a critical structured-data error,
+        # and inventing a price or rating would be misleading. Emit an
+        # ItemPage instead so the page indexes normally with no error;
+        # switch back to Product once a real public price exists.
+        jsonld = [{
+            "@context": "https://schema.org",
+            "@type": "ItemPage",
+            "name": title,
+            "url": canonical,
+            "description": clip(description, 500),
+            "image": image_urls,
+            "inLanguage": lang,
+            "isPartOf": {"@type": "WebSite", "name": site_brand(cfg), "url": base + "/"},
+        }]
     jsonld.append({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -785,6 +959,7 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
 <div class="seo-fallback" id="seoFallback">
   <h1>Men's Clothing Wholesale Supplier — {brand}</h1>
   <p>{desc}</p>
+  <p><a href="/china-clothing-wholesale/">China Clothing Wholesale — Men's Apparel Supplier</a></p>
   {catnav}
   <ul>{links}</ul>
 </div>
@@ -889,6 +1064,10 @@ def write_sitemap(base, products, out_dir):
         entry("/zh/collection/{0}/".format(info["slug"]),
               {"en": base + "/collection/{0}/".format(info["slug"]),
                "zh-CN": base + "/zh/collection/{0}/".format(info["slug"])}, "0.85", "daily")
+    entry("/china-clothing-wholesale/",
+          {"en": base + "/china-clothing-wholesale/", "zh-CN": base + "/zh/china-clothing-wholesale/"}, "0.9", "daily")
+    entry("/zh/china-clothing-wholesale/",
+          {"en": base + "/china-clothing-wholesale/", "zh-CN": base + "/zh/china-clothing-wholesale/"}, "0.9", "daily")
     entry("/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     entry("/zh/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     for p in products:
@@ -999,6 +1178,13 @@ def main():
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(
                 build_category_page(cfg, taxonomy, products, lang, base, cat_key), encoding="utf-8")
+
+    for lang in LANGS:
+        folder = ("zh/" if lang == "zh" else "") + WHOLESALE_PAGE["slug"] + "/"
+        target = out_dir / folder
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "index.html").write_text(
+            build_wholesale_page(cfg, taxonomy, products, lang, base), encoding="utf-8")
 
     patch_index(cfg, taxonomy, products, base, out_dir)
     if args.export:
