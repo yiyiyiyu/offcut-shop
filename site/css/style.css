@@ -581,7 +581,7 @@ p { margin: 0 0 14px; }
   border: 1px solid var(--line-2); background: transparent; color: var(--ink-2);
   font-size: 11px; transition: .2s;
 }
-.swatch i { width: 16px; height: 16px; border-radius: 50%; display: block; }
+.swatch i { width: 16px; height: 16px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,.18); }
 .swatch:hover { border-color: var(--accent); color: var(--ink); }
 .swatch.on { border-color: var(--accent); color: var(--ink); background: rgba(226,255,74,.06); }
 
