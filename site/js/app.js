@@ -192,11 +192,50 @@
   /* ---------------- media ---------------- */
 
   var COLOR_HEX = {
-    fog_grey: '#9AA3A2', caramel: '#A9713F', ivory: '#E8E2D4', deep_green: '#3E5B4C',
-    navy: '#2E3F5C', brick_red: '#A8493A', oat: '#D6C7AC', black: '#3A3A38',
-    pale_apricot: '#E4C9A8', white: '#EFEDE6', indigo: '#3F5A7A', light_grey: '#C6C9C6',
-    wheat: '#DDD0B6', stone_grey: '#8A8F8C', sand: '#B08A66'
+    white: '#F5F4F0', ivory: '#E8E2D4', black: '#2B2B2B', navy: '#2E3F5C', indigo: '#3F5A7A',
+    light_grey: '#C6C9C6', stone_grey: '#8A8F8C', fog_grey: '#9AA3A2', oat: '#D6C7AC', sand: '#B08A66',
+    wheat: '#DDD0B6', caramel: '#A9713F', brick_red: '#A8493A', deep_green: '#3E5B4C', pale_apricot: '#E4C9A8',
+    red: '#C0392B', blue: '#3A6EA5', green: '#4A7C59', pink: '#E8A2B8', yellow: '#E9C46A',
+    purple: '#7B5EA7', brown: '#7A4A2B', beige: '#D9C6A5', grey: '#9A9A9A',
+    multicolor: 'linear-gradient(135deg,#C0392B,#E9C46A,#4A7C59,#3A6EA5)',
+    khaki: '#B8A77E', wine_red: '#722F37', army_green: '#5A6148', coffee: '#6F4E37', light_blue: '#A8C8E8',
+    dark_grey: '#555555', mid_grey: '#8C8C8C', dark_blue: '#1F3A5F', haze_blue: '#8FA3B8', sea_green: '#5E8C7B',
+    peacock_blue: '#1F6F8B', klein_blue: '#002FA7', taro_purple: '#B8A9C9', glow_purple: '#C39BD3',
+    scallion_green: '#7FB069', veg_green: '#6FA287', sage_green: '#9CAF88', retro_blue: '#5B7FA6',
+    nostalgic_blue: '#6B7F9E', dark_brown: '#4B2E2B', light_brown: '#B08968', mustard: '#D9A441',
+    midnight_blue: '#191970', apricot: '#F2C49B', royal_blue: '#2B50AA', mud_yellow: '#C2A15C',
+    dark_green: '#2F4F2F', deep_royal: '#1E3A8A', black_red: '#5C1F24', light_orange: '#F5B97F',
+    olive: '#7A7A3A', red_black: '#6E1423', lemon: '#F2E14C', orange: '#E8833A', orange_red: '#E4572E',
+    sky_blue: '#87CEEB', cream: '#F3EAD3', charcoal: '#3C3C3C', blue_grey: '#7A8B99',
+    peacock_green: '#1F7A6D', light_green: '#A9D6A5', shrimp_cyan: '#2A9D8F', black_grey: '#4A4A4A',
+    white_blue: '#DCE9F5', wine: '#722F37', camel: '#C19A6B', heather_grey: '#A8A8A0',
+    snow_black: '#3A3A3A', snow_white: '#FAFAF7', snow_black_grey: '#6B6B6B', snow_khaki: '#C4B48A',
+    washed_black: '#4C4C4C', rose_red: '#C2185B', light_purple: '#C5A3E0', deep_purple: '#5E2B97',
+    violet: '#8E44AD', lilac: '#C8A2C8', dark_red: '#8B1E1E', bright_blue: '#2E86DE',
+    mottled_red: '#B04A4A', grass_green: '#5FA85F', mottled_orange: '#D98E4A', mottled_blue: '#5B84B1',
+    mottled_light_blue: '#9CC3E5', jujube_red: '#9E2A2B', watermelon_red: '#E63946',
+    light_yellow: '#F7E08B', rust_red: '#B7410E', grey_blue: '#7D8FA3', chocolate: '#5C3A21',
+    cream_yellow: '#F5E6B8', bean_green: '#8FA98F', seagull_grey: '#B0B7BC', light_khaki: '#D2C29A',
+    off_white: '#F1EDE3', cardamom: '#A8B08A', army_coffee: '#6B5B45'
   };
+
+  function colorHex(code) {
+    if (COLOR_HEX[code]) return COLOR_HEX[code];
+    var k = String(code || '');
+    if (/black/.test(k)) return '#333333';
+    if (/white|cream|ivory|beige/.test(k)) return '#EDE8DC';
+    if (/grey|gray|charcoal/.test(k)) return '#9A9A9A';
+    if (/blue|indigo|navy|cyan/.test(k)) return '#3A6EA5';
+    if (/green|olive/.test(k)) return '#4A7C59';
+    if (/red|wine|rose/.test(k)) return '#A63A3A';
+    if (/brown|coffee|chocolate|camel/.test(k)) return '#7A4A2B';
+    if (/khaki|sand|wheat|oat/.test(k)) return '#B8A77E';
+    if (/purple|violet|lilac/.test(k)) return '#7B5EA7';
+    if (/pink/.test(k)) return '#E8A2B8';
+    if (/yellow|mustard|lemon/.test(k)) return '#E9C46A';
+    if (/orange/.test(k)) return '#E8833A';
+    return '#8F8B80';
+  }
 
   function garmentPaths(cat) {
     var upper = 'M112 62 L88 72 L58 104 L72 136 L96 120 L96 292 L204 292 L204 120 L228 136 L242 104 L212 72 L188 62 L150 82 Z';
@@ -227,7 +266,7 @@
 
   function garmentSVG(p, outline, colorCode) {
     var g = garmentPaths(p.category);
-    var c = COLOR_HEX[colorCode] || '#8F8B80';
+    var c = colorHex(colorCode);
     var fill = outline ? '#141412' : c;
     var stroke = outline ? '#E2FF4A' : '#0B0B0A';
     var lines = g.lines.map(function (d) {
@@ -1096,7 +1135,7 @@
 
   function colourDot(code, active, productId) {
     return '<button class="cdot' + (active ? ' on' : '') + '" data-action="pd-colour" data-product="' + esc(productId) + '" data-code="' + esc(code) +
-      '" title="' + esc(txLabel('color', code)) + '"><i style="background:' + (COLOR_HEX[code] || '#888') + '"></i></button>';
+      '" title="' + esc(txLabel('color', code)) + '"><i style="background:' + colorHex(code) + '"></i></button>';
   }
 
 
@@ -1621,7 +1660,7 @@
     var sizes = sizesOf(p);
     var dots = colours.map(function (x) {
       return '<button class="swatch' + (x.code === c ? ' on' : '') + '" data-action="pd-colour" data-product="' + esc(p.id) + '" data-code="' + esc(x.code) + '">' +
-        '<i style="background:' + (COLOR_HEX[x.code] || '#888') + '"></i><span>' + esc(txLabel('color', x.code)) + '</span></button>';
+        '<i style="background:' + colorHex(x.code) + '"></i><span>' + esc(txLabel('color', x.code)) + '</span></button>';
     }).join('');
     var rows = colours.map(function (col) {
       var cells = sizes.map(function (sz) {
@@ -1633,7 +1672,7 @@
             esc(col.code) + '" data-size="' + esc(sz) + '" value="' + esc(v) + '" placeholder="0">'
             : '<span class="mx-out">—</span>') + '</td>';
       }).join('');
-      return '<tr><th><span class="mx-dot" style="background:' + (COLOR_HEX[col.code] || '#888') + '"></span>' +
+      return '<tr><th><span class="mx-dot" style="background:' + colorHex(col.code) + '"></span>' +
         esc(txLabel('color', col.code)) + '</th>' + cells + '</tr>';
     }).join('');
     return '<div class="wrap pd">' +
@@ -1701,7 +1740,7 @@
     var sizes = sizesOf(p);
     var dots = colours.map(function (x) {
       return '<button class="swatch' + (x.code === c ? ' on' : '') + '" data-action="pd-colour" data-product="' + esc(p.id) + '" data-code="' + esc(x.code) + '">' +
-        '<i style="background:' + (COLOR_HEX[x.code] || '#888') + '"></i><span>' + esc(txLabel('color', x.code)) + '</span></button>';
+        '<i style="background:' + colorHex(x.code) + '"></i><span>' + esc(txLabel('color', x.code)) + '</span></button>';
     }).join('');
     var rows = colours.map(function (col) {
       var cells = sizes.map(function (sz) {
@@ -1714,7 +1753,7 @@
             '<span class="mx-stock">' + esc(t('product.stockLeft', { n: st })) + '</span>'
             : '<span class="mx-out">—</span>') + '</td>';
       }).join('');
-      return '<tr><th><span class="mx-dot" style="background:' + (COLOR_HEX[col.code] || '#888') + '"></span>' +
+      return '<tr><th><span class="mx-dot" style="background:' + colorHex(col.code) + '"></span>' +
         esc(txLabel('color', col.code)) + '</th>' + cells + '</tr>';
     }).join('');
 
@@ -2830,7 +2869,7 @@
       return '<div class="creator-color-card" data-ci="' + ci + '">' +
         '<div class="listing-heading">' +
           '<div class="listing-actions">' +
-            '<span class="mx-dot" style="background:' + (COLOR_HEX[col.code] || '#888') + '"></span>' +
+            '<span class="mx-dot" style="background:' + colorHex(col.code) + '"></span>' +
             '<strong>颜色 ' + (ci + 1) + '</strong>' +
             '<select data-creator-color data-ci="' + ci + '">' + wbOptions('color', col.code) + '</select>' +
             '<button type="button" class="wb-tool" data-action="creator-detect-color" data-ci="' + ci + '">🎨 识别颜色</button>' +
