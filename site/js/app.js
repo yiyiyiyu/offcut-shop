@@ -324,7 +324,7 @@
     }
     if (!chosen && p.coverImage) chosen = p.coverImage;
     var main = chosen
-      ? '<img src="' + mediaUrl(chosen) + '" alt="' + esc(titleOf(p) + ' · ' + txLabel('color', color.code)) + '">'
+      ? '<img data-action="pd-zoom" src="' + mediaUrl(chosen) + '" alt="' + esc(titleOf(p) + ' · ' + txLabel('color', color.code)) + '">'
       : mediaOf(p, false, color.code);
     var thumbs = entries.length ? entries : (p.coverImage ? [{ color: color.code, file: p.coverImage, index: 0, label: '' }] : []);
     return '<div><div class="pd-main-img">' + main + '</div>' +
@@ -3440,6 +3440,18 @@
       if (action === 'clear-filter') {
         state.filters[state.route.name === 'tail' ? 'tail' : 'regular'] = {};
         render(true); return;
+      }
+      if (action === 'pd-zoom') {
+        var zoomImg = document.querySelector('.pd-main-img img');
+        if (zoomImg && zoomImg.src) {
+          var lb = document.createElement('div');
+          lb.className = 'pd-lightbox';
+          lb.innerHTML = '<img src="' + zoomImg.src + '" alt=""><button class="pd-lightbox-close" aria-label="Close">\u00d7</button>';
+          lb.addEventListener('click', function () { lb.remove(); document.body.style.overflow = ''; });
+          document.body.appendChild(lb);
+          document.body.style.overflow = 'hidden';
+        }
+        return;
       }
       if (action === 'gallery-pick') {
         var galleryProduct = currentProduct();
