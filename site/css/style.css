@@ -385,7 +385,11 @@ p { margin: 0 0 14px; }
 .crumb a:hover { color: var(--accent); }
 .pd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 76px; align-items: start; }
 .pd-main-img { background: var(--surface-2); aspect-ratio: 3 / 4; overflow: hidden; position: relative; }
-.pd-main-img svg, .pd-main-img img { width: 100%; height: 100%; object-fit: cover; }
+.pd-main-img svg, .pd-main-img img { width: 100%; height: 100%; object-fit: contain; }
+.pd-main-img img { cursor: zoom-in; }
+.pd-lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(12,12,16,.95); display: flex; align-items: center; justify-content: center; }
+.pd-lightbox img { max-width: 100vw; max-height: 100dvh; object-fit: contain; }
+.pd-lightbox-close { position: absolute; top: 14px; right: 14px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
 .pd-thumbs { display: flex; gap: 8px; margin-top: 10px; }
 .thumb { width: 68px; height: 86px; border: 1px solid var(--line); background: var(--surface-2); overflow: hidden; }
 .thumb svg, .thumb img { width: 100%; height: 100%; object-fit: cover; }
