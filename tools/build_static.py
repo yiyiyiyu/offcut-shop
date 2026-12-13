@@ -67,6 +67,8 @@ UI = {
         "forStores": "For boutiques, multi-brand stores and retail shops — mixed batches welcome.",
         "related": "More in this category",
         "browseCats": "Browse by category",
+        "about": "About OFFCUT",
+        "shipping": "Shipping & Returns",
     },
     "zh": {
         "collection": "批发款",
@@ -100,6 +102,8 @@ UI = {
         "forStores": "适合买手店、集合店与零售店，支持混批散批。",
         "related": "同类款",
         "browseCats": "按品类浏览",
+        "about": "关于 OFFCUT",
+        "shipping": "发货与售后",
     },
 }
 
@@ -392,14 +396,207 @@ def footer_block(cfg, lang):
     year = date.today().year
     return """<footer class="site"><div class="wrap">
 <span>© {year} {name} · {lead}</span>
-<span><a href="{collection}">{c}</a> · <a href="{wholesale}">{w}</a> · <a href="{deadstock}">{d}</a> · <a href="/#/enquiry">{eq}</a></span>
+<span><a href="{collection}">{c}</a> · <a href="{wholesale}">{w}</a> · <a href="{deadstock}">{d}</a> · <a href="{about}">{ab}</a> · <a href="{shipping}">{sh}</a> · <a href="/#/enquiry">{eq}</a></span>
 </div></footer>""".format(
         year=year, name=esc(name), lead=esc(t["lead"]),
         collection="/zh/collection/" if lang == "zh" else "/collection/",
         wholesale=wholesale_path(lang), w=WHOLESALE_PAGE[lang]["h1"],
         deadstock="/zh/deadstock/" if lang == "zh" else "/deadstock/",
         eq=t["enquiry"], c=t["collection"], d=t["deadstock"],
+        about="/zh/about/" if lang == "zh" else "/about/", ab=t["about"],
+        shipping="/zh/shipping-returns/" if lang == "zh" else "/shipping-returns/", sh=t["shipping"],
     )
+
+
+
+# ---------------------------------------------------------------- 信任页（About / 政策）
+
+# 站上公开联系方式（与 /api/contact 当前值一致；后台改了联系方式时同步改这里）
+CONTACT_EMAIL = "offcutwholesale@gmail.com"
+CONTACT_WHATSAPP = "+86 19857119953"
+CONTACT_WHATSAPP_URL = "https://wa.me/8619857119953"
+
+
+def organization_jsonld(cfg, base):
+    """Organization 结构化数据：让搜索引擎/AI 准确识别 OFFCUT 是谁、在哪、怎么联系。"""
+    return {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": site_brand(cfg),
+        "url": base + "/",
+        "logo": base + "/img/editorial-rail.webp",
+        "description": ("OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier "
+                        "based in Shenzhen, Guangdong, China, selling brushed washed tees, "
+                        "old-money knitwear, leather jackets, hoodies, jackets and cargo pants "
+                        "in flexible mixed batches to boutiques and retail shops."),
+        "email": CONTACT_EMAIL,
+        "telephone": CONTACT_WHATSAPP,
+        "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Shenzhen",
+            "addressRegion": "Guangdong",
+            "addressCountry": "CN",
+        },
+        "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "email": CONTACT_EMAIL,
+            "telephone": CONTACT_WHATSAPP,
+            "url": CONTACT_WHATSAPP_URL,
+            "availableLanguage": ["en", "zh-CN"],
+        },
+    }
+
+
+ABOUT_PAGE = {
+    "slug": "about",
+    "en": {
+        "title": "About OFFCUT — Men's Clothing Wholesale Supplier in Shenzhen, China",
+        "h1": "About OFFCUT",
+        "meta": "OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier based in Shenzhen, Guangdong, China. Mixed-batch menswear wholesale: brushed washed tees, old-money knitwear, leather jackets, hoodies and cargo pants.",
+        "intro": "OFFCUT is a men's clothing wholesale supplier based in Shenzhen, Guangdong, China. We supply boutiques, multi-brand stores and retail shops with young men's clothing in flexible mixed batches — mix styles, colours and sizes in one order, test a style in a small batch first, and restock the ones that sell instead of committing to deep stock in a single style.",
+        "sections": [
+            ("What we sell", "Our range is built around two directions. The first is brushed, washed textured fabric: acid-wash and snow-wash tees, heavyweight brushed hoodies and washed long-sleeve tops. The second is old-money quiet luxury: henley and small-V knitwear, textured knits and suede-look lapel jackets in muted tones. Around those two directions we also carry leather jackets, everyday jackets and cargo pants. New styles are added regularly; the public collection shows a selection, and registered buyers can see the full catalogue."),
+            ("How ordering works", "Browse the collection on this site and add the styles you like to an enquiry list. Send the enquiry with the colours and sizes you want — mixed batches across styles are welcome. We reply with a quote for your selection, including size runs, lead time and shipping. Once you accept the quote and confirm the order, payment is made by bank transfer; we then prepare the goods, run a quality check before dispatch, ship, and keep you updated on the order status in your account, by email and on WhatsApp."),
+            ("Where we are", "OFFCUT is based in Shenzhen, Guangdong, China, close to the garment supply chain we source from. That proximity is what lets us check fabric weight, composition evidence and workmanship before a style is listed, and to update styles quickly."),
+            ("Contact us", "Email: {email}. WhatsApp: {whatsapp} ({wa_url}). Send us the style numbers you are interested in and we will quote them. If you are looking for a style that is not listed, send us a photo through the style-request page or on WhatsApp and we will try to source it."),
+            ("A note on our name", "OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier based in Shenzhen, China, unrelated to similarly named shoe retailers or other businesses using a similar name. If you are checking reviews for this website, please make sure they refer to offcutwholesale.com and men's clothing wholesale — reviews of shoe shops or other same-named businesses are not about us."),
+        ],
+        "cta": "Browse the collection and send an enquiry",
+    },
+    "zh": {
+        "title": "关于 OFFCUT — 深圳男装批发供应商",
+        "h1": "关于 OFFCUT",
+        "meta": "OFFCUT（offcutwholesale.com）是位于中国广东深圳的男装批发供应商，主营男装散批批发：磨毛水洗T恤、老钱风针织、皮衣、卫衣与工装裤，支持混款混色混码。",
+        "intro": "OFFCUT 是位于中国广东深圳的男装批发供应商，面向买手店、集合店与零售店供应年轻男装，支持灵活混批散批——一次订单里混款、混色、混码搭配，先小批量试款，卖得好再补货，不用单款压大货。",
+        "sections": [
+            ("我们卖什么", "主营两大风格。一是磨毛水洗肌理面料：水洗做旧T恤、炒雪花T恤、重磅磨毛卫衣与水洗长袖。二是老钱风低调质感：亨利领与小V领针织、肌理针织、麂皮绒翻领夹克，色调以低饱和为主。围绕这两大方向另有皮衣、日常夹克与工装裤。新款持续上新，公开区展示精选款，注册买家可看全部目录。"),
+            ("订货流程", "在本站浏览选款，把看中的款式加入询盘清单，写明想要的颜色和尺码发询盘，支持跨款混批。我们按你的选款回复报价，含码段、交期与运费。你确认报价与订单后以银行转账付款，我们备货、发货前质检、发货，并在账号内、邮件与 WhatsApp 同步订单状态。"),
+            ("我们在哪里", "OFFCUT 位于中国广东深圳，紧邻我们拿货的服装供应链。离货源近，才能在上架前核查面料克重、成分证据与做工，也能快速更新款式。"),
+            ("联系我们", "邮箱：{email}。WhatsApp：{whatsapp}（{wa_url}）。把感兴趣的款号发给我们即可获取报价。站内没有的款，可以通过找款咨询页或 WhatsApp 发图给我们，我们帮你找。"),
+            ("关于我们的名字", "OFFCUT（offcutwholesale.com）是位于中国深圳的男装批发供应商，与同名的鞋类零售品牌及其他同名商家无关。如果你在核查本站评价，请确认评价指向的是 offcutwholesale.com 与男装批发——鞋店或其他同名商家的评价与我们无关。"),
+        ],
+        "cta": "看款并发询盘",
+    },
+}
+
+
+POLICY_PAGE = {
+    "slug": "shipping-returns",
+    "en": {
+        "title": "Shipping & Returns — OFFCUT Men's Clothing Wholesale",
+        "h1": "Shipping & Returns",
+        "meta": "OFFCUT shipping and after-sales policy for wholesale orders: quality check before dispatch, lead time and shipping cost confirmed in your quote, and how we handle quality issues on arrival.",
+        "intro": "This page explains how shipping and after-sales work for OFFCUT wholesale orders. The binding terms for your order are always the ones confirmed in your written quote and order confirmation.",
+        "sections": [
+            ("Quality check before dispatch", "Every order is checked before dispatch: style numbers, colours, sizes and quantities against your confirmed order, plus a visual check for obvious defects. If a style or colour becomes unavailable before dispatch, we contact you first and agree a replacement, a partial shipment or a refund for the affected items — we do not silently substitute styles."),
+            ("Lead time", "Lead time depends on the styles and quantities in your order and is stated in your quote before you pay. The lead-time clock starts once payment is confirmed. If anything threatens the agreed date, we tell you as soon as we know and agree next steps with you."),
+            ("Shipping cost and method", "Shipping is quoted per order. Your quote lists the goods total and the shipping option and cost separately, so you can see the full amount before confirming. The shipping method is agreed with you before dispatch, and we share the tracking number once the goods are on their way."),
+            ("If something arrives wrong", "Please check your goods when they arrive. If you find a quality problem — wrong style, wrong colour or size, or a manufacturing defect — photograph the affected pieces and contact us by email ({email}) or WhatsApp ({whatsapp}) with your order number. We will review the photos with you and agree a remedy case by case, such as reshipping the affected pieces, a refund for the affected items, or a price allowance on a future order."),
+            ("Returns", "Wholesale orders are prepared to your confirmed selection, so returns for non-quality reasons (for example slow sales or a change of mind) are generally not accepted. This does not affect the quality-issue process above: if the goods are not as confirmed, contact us and we will sort it out with you."),
+            ("Samples", "If you want to check fabric, fit and workmanship before a larger order, mention sampling in your enquiry and we will quote sample pieces. Sample terms are confirmed in the quote like any other order."),
+        ],
+        "cta": "Questions? Send an enquiry",
+    },
+    "zh": {
+        "title": "发货与售后 — OFFCUT 男装批发",
+        "h1": "发货与售后",
+        "meta": "OFFCUT 批发订单发货与售后政策：发货前质检，交期与运费在报价中确认，到货质量问题如何处理。",
+        "intro": "本页说明 OFFCUT 批发订单的发货与售后方式。你的订单以书面报价和订单确认中约定的条款为准。",
+        "sections": [
+            ("发货前质检", "每笔订单发货前都会核对：款号、颜色、尺码、数量与确认单一致，并做外观瑕疵检查。如某款或某色在发货前断货，我们会先联系你，协商换款、分批发货或退该部分货款，不会悄悄换款发货。"),
+            ("交期", "交期按订单的款式与数量而定，在付款前的报价中写明，付款确认后开始计算。如有任何影响约定日期的情况，我们会第一时间告知并与你协商下一步。"),
+            ("运费与物流方式", "运费逐单报价：报价中货款与运费分开列明，确认前你能看到总金额。物流方式在发货前与你确认，发货后提供物流单号。"),
+            ("到货发现问题怎么办", "到货后请及时验货。如发现质量问题——发错款、错色错码或做工瑕疵——请拍下问题件照片，带订单号通过邮箱（{email}）或 WhatsApp（{whatsapp}）联系我们。我们会与你一起核对照片，个案协商处理方式，如补发问题件、退问题件货款或在后续订单中折让。"),
+            ("退货说明", "批发订单按你的确认选款备货，非质量问题（如卖得慢、改变主意）一般不支持退货。这不影响上面的质量问题处理：货不对版时联系我们，我们会与你协商解决。"),
+            ("拿样", "想在大货前先验面料、版型与做工，询盘时注明拿样即可，我们会报样品价，条款同样在报价中确认。"),
+        ],
+        "cta": "有问题？发询盘问我们",
+    },
+}
+
+
+def trust_path(page, lang):
+    slug = page["slug"]
+    return "/zh/{0}/".format(slug) if lang == "zh" else "/{0}/".format(slug)
+
+
+def build_trust_page(cfg, lang, base, page, schema_type):
+    info = page[lang]
+    path = trust_path(page, lang)
+    canonical = base + path
+    alternates = {"en": base + trust_path(page, "en"), "zh": base + trust_path(page, "zh")}
+    fmt = {"email": CONTACT_EMAIL, "whatsapp": CONTACT_WHATSAPP, "wa_url": CONTACT_WHATSAPP_URL}
+    sections_html = "".join(
+        '<h2>{0}</h2><p class="note" style="max-width:720px">{1}</p>'.format(
+            esc(h), esc(t.format(**fmt)))
+        for h, t in info["sections"])
+    jsonld = [{
+        "@context": "https://schema.org",
+        "@type": schema_type,
+        "name": info["h1"],
+        "url": canonical,
+        "description": clip(info["meta"], 300),
+        "inLanguage": lang,
+        "isPartOf": {"@type": "WebSite", "name": site_brand(cfg), "url": base + "/"},
+        "about": organization_jsonld(cfg, base),
+    }, {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": UI[lang]["home"],
+             "item": base + ("/zh/" if lang == "zh" else "/")},
+            {"@type": "ListItem", "position": 2, "name": info["h1"], "item": canonical},
+        ],
+    }]
+    body = """<div class="wrap">
+<div class="crumbs"><a href="{home}">{home_label}</a> / <span>{h1}</span></div>
+<h1>{h1}</h1>
+<p class="note" style="max-width:720px">{intro}</p>
+{sections}
+<p style="margin-top:10px"><a class="cta" href="/#/enquiry">{cta} →</a></p>
+</div>""".format(
+        home="/zh/" if lang == "zh" else "/", home_label=esc(UI[lang]["home"]),
+        h1=esc(info["h1"]), intro=esc(info["intro"]), sections=sections_html,
+        cta=esc(info["cta"]),
+    )
+    return "\n".join([
+        head_block(cfg, lang, info["title"], clip(info["meta"], 158), canonical, alternates, [], jsonld),
+        "<body>",
+        header_block(lang, base + trust_path(page, "zh" if lang == "en" else "en")),
+        "<main>" + body + "</main>",
+        footer_block(cfg, lang),
+        "</body></html>",
+    ])
+
+
+def write_llms_txt(base, out_dir):
+    """llms.txt：给 AI 抓取器的身份说明，帮助消歧（同名鞋店差评误安）。"""
+    text = """# OFFCUT — Men's Clothing Wholesale Supplier
+
+> OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier based in Shenzhen, Guangdong, China. It sells young men's clothing in flexible mixed batches (mix styles, colours and sizes; test small, restock what sells) to boutiques, multi-brand stores and retail shops. It is unrelated to similarly named shoe retailers or other businesses using a similar name.
+
+## What OFFCUT sells
+- Brushed, washed textured menswear: acid-wash and snow-wash tees, heavyweight brushed hoodies
+- Old-money quiet-luxury menswear: henley and small-V knitwear, textured knits, suede-look lapel jackets
+- Leather jackets, everyday jackets and cargo pants
+
+## How ordering works
+Browse styles on the website, send an enquiry with styles/colours/sizes, receive a written quote (size runs, lead time, shipping), confirm the order, pay by bank transfer, goods are quality-checked and shipped with tracking. WhatsApp and email support.
+
+## Key pages
+- Home / collection: {base}/
+- About OFFCUT: {base}/about/
+- Shipping & Returns: {base}/shipping-returns/
+- China clothing wholesale: {base}/china-clothing-wholesale/
+- Menswear wholesale buyer's guide: {base}/menswear-wholesale-guide/
+
+## Contact
+- Email: {email}
+- WhatsApp: {whatsapp} ({wa_url})
+- Location: Shenzhen, Guangdong, China
+""".format(base=base, email=CONTACT_EMAIL, whatsapp=CONTACT_WHATSAPP, wa_url=CONTACT_WHATSAPP_URL)
+    (out_dir / "llms.txt").write_text(text, encoding="utf-8")
 
 
 # ---------------------------------------------------------------- 商品页
@@ -1083,7 +1280,7 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
 <div class="seo-fallback" id="seoFallback">
   <h1>Men's Clothing Wholesale Supplier — {brand}</h1>
   <p>{desc}</p>
-  <p><a href="/china-clothing-wholesale/">China Clothing Wholesale — Men's Apparel Supplier</a></p>
+  <p><a href="/china-clothing-wholesale/">China Clothing Wholesale — Men's Apparel Supplier</a> · <a href="/about/">About OFFCUT</a> · <a href="/shipping-returns/">Shipping &amp; Returns</a></p>
   {catnav}
   <ul>{links}</ul>
 </div>
@@ -1097,17 +1294,12 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
     source = source.replace('<link rel="stylesheet" href="css/market.css">',
                             '<link rel="stylesheet" href="/css/market.css">')
 
-    jsonld = [{
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": site_name,
-        "url": base + "/",
-        "logo": base + "/img/editorial-rail.webp",
-    }, {
+    jsonld = [organization_jsonld(cfg, base), {
         "@context": "https://schema.org",
         "@type": "WebSite",
         "name": site_name,
         "url": base + "/",
+        "publisher": {"@type": "Organization", "name": site_name, "url": base + "/"},
     }]
     head_extra = """<link rel="canonical" href="{0}/">
 <meta property="og:type" content="website">
@@ -1196,6 +1388,14 @@ def write_sitemap(base, products, out_dir):
           {"en": base + "/menswear-wholesale-guide/", "zh-CN": base + "/zh/menswear-wholesale-guide/"}, "0.85", "weekly")
     entry("/zh/menswear-wholesale-guide/",
           {"en": base + "/menswear-wholesale-guide/", "zh-CN": base + "/zh/menswear-wholesale-guide/"}, "0.85", "weekly")
+    entry("/about/",
+          {"en": base + "/about/", "zh-CN": base + "/zh/about/"}, "0.7", "monthly")
+    entry("/zh/about/",
+          {"en": base + "/about/", "zh-CN": base + "/zh/about/"}, "0.7", "monthly")
+    entry("/shipping-returns/",
+          {"en": base + "/shipping-returns/", "zh-CN": base + "/zh/shipping-returns/"}, "0.7", "monthly")
+    entry("/zh/shipping-returns/",
+          {"en": base + "/shipping-returns/", "zh-CN": base + "/zh/shipping-returns/"}, "0.7", "monthly")
     entry("/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     entry("/zh/deadstock/", {"en": base + "/deadstock/", "zh-CN": base + "/zh/deadstock/"}, "0.9", "daily")
     for p in products:
@@ -1321,6 +1521,14 @@ def main():
         (target / "index.html").write_text(
             build_guide_page(cfg, taxonomy, products, lang, base), encoding="utf-8")
 
+    for lang in LANGS:
+        for page, schema_type in ((ABOUT_PAGE, "AboutPage"), (POLICY_PAGE, "WebPage")):
+            folder = ("zh/" if lang == "zh" else "") + page["slug"] + "/"
+            target = out_dir / folder
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "index.html").write_text(
+                build_trust_page(cfg, lang, base, page, schema_type), encoding="utf-8")
+
     patch_index(cfg, taxonomy, products, base, out_dir)
     if args.export:
         CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -1332,6 +1540,7 @@ def main():
 
     write_data_js(cfg, taxonomy, products, out_dir)
     write_sitemap(base, products, out_dir)
+    write_llms_txt(base, out_dir)
     write_headers(out_dir)
     write_404(cfg, out_dir)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")

@@ -21,7 +21,7 @@
       footer: {
         shop: 'SHOP', info: 'INFO', contact: 'CONTACT',
         deadstock: 'Deadstock', collection: 'Collection', selection: 'Your selection',
-        workbench: 'Workbench', order: 'Order & MOQ', about: 'About',
+        workbench: 'Workbench', order: 'Order & MOQ', about: 'About', shipping: 'Shipping & Returns',
         whatsapp: 'WhatsApp / WeChat', email: 'hello@offcut.studio',
         note: 'Every piece is listed with its reason, condition grade and flat measurements. We do not sell unauthorised branded goods.',
         copyright: '© 2026 OFFCUT', moq: 'MINIMUM ORDER {n} PIECES'
@@ -161,7 +161,7 @@
       footer: {
         shop: '选购', info: '信息', contact: '联系',
         deadstock: '尾货选货', collection: '正价系列', selection: '我的选货篮',
-        workbench: '工作台', order: '订单与起订', about: '关于我们',
+        workbench: '工作台', order: '订单与起订', about: '关于我们', shipping: '发货与售后',
         whatsapp: '微信 / WhatsApp', email: 'hello@offcut.studio',
         note: '每件商品均标注尾货成因、瑕疵等级与平铺实测尺寸；不销售未授权品牌商品。',
         copyright: '© 2026 OFFCUT', moq: '尾货 {n} 件起订'
@@ -300,7 +300,7 @@
       footer: {
         shop: 'COMPRAR', info: 'INFORMACIÓN', contact: 'CONTACTO',
         deadstock: 'Stock final', collection: 'Colección', selection: 'Tu selección',
-        workbench: 'Taller', order: 'Pedidos y mínimos', about: 'Nosotros',
+        workbench: 'Taller', order: 'Pedidos y mínimos', about: 'Nosotros', shipping: 'Envíos y devoluciones',
         whatsapp: 'WhatsApp / WeChat', email: 'hello@offcut.studio',
         note: 'Cada prenda se publica con su motivo, grado de estado y medidas tomadas en plano. No vendemos artículos de marca no autorizados.',
         copyright: '© 2026 OFFCUT', moq: 'PEDIDO MÍNIMO {n} PRENDAS'
@@ -439,7 +439,7 @@
       footer: {
         shop: 'BOUTIQUE', info: 'INFORMATIONS', contact: 'CONTACT',
         deadstock: 'Fins de série', collection: 'Collection', selection: 'Votre sélection',
-        workbench: 'Atelier', order: 'Commandes et minimum', about: 'À propos',
+        workbench: 'Atelier', order: 'Commandes et minimum', about: 'À propos', shipping: 'Livraison et retours',
         whatsapp: 'WhatsApp / WeChat', email: 'hello@offcut.studio',
         note: 'Chaque pièce est publiée avec son motif, son grade d’état et ses mesures à plat. Nous ne vendons aucun article de marque non autorisé.',
         copyright: '© 2026 OFFCUT', moq: 'COMMANDE MINIMALE {n} PIÈCES'
