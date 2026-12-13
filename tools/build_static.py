@@ -63,8 +63,8 @@ UI = {
         "empty": "No styles published yet.",
         "switch": "中文",
         "price": "Price",
-        "lead": "Wholesale apparel for boutiques and multi-brand stores.",
-        "forStores": "For boutiques, multi-brand stores and retail shops — mixed batches welcome.",
+        "lead": "Men's clothing wholesale for boutiques and multi-brand stores — small-batch mixed wholesale.",
+        "forStores": "Small-batch wholesale clothing for boutiques, multi-brand stores and retail shops — mixed batches welcome, low minimums.",
         "related": "More in this category",
         "browseCats": "Browse by category",
         "about": "About OFFCUT",
@@ -98,8 +98,8 @@ UI = {
         "empty": "暂无已上架款式。",
         "switch": "EN",
         "price": "价格",
-        "lead": "面向买手店与多品牌集合店的批发服饰。",
-        "forStores": "适合买手店、集合店与零售店，支持混批散批。",
+        "lead": "面向买手店与多品牌集合店的男装批发，支持散批混批。",
+        "forStores": "适合买手店、集合店与零售店的小批量批发，支持混批散批、混款混色混码。",
         "related": "同类款",
         "browseCats": "按品类浏览",
         "about": "关于 OFFCUT",
@@ -428,7 +428,9 @@ def organization_jsonld(cfg, base):
         "description": ("OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier "
                         "based in Shenzhen, Guangdong, China, selling brushed washed tees, "
                         "old-money knitwear, leather jackets, hoodies, jackets and cargo pants "
-                        "in flexible mixed batches to boutiques and retail shops."),
+                        "in flexible mixed batches to boutiques and retail shops. "
+                        "Small-batch wholesale clothing with factory-direct menswear sourcing "
+                        "and low minimums."),
         "email": CONTACT_EMAIL,
         "telephone": CONTACT_WHATSAPP,
         "address": {
@@ -453,12 +455,12 @@ ABOUT_PAGE = {
     "en": {
         "title": "About OFFCUT — Men's Clothing Wholesale Supplier in Shenzhen, China",
         "h1": "About OFFCUT",
-        "meta": "OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier based in Shenzhen, Guangdong, China. Mixed-batch menswear wholesale: brushed washed tees, old-money knitwear, leather jackets, hoodies and cargo pants.",
+        "meta": "OFFCUT (offcutwholesale.com) is a menswear wholesale supplier based in Shenzhen, Guangdong, China. Small-batch mixed wholesale: brushed washed tees, old-money knitwear, leather jackets, hoodies and cargo pants.",
         "intro": "OFFCUT is a men's clothing wholesale supplier based in Shenzhen, Guangdong, China. We supply boutiques, multi-brand stores and retail shops with young men's clothing in flexible mixed batches — mix styles, colours and sizes in one order, test a style in a small batch first, and restock the ones that sell instead of committing to deep stock in a single style.",
         "sections": [
             ("What we sell", "Our range is built around two directions. The first is brushed, washed textured fabric: acid-wash and snow-wash tees, heavyweight brushed hoodies and washed long-sleeve tops. The second is old-money quiet luxury: henley and small-V knitwear, textured knits and suede-look lapel jackets in muted tones. Around those two directions we also carry leather jackets, everyday jackets and cargo pants. New styles are added regularly; the public collection shows a selection, and registered buyers can see the full catalogue."),
             ("How ordering works", "Browse the collection on this site and add the styles you like to an enquiry list. Send the enquiry with the colours and sizes you want — mixed batches across styles are welcome. We reply with a quote for your selection, including size runs, lead time and shipping. Once you accept the quote and confirm the order, payment is made by bank transfer; we then prepare the goods, run a quality check before dispatch, ship, and keep you updated on the order status in your account, by email and on WhatsApp."),
-            ("Where we are", "OFFCUT is based in Shenzhen, Guangdong, China, close to the garment supply chain we source from. That proximity is what lets us check fabric weight, composition evidence and workmanship before a style is listed, and to update styles quickly."),
+            ("Where we are", "OFFCUT is based in Shenzhen, Guangdong, China, close to the garment supply chain we source from. Our factory-direct menswear sourcing means we work directly with source factories and check fabric weight, composition evidence and workmanship before a style is listed — and update styles quickly when the market moves."),
             ("Contact us", "Email: {email}. WhatsApp: {whatsapp} ({wa_url}). Send us the style numbers you are interested in and we will quote them. If you are looking for a style that is not listed, send us a photo through the style-request page or on WhatsApp and we will try to source it."),
             ("A note on our name", "OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier based in Shenzhen, China, unrelated to similarly named shoe retailers or other businesses using a similar name. If you are checking reviews for this website, please make sure they refer to offcutwholesale.com and men's clothing wholesale — reviews of shoe shops or other same-named businesses are not about us."),
         ],
@@ -467,12 +469,12 @@ ABOUT_PAGE = {
     "zh": {
         "title": "关于 OFFCUT — 深圳男装批发供应商",
         "h1": "关于 OFFCUT",
-        "meta": "OFFCUT（offcutwholesale.com）是位于中国广东深圳的男装批发供应商，主营男装散批批发：磨毛水洗T恤、老钱风针织、皮衣、卫衣与工装裤，支持混款混色混码。",
-        "intro": "OFFCUT 是位于中国广东深圳的男装批发供应商，面向买手店、集合店与零售店供应年轻男装，支持灵活混批散批——一次订单里混款、混色、混码搭配，先小批量试款，卖得好再补货，不用单款压大货。",
+        "meta": "OFFCUT（offcutwholesale.com）是位于中国广东深圳的男装批发供应商，主营散批男装一手货源：磨毛水洗T恤、老钱风针织、皮衣、卫衣与工装裤，支持混款混色混码。",
+        "intro": "OFFCUT 是位于中国广东深圳的男装批发供应商，做散批男装一手货源，面向买手店、集合店与零售店供应年轻男装批发款，支持灵活混批散批——一次订单里混款、混色、混码搭配，先小批量试款，卖得好再补货，不用整手拿货、不用单款压大货。",
         "sections": [
             ("我们卖什么", "主营两大风格。一是磨毛水洗肌理面料：水洗做旧T恤、炒雪花T恤、重磅磨毛卫衣与水洗长袖。二是老钱风低调质感：亨利领与小V领针织、肌理针织、麂皮绒翻领夹克，色调以低饱和为主。围绕这两大方向另有皮衣、日常夹克与工装裤。新款持续上新，公开区展示精选款，注册买家可看全部目录。"),
             ("订货流程", "在本站浏览选款，把看中的款式加入询盘清单，写明想要的颜色和尺码发询盘，支持跨款混批。我们按你的选款回复报价，含码段、交期与运费。你确认报价与订单后以银行转账付款，我们备货、发货前质检、发货，并在账号内、邮件与 WhatsApp 同步订单状态。"),
-            ("我们在哪里", "OFFCUT 位于中国广东深圳，紧邻我们拿货的服装供应链。离货源近，才能在上架前核查面料克重、成分证据与做工，也能快速更新款式。"),
+            ("我们在哪里", "OFFCUT 位于中国广东深圳，紧邻服装供应链。我们对接源头厂家拿一手货源，上架前逐款核查面料克重、成分证据与做工，离货源近，款式更新也快。"),
             ("联系我们", "邮箱：{email}。WhatsApp：{whatsapp}（{wa_url}）。把感兴趣的款号发给我们即可获取报价。站内没有的款，可以通过找款咨询页或 WhatsApp 发图给我们，我们帮你找。"),
             ("关于我们的名字", "OFFCUT（offcutwholesale.com）是位于中国深圳的男装批发供应商，与同名的鞋类零售品牌及其他同名商家无关。如果你在核查本站评价，请确认评价指向的是 offcutwholesale.com 与男装批发——鞋店或其他同名商家的评价与我们无关。"),
         ],
@@ -576,6 +578,8 @@ def write_llms_txt(base, out_dir):
 
 > OFFCUT (offcutwholesale.com) is a men's clothing wholesale supplier based in Shenzhen, Guangdong, China. It sells young men's clothing in flexible mixed batches (mix styles, colours and sizes; test small, restock what sells) to boutiques, multi-brand stores and retail shops. It is unrelated to similarly named shoe retailers or other businesses using a similar name.
 
+Keywords: men's clothing wholesale, menswear wholesale supplier, small batch wholesale clothing, mixed batch wholesale, low minimum order wholesale clothing, factory-direct menswear sourcing, washed tee wholesale, leather jacket wholesale. 中文：男装批发、男装散批、混批、源头货源、一手货源、对接源头厂家、小批量批发、批发拿货。
+
 ## What OFFCUT sells
 - Brushed, washed textured menswear: acid-wash and snow-wash tees, heavyweight brushed hoodies
 - Old-money quiet-luxury menswear: henley and small-V knitwear, textured knits, suede-look lapel jackets
@@ -605,36 +609,36 @@ CATEGORY_PAGES = {
     "tshirts": {
         "slug": "t-shirts",
         "en": {"h1": "Men's T-Shirts Wholesale",
-               "intro": "Men's T-shirts for wholesale — brushed acid-wash, snow-wash and heavyweight 260gsm cotton tees in oversize and drop-shoulder fits, plus textured old-money long-sleeve tops. Styles your customers can sell plain or print on. Mixed batches welcome; send an enquiry for pricing."},
+               "intro": "Washed tee wholesale and brushed tee wholesale — men's T-shirts in acid-wash, snow-wash and heavyweight 260gsm cotton tees in oversize and drop-shoulder fits, plus textured old-money long-sleeve tops. Styles your customers can sell plain or print on. Mixed batches welcome; send an enquiry for pricing."},
         "zh": {"h1": "男士T恤批发",
-               "intro": "男士T恤批发——磨毛水洗做旧、炒雪花与 260G 重磅纯棉短袖，Oversize 与落肩版型为主，另有老钱风肌理长袖。可纯色直卖也可作印花底版，支持混批散批，价格询盘获取。"},
+               "intro": "磨毛T恤批发与水洗T恤批发——水洗做旧、炒雪花与 260G 重磅纯棉短袖，Oversize 与落肩版型为主，另有老钱风肌理长袖。可纯色直卖也可作印花底版，支持混批散批，价格询盘获取。"},
     },
     "hoodies": {
         "slug": "hoodies",
         "en": {"h1": "Men's Hoodies Wholesale",
-               "intro": "Heavyweight men's hoodies for wholesale — 380–450gsm brushed and fleece-lined styles in boxy, raglan and classic fits. Built for boutiques and multi-brand stores that sell on fabric weight and hand feel. Mixed batches welcome; send an enquiry for pricing."},
+               "intro": "Hoodie wholesale for men — heavyweight 380–450gsm brushed and fleece-lined hoodies in boxy, raglan and classic fits. Built for boutiques and multi-brand stores that sell on fabric weight and hand feel. Mixed batches welcome; send an enquiry for pricing."},
         "zh": {"h1": "男士卫衣批发",
-               "intro": "男士重磅卫衣批发——380–450G 磨毛与加绒款，短宽、插肩与经典版型齐全。靠克重和手感成交的秋冬走量品类，适合买手店与集合店，支持混批，价格询盘获取。"},
+               "intro": "重磅卫衣批发——男士卫衣批发主打 380–450G 磨毛与加绒款，短宽、插肩与经典版型齐全。靠克重和手感成交的秋冬走量品类，适合买手店与集合店，支持混批，价格询盘获取。"},
     },
     "jackets": {
         "slug": "jackets",
         "en": {"h1": "Men's Jackets Wholesale",
-               "intro": "Men's jackets for wholesale — suede-look Harrington and boxy jackets, old-money lapel styles and PU biker jackets. Matte, premium-looking finishes that photograph well and sell on the rail. Enquire for wholesale pricing and size runs."},
+               "intro": "Men's jacket wholesale, from leather jacket wholesale to old-money menswear wholesale — suede-look Harrington and boxy jackets, old-money lapel styles and PU biker jackets. Matte, premium-looking finishes that photograph well and sell on the rail. Enquire for wholesale pricing and size runs."},
         "zh": {"h1": "男士夹克批发",
-               "intro": "男士夹克批发——麂皮绒哈灵顿与短款夹克、老钱风翻领款、PU 机车夹克。哑光面料显质感、上镜又好卖，批发价格与码段询盘获取。"},
+               "intro": "男士夹克批发，涵盖麂皮绒夹克批发、皮衣批发与老钱风男装批发——麂皮绒哈灵顿与短款夹克、老钱风翻领款、PU 机车夹克。哑光面料显质感、上镜又好卖，批发价格与码段询盘获取。"},
     },
     "trousers": {
         "slug": "trousers",
         "en": {"h1": "Men's Trousers Wholesale",
-               "intro": "Men's trousers for wholesale — breathable cotton-linen wide-leg pants and sturdy multi-pocket cargo pants. Everyday staples that pair with tees and hoodies all year round. Mixed batches welcome; send an enquiry for pricing."},
+               "intro": "Men's trousers wholesale and cargo pants wholesale — breathable cotton-linen wide-leg pants and sturdy multi-pocket cargo pants. Everyday staples that pair with tees and hoodies all year round. Mixed batches welcome; send an enquiry for pricing."},
         "zh": {"h1": "男士裤装批发",
-               "intro": "男士裤装批发——透气棉麻阔腿裤与扎实耐穿的多口袋工装裤，全年可搭T恤卫衣的常备款，支持混批散批，价格询盘获取。"},
+               "intro": "男士裤装批发与工装裤批发——透气棉麻阔腿裤与扎实耐穿的多口袋工装裤，全年可搭T恤卫衣的常备款，支持混批散批，价格询盘获取。"},
     },
 }
 
 HOME_INTRO = {
-    "en": "OFFCUT is a men's clothing wholesale supplier for boutiques, multi-brand stores and retail shops. Our range focuses on two directions: brushed, washed textured fabrics — acid-wash tees and heavyweight brushed hoodies — and old-money quiet luxury, from henley knits to suede-look jackets. Styles are updated fast and sold in flexible mixed batches, so you can test new looks without committing to deep stock in a single style. Browse the public collection, register to see the full catalogue, or send an enquiry and we will quote the styles you pick.",
-    "zh": "OFFCUT 是面向买手店、集合店与零售店的男装批发供应商，主打两大风格：磨毛水洗肌理面料（水洗做旧T恤、重磅磨毛卫衣）与老钱风低调质感（亨利领针织、麂皮绒夹克）。款式更新快、支持灵活混批散批，不用单款压大货也能试新款。先看公开款，注册后可见全部目录，选中款式发询盘即可获取报价。",
+    "en": "OFFCUT is a men's clothing wholesale supplier offering small-batch wholesale clothing and mixed batch wholesale for boutiques, multi-brand stores and retail shops. Our range focuses on two directions: brushed, washed textured fabrics — acid-wash tees and heavyweight brushed hoodies — and old-money quiet luxury, from henley knits to suede-look jackets. Styles are updated fast and sold in flexible mixed batches with low minimums, so you can test new looks without committing to deep stock in a single style. Browse the public collection, register to see the full catalogue, or send an enquiry and we will quote the styles you pick.",
+    "zh": "OFFCUT 是面向买手店、集合店与零售店的男装批发供应商，主营年轻男装批发与男装散批小批量批发，主打两大风格：磨毛水洗肌理面料（水洗做旧T恤、重磅磨毛卫衣）与老钱风低调质感（亨利领针织、麂皮绒夹克）。款式更新快、支持灵活混批散批，不用整手拿货、不用单款压大货也能试新款。先看公开款，注册后可见全部目录，选中款式发询盘即可获取报价。",
 }
 
 def cat_path(cat_key, lang):
@@ -714,7 +718,7 @@ WHOLESALE_PAGE = {
         "title": "China Clothing Wholesale Supplier — Men's Apparel Wholesale | OFFCUT",
         "h1": "China Clothing Wholesale — Men's Apparel Supplier",
         "meta": "OFFCUT is a China clothing wholesale supplier for men's apparel: brushed tees, heavyweight hoodies, suede-look jackets and old-money menswear in flexible mixed batches. Enquire for wholesale pricing.",
-        "intro": "Looking for a clothing wholesale supplier in China? OFFCUT supplies men's apparel from Shenzhen, China, with fast style turnover and flexible mixed-batch ordering. Our range is built around two directions buyers can sell on fabric and fit: brushed, washed textured fabrics — acid-wash tees and heavyweight brushed hoodies — and old-money quiet luxury, from henley knits to suede-look jackets. Register to see the full catalogue, or send an enquiry for the styles you pick and we will quote them.",
+        "intro": "Looking for wholesale men's clothing from China? OFFCUT is a China clothing wholesale supplier for men's apparel, based in Shenzhen, with fast style turnover and flexible mixed-batch ordering. Our range is built around two directions buyers can sell on fabric and fit: brushed, washed textured fabrics — acid-wash tees and heavyweight brushed hoodies — and old-money quiet luxury, from henley knits to suede-look jackets. Register to see the full catalogue, or send an enquiry for the styles you pick and we will quote them.",
         "cats_h": "Wholesale categories",
         "how_h": "How ordering works",
         "how": [
@@ -732,11 +736,12 @@ WHOLESALE_PAGE = {
         ],
         "faq_h": "Frequently asked questions",
         "faq": [
-            ("What is the minimum order?", "Minimums are flexible and depend on the styles you choose. Mixed batches across styles are welcome — send an enquiry with your selection and we will confirm the minimums and pricing for it."),
+            ("What is the minimum order?", "We keep low minimum order wholesale clothing practical: minimums are flexible and depend on the styles you choose. Mixed batches across styles are welcome — send an enquiry with your selection and we will confirm the minimums and pricing for it."),
             ("How do I get wholesale prices?", "Prices are quoted per style and quantity. Register for an account, pick the styles you want and send an enquiry; we reply with a quote including size runs and lead time."),
             ("Can I order samples first?", "Yes. Mention sampling in your enquiry and we will quote sample pieces so you can check fabric, fit and workmanship before a bulk order."),
             ("How is shipping handled?", "Shipping is arranged per order after confirmation. Your quote covers the goods, and we confirm the shipping option and cost with you before dispatch."),
             ("How do I pay?", "Orders are paid by bank transfer after you accept the quote. Payment instructions are shown in your account once an order is confirmed."),
+            ("Where can I buy wholesale men's clothing in small batches?", "Right here: OFFCUT sells men's clothing wholesale in mixed small batches — mix styles, colours and sizes in one enquiry, test a few pieces first, and restock what sells. Send an enquiry with your selection and we will quote it."),
         ],
         "feat_h": "Featured wholesale styles",
         "cta": "Send an enquiry for wholesale pricing",
@@ -745,7 +750,7 @@ WHOLESALE_PAGE = {
         "title": "中国服装批发 | 男装批发供应商 OFFCUT",
         "h1": "中国服装批发 — 男装批发供应商",
         "meta": "OFFCUT 是中国服装批发供应商，主营男装批发：磨毛T恤、重磅卫衣、麂皮绒夹克与老钱风男装，支持混批散批、款式更新快。选中款式发询盘即可获取批发报价。",
-        "intro": "在找中国服装批发供应商？OFFCUT 是位于深圳的男装批发供应商，款式更新快、支持灵活混批散批。主打两大靠面料和版型成交的风格：磨毛水洗肌理面料（水洗做旧T恤、重磅磨毛卫衣）与老钱风低调质感（亨利领针织、麂皮绒夹克）。注册后可看全部目录，选中款式发询盘即可获取报价。",
+        "intro": "男装批发哪里拿货？在找中国服装批发供应商，可以先看 OFFCUT——位于深圳的男装批发供应商，款式更新快、支持灵活混批散批，对接源头厂家拿一手货源。主打两大靠面料和版型成交的风格：磨毛水洗肌理面料（水洗做旧T恤、重磅磨毛卫衣）与老钱风低调质感（亨利领针织、麂皮绒夹克）。注册后可看全部目录，选中款式发询盘即可获取报价。",
         "cats_h": "批发品类",
         "how_h": "订货流程",
         "how": [
@@ -757,7 +762,8 @@ WHOLESALE_PAGE = {
         "why_h": "为什么选 OFFCUT 做男装批发",
         "why": [
             "面料优先选款：每款上架前都核查克重、成分证据与买家评价信号。",
-            "混批灵活：多款多色多码搭配试款，不用单款压大货。",
+            "混批灵活：多款多色多码搭配试款，不用整手拿货、不用单款压大货。",
+            "源头货源：对接源头厂家选款，上架前核查面料克重与做工。",
             "更新快：水洗磨毛与老钱风新款持续上新，货架保持新鲜感。",
             "流程清晰：询盘、报价、订单确认与发货状态都在账号里可查，并有邮件与 WhatsApp 通知。",
         ],
@@ -768,6 +774,8 @@ WHOLESALE_PAGE = {
             ("可以先拿样吗？", "可以。询盘时注明拿样，我们会报样品价，先验面料、版型与做工再下大货。"),
             ("物流怎么安排？", "确认订单后按单安排发货，报价为货款，发货前会与你确认物流方式与费用。"),
             ("怎么付款？", "接受报价后以银行转账付款，订单确认后账号内会显示付款指引。"),
+            ("男装散批是什么意思？", "散批就是不用整手、整款拿货：一次订单里可以混款、混色、混码搭配，每款先拿少量试卖，卖得好再补。适合新开店和想控制库存的零售店。"),
+            ("小批量拿货怎么拿？", "在站内选好款式、颜色和尺码发询盘即可，支持跨款混批。我们按你的选款回复报价，确认后银行转账、质检发货，订单状态在账号里可查。"),
         ],
         "feat_h": "精选批发款",
         "cta": "发询盘获取批发报价",
@@ -873,7 +881,7 @@ GUIDE_PAGE = {
         "sections": [
             ("1. Start from fabric, not photos", "Photos flatter every garment. Ask for fabric weight (gsm), composition and close-up texture shots before you judge a style. A 260gsm cotton tee and a 180gsm tee can look identical in a listing photo and sell at completely different prices in your store. For washed and brushed styles, ask how the fabric behaves after the first wash — slight fading and batch colour variance are normal for wash treatments and should be priced into your expectations."),
             ("2. Get sizing right before you order", "Asian size runs often fit slimmer and shorter than EU/US runs. Compare the supplier's measurement chart (chest, shoulder, length) against a garment you already sell, and order one size up when a style is labelled slim fit. Confirm which sizes are actually in stock — a style listed S–3XL may only have core sizes ready to ship."),
-            ("3. Understand minimums and mixed batches", "Wholesale minimums are usually per style or per colour, but many suppliers allow mixed batches across styles so you can test more looks with less stock risk. Agree the minimum, the size ratio and what happens if a colour sells out before you pay — not after."),
+            ("3. Understand minimums and mixed batches", "Low minimum order wholesale clothing is now common: minimums are usually per style or per colour, and many suppliers allow mixed batches across styles so you can test more looks with less stock risk. Agree the minimum, the size ratio and what happens if a colour sells out before you pay — not after."),
             ("4. Sample before bulk", "Order samples of your shortlisted styles and wash them once. Check shrinkage, colour fastness, stitching, print quality and whether the fit matches the measurement chart. A sample costs little; a bulk order of the wrong fabric costs a season."),
             ("5. Price tiers and negotiation", "Wholesale prices normally step down with quantity. Ask for the full tier table (for example at 30, 100 and 300 pieces) and confirm whether the price is per piece, whether size runs must be complete, and what the lead time is at each tier. The cheapest unit price is not always the best deal if it forces deep stock in one colour."),
             ("6. Pay safely", "Pay against a written quote and order confirmation that lists styles, colours, sizes, quantities and total. Bank transfer to the supplier's company account is standard for B2B orders; keep the transfer receipt and confirm receipt with the supplier before production or dispatch begins."),
@@ -887,6 +895,7 @@ GUIDE_PAGE = {
             ("How do I avoid sizing problems?", "Order by measurements, not size labels. Compare chest, shoulder and length with a garment you already sell, and size up on slim-fit styles."),
             ("Is bank transfer safe for wholesale orders?", "It is the B2B standard when paid against a written quote and order confirmation to a company account. Keep receipts and confirm each step in writing."),
             ("How long does shipping take?", "It depends on the method and destination. Air freight suits small urgent batches; sea freight suits volume. Confirm the option and cost in your quote before paying."),
+            ("Where can I buy wholesale men's clothing in small batches?", "Look for suppliers who explicitly offer mixed batches across styles, colours and sizes with low minimums, written quotes and sample options — that combination keeps stock risk low while you test what sells."),
         ],
         "cta": "Browse wholesale styles and send an enquiry",
     },
@@ -894,11 +903,11 @@ GUIDE_PAGE = {
         "title": "男装批发拿货指南 | 怎么从中国进男装批发 OFFCUT",
         "h1": "男装批发拿货指南：怎么从中国进男装批发",
         "meta": "男装批发拿货实用指南：面料克重怎么看、尺码怎么对、起订与混批、拿样验货、付款安全与物流成本——由深圳男装批发供应商 OFFCUT 整理。",
-        "intro": "从中国进男装批发，关键是把面料、尺码和流程当成一套系统来核。这篇指南按老买手的顺序讲清下单前要查的几件事，也是我们自己选款上架时用的同一套标准。",
+        "intro": "开服装店找男装进货渠道、做男装批发拿货，关键是把面料、尺码和流程当成一套系统来核。不用跑档口，档口货源的选款逻辑在线上同样适用。这篇指南按老买手的顺序讲清下单前要查的几件事，也是我们自己选款上架时用的同一套标准。",
         "sections": [
             ("1. 先看面料，再看图片", "图片会美化每一件衣服。判断一款之前先问清克重（gsm）、成分和面料近景。260G 纯棉T恤和 180G 的在图片里长得一样，在店里能卖的价格完全不同。水洗磨毛款要问清首洗表现：轻微掉色和批次色差是水洗工艺的正常现象，定价和预期都要算进去。"),
             ("2. 尺码先对表，再下单", "亚洲码段普遍比欧美码偏修身、偏短。把供应商的尺码表（胸围、肩宽、衣长）和你正在卖的衣服逐项对比，修身版型建议大一码。同时确认哪些尺码真有现货——标着 S–3XL 的款，实际能发的可能只有核心码。"),
-            ("3. 起订与混批先谈清", "批发通常按款或按色起订，但很多供应商支持跨款混批，用更小的库存风险试更多款式。起订量、配码比例、某个颜色断货时怎么处理，都要在付款前谈清，不要等发货时再扯。"),
+            ("3. 起订与混批先谈清", "批发拿货通常按款或按色起订，但很多供应商支持散批混批、跨款搭配，用更小的库存风险试更多款式。起订量、配码比例、某个颜色断货时怎么处理，都要在付款前谈清，不要等发货时再扯。"),
             ("4. 先拿样，后大货", "短名单里的款先各拿一件样品，洗一次再看：缩水、色牢度、走线、印花质量、版型是否对得上尺码表。样品花不了多少钱，面料拿错的大货会压一整个季。"),
             ("5. 阶梯价与谈价", "批发价通常随数量阶梯下降。把完整阶梯表要过来（比如 30/100/300 件各多少钱），并确认是单件价还是整手价、是否必须整手配码、每个阶梯的交期。单价最低不一定最划算，如果它逼你单色压深库存。"),
             ("6. 付款留痕", "按书面报价和订单确认付款，单子上写清款式、颜色、尺码、数量和总价。B2B 订单银行转账到公司账户是常规操作，保留回单，生产或发货前让供应商确认到账。"),
@@ -912,6 +921,8 @@ GUIDE_PAGE = {
             ("怎么避免尺码翻车？", "按尺寸下单不按码标。胸围、肩宽、衣长和你正在卖的衣服对比，修身款大一码。"),
             ("银行转账付款安全吗？", "按书面报价和订单确认付到公司账户是 B2B 常规做法，保留回单、每一步书面确认即可。"),
             ("物流要多久？", "看方式和目的地：空运适合小批量急单，海运适合大货。付款前在报价里确认方式与费用。"),
+            ("开服装店去哪里进货？", "先定风格和客群，再找能小批量混批的男装进货渠道试款：一次多款少量，卖得好的款再补。线上选款发询盘、拿样验货，比盲目跑档口压货更稳。"),
+            ("小批量男装批发适合新手吗？", "适合。新手最怕压货，散批混批可以低门槛试款，先验证版型和面料在自己店里卖不卖得动，再决定补货深度。"),
         ],
         "cta": "看批发款并发询盘",
     },
@@ -1001,7 +1012,9 @@ def build_product_page(cfg, taxonomy, product, lang, base, all_products=None):
     image_urls = [image_url(base, im["file"]) for im in images[:8]]
     og_image = [image_url(base, lead_image)] if lead_image else []
 
-    meta_description = clip(description or "{0} — {1} {2}".format(title, cat_label, zone_label), 158)
+    _kw_suffix = (" Mixed-batch men's clothing wholesale from Shenzhen, low minimums — enquire for pricing."
+                  if lang == "en" else "深圳男装散批批发，混款混色混码、小批量试款，价格询盘获取。")
+    meta_description = clip(clip(description or "{0} — {1} {2}".format(title, cat_label, zone_label), 108) + _kw_suffix, 158)
     if lang == "en":
         page_title = "{0} Wholesale — Men's {1} Supplier | {2}".format(title, cat_label, site_brand(cfg))
     else:
@@ -1194,11 +1207,11 @@ def build_list_page(cfg, taxonomy, products, lang, base, zone=None):
 
     if zone_name == "regular":
         page_title = "Men's Clothing Wholesale Collection — {0}".format(site_brand(cfg)) if lang == "en" else "男装批发款 | {0} 男装批发".format(site_brand(cfg))
-        meta_description = clip("Browse men's clothing wholesale styles — brushed tees, heavyweight hoodies, suede-look jackets and trousers. Mixed batches welcome; send an enquiry for pricing." if lang == "en" else "浏览男装批发款式——磨毛T恤、重磅卫衣、麂皮绒夹克与裤装，支持混批散批，价格询盘获取。", 158)
+        meta_description = clip("Browse men's clothing wholesale styles — washed tees, heavyweight hoodies, suede-look jackets and cargo pants. Small-batch mixed wholesale with low minimums; enquire for pricing." if lang == "en" else "浏览男装批发款式——磨毛T恤批发、重磅卫衣、麂皮绒夹克与工装裤，支持混批散批小批量批发，价格询盘获取。", 158)
     elif zone_name is None:
         heading = "Men's Clothing Wholesale Supplier" if lang == "en" else "男装批发供应商"
         sub = HOME_INTRO[lang]
-        page_title = "{0} — Men's Clothing Wholesale Supplier | Brushed & Old-Money Menswear".format(site_brand(cfg)) if lang == "en" else "{0} 男装批发供应商 | 磨毛与老钱风男装".format(site_brand(cfg))
+        page_title = "{0} — Men's Clothing Wholesale Supplier | Small-Batch Mixed Wholesale".format(site_brand(cfg)) if lang == "en" else "{0} 男装批发供应商 | 男装散批混批".format(site_brand(cfg))
         meta_description = clip(HOME_INTRO[lang], 158)
     else:
         page_title = "{0} — {1}".format(heading, site_brand(cfg))
@@ -1268,7 +1281,7 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
     source = (SITE_DIR / "index.html").read_text(encoding="utf-8")
     site_name = site_brand(cfg)
     description = cfg["site"].get("tagline") or UI["en"]["lead"]
-    title = "{0} — Men's Clothing Wholesale Supplier | Brushed & Old-Money Menswear".format(site_name)
+    title = "{0} — Men's Clothing Wholesale Supplier | Small-Batch Mixed Wholesale".format(site_name)
     description = HOME_INTRO["en"]
 
     links = "".join(
@@ -1280,7 +1293,7 @@ def patch_index(cfg, taxonomy, products, base, out_dir):
 <div class="seo-fallback" id="seoFallback">
   <h1>Men's Clothing Wholesale Supplier — {brand}</h1>
   <p>{desc}</p>
-  <p><a href="/china-clothing-wholesale/">China Clothing Wholesale — Men's Apparel Supplier</a> · <a href="/about/">About OFFCUT</a> · <a href="/shipping-returns/">Shipping &amp; Returns</a></p>
+  <p><a href="/china-clothing-wholesale/">China Clothing Wholesale — Men's Apparel Supplier</a> · <a href="/menswear-wholesale-guide/">How to Buy Men's Clothing Wholesale from China</a> · <a href="/about/">About OFFCUT</a> · <a href="/shipping-returns/">Shipping &amp; Returns</a> · <a href="/zh/china-clothing-wholesale/">中国服装批发 · 男装批发哪里拿货</a> · <a href="/zh/about/">散批男装一手货源</a></p>
   {catnav}
   <ul>{links}</ul>
 </div>
