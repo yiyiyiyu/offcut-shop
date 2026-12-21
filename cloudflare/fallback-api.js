@@ -208,6 +208,8 @@ function publicView(p0, isMember) {
   const showPrice = pv === 'public' || (pv === 'member' && isMember);
   const out = { ...p };
   delete out.manufacturer; // internal sourcing info, never public
+  delete out.materialNote; // internal sourcing evidence, never public
+  out.leadTime = String(out.leadTime || '').replace(/（待供应商确认）/g, '').trim();
   out.priceState = showPrice ? 'public' : (pv === 'member' ? 'login' : 'quote');
   if (!showPrice) { delete out.price; out.priceTiers = []; }
   return out;
