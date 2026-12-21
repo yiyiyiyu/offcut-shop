@@ -620,6 +620,9 @@ def public_view(p, is_member=False):
     """只输出白名单字段；价格按 priceVisibility 输出：public 全员可见、member 注册可见、hidden 询价。"""
     d = {k: p[k] for k in WHITELIST if k in p}
     d.pop("moq", None)
+    d.pop("materialNote", None)  # internal sourcing evidence, never public
+    if d.get("leadTime"):
+        d["leadTime"] = str(d["leadTime"]).replace("（待供应商确认）", "").strip()
     pv = p.get("priceVisibility") or ("public" if p.get("zone") == "tail" else "hidden")
     show_price = pv == "public" or (pv == "member" and is_member)
     d["priceState"] = "public" if show_price else ("login" if pv == "member" else "quote")
