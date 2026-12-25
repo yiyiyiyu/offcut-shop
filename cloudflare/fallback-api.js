@@ -105,6 +105,24 @@ async function kvSet(db, key, value) {
   await db.prepare('INSERT INTO kv(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(key, JSON.stringify(value)).run();
 }
+// --- site visit counter (footer; one increment per page load) ---
+// Atomic UPDATE ... RETURNING so concurrent visits never lose a count.
+// Known crawlers/bots and health checks read the count without adding to it.
+const BOT_UA = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python-requests/i;
+let counterReady = false;
+async function visitCount(db, increment) {
+  if (!counterReady) {
+    await db.prepare('CREATE TABLE IF NOT EXISTS site_counter(id INTEGER PRIMARY KEY, visits INTEGER NOT NULL DEFAULT 0)').run();
+    await db.prepare('INSERT OR IGNORE INTO site_counter(id, visits) VALUES (1, 0)').run();
+    counterReady = true;
+  }
+  if (!increment) {
+    const row = await db.prepare('SELECT visits FROM site_counter WHERE id = 1').first();
+    return row ? Number(row.visits) : 0;
+  }
+  const row = await db.prepare('UPDATE site_counter SET visits = visits + 1 WHERE id = 1 RETURNING visits').first();
+  return row ? Number(row.visits) : 0;
+}
 
 const NOTIFY_TEMPLATES = {
   quote: { zh: ['报价已发送', '询盘 {id} 已报价：{amount} {currency}（EXW）。请登录查看明细并确认。'], en: ['Your quote is ready', 'Enquiry {id} has been quoted: {amount} {currency} (EXW). Sign in to review and accept.'], es: ['Tu presupuesto está listo', 'La consulta {id} ha sido cotizada: {amount} {currency} (EXW). Inicia sesión para revisar y aceptar.'], fr: ['Votre devis est prêt', 'La demande {id} a été chiffrée : {amount} {currency} (EXW). Connectez-vous pour vérifier et accepter.'] },
@@ -536,6 +554,18 @@ export default {
       }
       if (method === 'GET' && path === '/api/contact')
         return json(200, publicContact(await getSettings(db)));
+      if (method === 'GET' && path === '/api/visits')
+        return json(200, { visits: await visitCount(db, false) });
+      if (method === 'POST' && path === '/api/visits') {
+        if (BOT_UA.test(req.headers.get('user-agent') || ''))
+          return json(200, { visits: await visitCount(db, false), counted: false });
+        // Cap runaway refresh/script loops at 60 counted visits per IP per hour.
+        const visitKey = 'visit:' + ipKey(req);
+        if ((await rateCount(db, visitKey, 3600)) >= 60)
+          return json(200, { visits: await visitCount(db, false), counted: false });
+        await rateHit(db, visitKey);
+        return json(200, { visits: await visitCount(db, true), counted: true });
+      }
 
       if (method === 'GET' && path === '/api/featured') {
         const isMember = !!(await sessionUser(db, req, 'customer'));

@@ -24,7 +24,7 @@
         workbench: 'Workbench', order: 'Order & MOQ', about: 'About', shipping: 'Shipping & Returns',
         whatsapp: 'WhatsApp / WeChat', email: 'hello@offcut.studio',
         note: 'Every piece is listed with its reason, condition grade and flat measurements. We do not sell unauthorised branded goods.',
-        copyright: '© 2026 OFFCUT', moq: 'MINIMUM ORDER {n} PIECES'
+        copyright: '© 2026 OFFCUT', visits: 'Visits', moq: 'MINIMUM ORDER {n} PIECES'
       },
       home: { terms: 'Mixed small-batch wholesale · Flexible minimums · EXW factory pricing · Fastest quote on WhatsApp',
         eyebrow: 'Curated deadstock · Est. 2026',
@@ -164,7 +164,7 @@
         workbench: '工作台', order: '订单与起订', about: '关于我们', shipping: '发货与售后',
         whatsapp: '微信 / WhatsApp', email: 'hello@offcut.studio',
         note: '每件商品均标注尾货成因、瑕疵等级与平铺实测尺寸；不销售未授权品牌商品。',
-        copyright: '© 2026 OFFCUT', moq: '尾货 {n} 件起订'
+        copyright: '© 2026 OFFCUT', visits: '访问量', moq: '尾货 {n} 件起订'
       },
       home: { terms: '服装散批 · 多款混批灵活起订 · EXW 出厂价 · WhatsApp 快速报价',
         eyebrow: '精选尾货 · 创立于 2026',
@@ -303,7 +303,7 @@
         workbench: 'Taller', order: 'Pedidos y mínimos', about: 'Nosotros', shipping: 'Envíos y devoluciones',
         whatsapp: 'WhatsApp / WeChat', email: 'hello@offcut.studio',
         note: 'Cada prenda se publica con su motivo, grado de estado y medidas tomadas en plano. No vendemos artículos de marca no autorizados.',
-        copyright: '© 2026 OFFCUT', moq: 'PEDIDO MÍNIMO {n} PRENDAS'
+        copyright: '© 2026 OFFCUT', visits: 'Visitas', moq: 'PEDIDO MÍNIMO {n} PRENDAS'
       },
       home: { terms: 'Venta mixta · Mínimos flexibles · Precio EXW de fábrica · Presupuesto rápido por WhatsApp',
         eyebrow: 'Stock final seleccionado · Desde 2026',
@@ -442,7 +442,7 @@
         workbench: 'Atelier', order: 'Commandes et minimum', about: 'À propos', shipping: 'Livraison et retours',
         whatsapp: 'WhatsApp / WeChat', email: 'hello@offcut.studio',
         note: 'Chaque pièce est publiée avec son motif, son grade d’état et ses mesures à plat. Nous ne vendons aucun article de marque non autorisé.',
-        copyright: '© 2026 OFFCUT', moq: 'COMMANDE MINIMALE {n} PIÈCES'
+        copyright: '© 2026 OFFCUT', visits: 'Visites', moq: 'COMMANDE MINIMALE {n} PIÈCES'
       },
       home: { terms: 'Vente mixte · Minimums flexibles · Prix EXW usine · Devis rapide sur WhatsApp',
         eyebrow: 'Fins de série choisis · Depuis 2026',

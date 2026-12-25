@@ -155,6 +155,7 @@ h1{font-family:"Instrument Serif","Times New Roman",Georgia,serif;font-weight:40
 .card .p{font-size:13px;color:#9e3f36;margin-top:3px}
 footer.site{border-top:1px solid #e2dfeb;padding:34px 0 44px;font-size:12px;color:#656479}
 footer.site .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+#visitCount{font-variant-numeric:tabular-nums}
 .empty{padding:70px 0;color:#656479}
 @media(max-width:860px){.grid{grid-template-columns:1fr;gap:28px}h1{font-size:27px}.wrap{padding:0 18px}}
 """
@@ -394,10 +395,14 @@ def footer_block(cfg, lang):
     name = site.get("name") or "OFFCUT"
     t = UI[lang]
     year = date.today().year
+    visits_label = "访问量" if lang == "zh" else "Visits"
     return """<footer class="site"><div class="wrap">
 <span>© {year} {name} · {lead}</span>
+<span id="visitCounter" hidden>{visits_label} <b id="visitCount"></b></span>
 <span><a href="{collection}">{c}</a> · <a href="{wholesale}">{w}</a> · <a href="{deadstock}">{d}</a> · <a href="{about}">{ab}</a> · <a href="{shipping}">{sh}</a> · <a href="/#/enquiry">{eq}</a></span>
-</div></footer>""".format(
+</div></footer>
+<script src="/js/visit-counter.js?v=20261225a"></script>""".format(
+        visits_label=visits_label,
         year=year, name=esc(name), lead=esc(t["lead"]),
         collection="/zh/collection/" if lang == "zh" else "/collection/",
         wholesale=wholesale_path(lang), w=WHOLESALE_PAGE[lang]["h1"],

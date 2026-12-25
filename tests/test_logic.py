@@ -124,5 +124,12 @@ check("expire releases tail stock", tail_stock() == 1)
 code, payload = app.create_enquiry({"contact": {"name": "T"}, "items": ITEMS}, "b@example.com")
 check("enquiry ok after release", code == 201)
 
+# 访问量计数器：真人 +1，爬虫只读不加
+_v0 = app.visit_count(False)["visits"]
+_v1 = app.visit_count(True, "Mozilla/5.0 (Windows NT 10.0) Chrome/140")
+check("visit counter increments", _v1["counted"] and _v1["visits"] == _v0 + 1)
+_v2 = app.visit_count(True, "Mozilla/5.0 (compatible; Googlebot/2.1)")
+check("visit counter ignores bots", not _v2["counted"] and _v2["visits"] == _v0 + 1)
+
 print("FAILURES:", FAILS)
 sys.exit(1 if FAILS else 0)

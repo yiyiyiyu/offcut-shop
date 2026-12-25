@@ -253,6 +253,25 @@ def _kv_set(key, value):
         )
 
 
+_BOT_UA = re.compile(
+    r"bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|lighthouse"
+    r"|pingdom|uptime|monitor|curl|wget|python-requests", re.I)
+
+
+def visit_count(increment, user_agent=""):
+    """Footer visit counter, mirroring the Worker: bots read without adding."""
+    with _state_lock:
+        try:
+            current = int(_kv_get("visitCount", 0) or 0)
+        except (TypeError, ValueError):
+            current = 0
+        counted = bool(increment) and not _BOT_UA.search(user_agent or "")
+        if counted:
+            current += 1
+            _kv_set("visitCount", current)
+        return {"visits": current, "counted": counted}
+
+
 def _init_parity_storage():
     with DB.connect() as conn, conn:
         conn.execute(
@@ -2059,6 +2078,8 @@ class Handler(BaseHTTPRequestHandler):
             })
         if path == "/api/contact":
             return self._json(200, public_contact())
+        if path == "/api/visits":
+            return self._json(200, {"visits": visit_count(False)["visits"]})
         if path == "/api/fx":
             return self._json(200, fx_payload())
         if path == "/api/locale":
@@ -2240,6 +2261,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read_body(25_000_000 if path in (
             "/api/admin/products/save", "/api/admin/ai/generate-listing", "/api/admin/ai/packshot")
             else 6_000_000 if path in ("/api/style-requests", "/api/assets/upload") else 1_000_000)
+        if path == "/api/visits":
+            return self._json(200, visit_count(True, self.headers.get("User-Agent", "")))
         if path == "/api/checkout/cancel":
             return self._json(*commerce.cancel(shop, body, self._identity("customer")))
         if path in ("/api/checkout/resume", "/api/checkout/paypal/capture"):
